@@ -120,7 +120,7 @@ Registrar en el `README` que los datos son sintéticos.
 ## Escenario 5 — Sistema visual, superficies y responsive (CA-UX-05)
 
 1. Abrir las cuatro vistas y comprobar que ninguna tiene el fondo de página ni el de sección teñidos de verde; el verde aparece solo en la CTA, el estado activo y el dato destacado.
-2. Medir el contraste de `--text-muted` sobre `#F7F8FA`, `#FFFFFF`, `#E6EDE9` y la cabecera `#123C36`; anotar los cuatro valores.
+2. Medir el contraste de `--text-muted` sobre `--bg` `#F7F8FA`, `--surface` `#FFFFFF`, `--board-column` `#E6EDE9` y `--chrome-bg` `#123C36`; anotar los cuatro valores.
 3. Buscar `#` en `src/styles.css`, `index.html` y `src/`: todo hexadecimal debe vivir en `:root` (o en el bloque de tema oscuro si se entregó).
 4. Recorrer paddings, gaps y márgenes: todos deben pertenecer a 4/8/12/16/24/32/48/64 px.
 5. Revisar las superficies: página plana, secciones con borde de 1 px y sombra solo en drawer, modal y popover. Ningún bloque debe acumular borde, sombra, radio y franja.

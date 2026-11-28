@@ -133,7 +133,7 @@ renderDataTable({ caption, columns, rows, sortKey, sortDirection, onSort, emptyS
 | Comportamiento del vacío | Con almacenamiento vacío, `#crm-stat-grid`, `#stage-distribution` y `#commercial-board` quedan `hidden`; los seis valores se siguen calculando y escribiendo en el DOM |
 | Indicadores | Los seis de `FR-024`, sin cambios de fórmula, más las dos métricas de actividades ya existentes; el conjunto forma las ocho tarjetas del panel |
 | Banda de indicadores | `#crm-stat-grid` (id heredado de `001`) con `class="kpi-grid kpi-band"`; visible solo cuando hay datos; ocho tarjetas con valor y etiqueta |
-| Grilla de KPIs | `.kpi-grid` es CSS Grid con `grid-template-columns: repeat(4, minmax(0, 1fr))` en escritorio, 2 columnas en tablet y 1 en móvil. Las celdas tienen igual ancho y altura, `min-width: 0` y ningún `max-width` ni `flex-grow` individual (`FR-UX-021`) |
+| Grilla de KPIs | `.kpi-grid` es CSS Grid con `grid-template-columns: repeat(4, minmax(0, 1fr))` desde `900 px`, 2 columnas entre `640 px` y `899 px`, y 1 columna bajo `640 px`. Las celdas tienen igual ancho y altura, `min-width: 0` y ningún `max-width` ni `flex-grow` individual (`FR-UX-021`) |
 | Grilla de *Soporte* | `#support-stat-grid` usa la misma `.kpi-grid`: seis tarjetas en 4 + 2 en escritorio, sin que ninguna ensanche su columna |
 | Cifras | `.kpi__value` con `font-variant-numeric: tabular-nums` y alineación estable; los conteos no llevan decimales |
 | Formato CLP | Los montos usan `formatClp()`: `$0`, `$1.234.567`, con separador de miles y sin decimales; nunca `0` crudo, `NaN` ni `Infinity` (`FR-UX-022`) |
@@ -162,8 +162,9 @@ renderDataTable({ caption, columns, rows, sortKey, sortDirection, onSort, emptyS
 | `--bg` | `#F7F8FA` | Fondo de página; superficie plana, sin borde ni sombra |
 | `--surface` | `#FFFFFF` | Fondo de tarjetas, secciones y controles |
 | `--border` | `#E4E7EC` | Borde de 1 px de secciones, tablas y campos |
+| `--board-column` | `#E6EDE9` | Fondo de `.commercial-column`; `--text-muted` mantiene ≥ 4.5:1 |
 | `--text` | `#0F172A` | Texto principal |
-| `--text-muted` | `#52606F` | Texto secundario; ≥ 4.5:1 sobre `#F7F8FA`, `#FFFFFF`, `#E6EDE9` y `#123C36` |
+| `--text-muted` | `#52606F` | Texto secundario; ≥ 4.5:1 sobre `--bg` `#F7F8FA`, `--surface` `#FFFFFF`, `--board-column` `#E6EDE9` y `--chrome-bg` `#123C36` |
 | `--accent` | `#0F766E` | Acento verde: CTA primaria, estado activo y dato destacado |
 | `--accent-soft` | `#E6F4F1` | Fondo tenue de chips de icono, estado activo de navegación y selección de fila |
 | `--danger` | `#B42318` | Acción destructiva, errores y etiqueta de prioridad Alta |

@@ -262,7 +262,7 @@ El estado vacío usa una **composición de icono** (contenedor circular de 72 px
 
 ## Grilla de KPIs, formato CLP y estados ausentes
 
-**Decisión**: `.kpi-grid` usa CSS Grid con `grid-template-columns: repeat(4, minmax(0, 1fr))` en escritorio y reduce columnas de forma uniforme (2 en tablet, 1 en móvil). Las 8 tarjetas del Panel se reparten en 2×4 y las 6 de *Soporte* en 4+2. Cada celda lleva `min-width: 0`; no hay `max-width` individual ni `flex-grow`. Los montos se formatean con `formatClp()` sobre `Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 })`. Un KPI sin datos muestra “Sin datos” con `--text-muted` y sin `tabular-nums`.
+**Decisión**: `.kpi-grid` usa CSS Grid con `grid-template-columns: repeat(4, minmax(0, 1fr))` desde `900 px` y reduce columnas: 2 entre `640 px` y `899 px` y 1 bajo `640 px`. Las 8 tarjetas del Panel se reparten en 2×4 y las 6 de *Soporte* en 4+2. Cada celda lleva `min-width: 0`; no hay `max-width` individual ni `flex-grow`. Los montos se formatean con `formatClp()` sobre `Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 })`. Un KPI sin datos muestra “Sin datos” con `--text-muted` y sin `tabular-nums`.
 
 **Justificación**: la grilla actual mezcla `flex` con `max-width` y `flex-grow`, y la tarjeta de prioridades ensancha su columna (`D2`). CSS Grid con columnas iguales elimina la causa, no el síntoma. Formatear el monto como CLP evita que `0` parezca un conteo y hace reconocible el dinero; `Intl` es nativo y no agrega dependencias (`FR-UX-021`, `FR-UX-022`, `CA-UX-06-02…04`).
 

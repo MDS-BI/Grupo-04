@@ -32,7 +32,7 @@ Los campos, obligatoriedad, validaciones y transiciones están definidos en `001
 |---|---|---|---|---|
 | `ClientRow` | `Entity` | `entity_id`, `name`, `code`, `category`, `accountOwner`, `acquisitionSource`, `targetDate` | Estado de `targetDate` con `getTargetDateStatus` de `001` | No |
 | `OpportunityRow` | `Document` | `id`, `entity_id`, `opportunityTitle`, `series`, `folio`, `status`, `totalAmount`, `opportunityOwner`, `startDate`, `endDate` | Cliente asociado resuelto por `entity_id` | No |
-| `KpiBand` | `crm-metrics.js` | Los seis indicadores de `FR-024` | Fórmulas exactas de `001` | No |
+| `KpiBand` | `crm-metrics.js` | Los seis indicadores de `FR-024` y las dos métricas de actividades (ocho tarjetas) | Fórmulas exactas de `001` | No |
 | `StageBucket` | `Document` | `status`, `count`, `amount` | Un bucket por estado del ciclo de vida; fuente única de la distribución y del tablero | No |
 | `StageBar` | `StageBucket[]` | `status`, `share` | Ancho proporcional al conteo sobre el total de oportunidades; `0` cuando el total es `0` | No |
 | `StageDistributionView` | `StageBucket[]` | `mode`, `title`, `description`, `rows` | `empty` si no hay oportunidades abiertas; `rows` si hay al menos una, con ceros incluidos | No |
