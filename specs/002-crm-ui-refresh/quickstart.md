@@ -1,6 +1,6 @@
 # Inicio rápido y validación: rediseño de interfaz del CRM
 
-**Feature**: `002-crm-ui-refresh` · **Fecha**: 2026-11-16 · **Especificación**: [spec.md](spec.md)
+**Feature**: `002-crm-ui-refresh` · **Fecha**: 2026-11-16 · **Revisión**: 2026-11-28 · **Especificación**: [spec.md](spec.md)
 
 Esta guía valida la iteración de interfaz con datos sintéticos. No repite las reglas de negocio de `001`; para dominio, persistencia y ciclo de vida, usar [`../001-crm-module/quickstart.md`](../001-crm-module/quickstart.md).
 
@@ -50,8 +50,11 @@ Registrar en el `README` que los datos son sintéticos.
 9. Borrar todo el criterio y comprobar que la vista de búsqueda permanece con la pista, sin listar resultados.
 10. Con dos chips activos, borrar el criterio y verificar que los filtros y el contador se conservan.
 11. Revisar el control de búsqueda sobre la cabecera oscura: placeholder legible, icono de lupa decorativo, ancho contenido y anillo de foco visible al tabular hasta él.
+12. Comparar `#brand-name` con el `<h1>` de la vista: el nombre completo del módulo aparece una sola vez en el contenido y la cabecera muestra marca o contexto.
+13. En el Panel, inspeccionar la navegación: solo `#nav-dashboard` expone `aria-current="page"`; *Clientes > Listado* no está activo. Ir a *Clientes > Listado* y comprobar lo inverso.
+14. En escritorio, revisar que los grupos distintos del activo estén colapsados, que cada fila de submenú mida 32 px de alto y que *Papelera* esté separada al pie por un divisor.
 
-**Resultado esperado**: la búsqueda está disponible desde cualquier vista, el criterio sobrevive la navegación, existe un único elemento activo, los submenús exponen `aria-expanded` y no hay entrada de búsqueda en el menú lateral. “Seguir editando” conserva lo escrito; “Descartar” no persiste. Sin criterio no se listan resultados y los filtros activos no se pierden. La búsqueda se lee y se enfoca con claridad sobre la cabecera oscura (`NFR-UX-005`).
+**Resultado esperado**: la búsqueda está disponible desde cualquier vista, el criterio sobrevive la navegación, existe un único elemento activo, los submenús exponen `aria-expanded` y no hay entrada de búsqueda en el menú lateral. “Seguir editando” conserva lo escrito; “Descartar” no persiste. Sin criterio no se listan resultados y los filtros activos no se pierden. La búsqueda se lee y se enfoca con claridad sobre la cabecera oscura (`NFR-UX-005`). El nombre del módulo no se duplica, el grupo padre puede estar expandido pero no activo, y *Papelera* no compite con los módulos operativos.
 
 ## Escenario 2 — Drawer y alta de cliente al vuelo (US-UX-02)
 
@@ -87,9 +90,10 @@ Registrar en el `README` que los datos son sintéticos.
 11. Ir a Clientes → Listado y confirmar que no hay barra de filtros ni chips; volver a la búsqueda y comprobar que criterio y filtros siguen activos.
 12. Crear 50 clientes de prueba y desplazarse por el listado: el encabezado debe permanecer visible y los montos y fechas deben quedar alineados a la derecha.
 13. Escribir un nombre de cliente más ancho que su columna y verificar el truncado con puntos suspensivos sin que la tabla desborde el contenedor.
-14. Repetir el recorrido solo con teclado, incluyendo el contenedor desplazable de la tabla.
+14. Elegir un registro en el selector de la barra compacta: la fila debe mostrar fondo tenue y un indicador no cromático, sin que se active selección por clic de fila. Ordenar una columna y comprobar que se distingue sin depender solo del color y conserva `aria-sort`.
+15. Repetir el recorrido solo con teclado, incluyendo el contenedor desplazable de la tabla.
 
-**Resultado esperado**: las tablas tienen caption accesible, el orden es estable y anunciado, los vacíos quedan al final, chips y selectores coinciden siempre y los resultados de oportunidades no se mezclan sin etiqueta con los de clientes. La acción por fila es solo “Editar”; el estado vacío distingue filtro de ausencia de datos; los listados no duplican la barra de filtros. La tabla mantiene el encabezado visible al desplazarse, alinea montos y fechas para compararlos y trunca el texto largo solo visualmente.
+**Resultado esperado**: las tablas tienen caption accesible, el orden es estable y anunciado, los vacíos quedan al final, chips y selectores coinciden siempre y los resultados de oportunidades no se mezclan sin etiqueta con los de clientes. La acción por fila es solo “Editar”; el estado vacío distingue filtro de ausencia de datos; los listados no duplican la barra de filtros. La tabla mantiene el encabezado visible al desplazarse, alinea montos y fechas para compararlos y trunca el texto largo solo visualmente. La fila seleccionada se percibe con más de una señal y el orden activo se anuncia.
 
 ## Escenario 4 — Panel vacío, panel con datos, distribución y tablero (US-UX-04)
 
@@ -97,18 +101,21 @@ Registrar en el `README` que los datos son sintéticos.
 2. Verificar icono decorativo, título, explicación y CTA “Registra tu primer cliente”; ni la banda de indicadores, ni la distribución, ni el tablero deben verse.
 3. Activar la CTA y comprobar que abre el drawer de nuevo cliente; repetir con los accesos directos “Nuevo cliente” (`#action-new-entity`) y “Nueva oportunidad” (`#action-new-document`), que deben abrir el drawer vacío correspondiente sin crear registros.
 4. Crear dos clientes y tres oportunidades: dos abiertas por `100000` y `200000`, una ganada por `50000`.
-5. Volver al panel: verificar la banda de seis KPIs, la banda de distribución con seis filas, una por estado, y el tablero con seis columnas.
-6. Comprobar `Monto abierto = 300000` y `Oportunidades abiertas = 2`.
-7. Revisar la distribución: cada fila muestra etiqueta, conteo, monto y una barra proporcional al **conteo**; los estados sin oportunidades aparecen en cero con barra de ancho `0` y ningún valor dice “NaN”.
-8. Comparar los conteos y montos de la distribución con los del tablero: deben coincidir exactamente por estado, porque leen la misma función.
-9. Pulsar la tarjeta de una oportunidad en el tablero y comprobar que abre su edición existente.
-10. Marcar una oportunidad abierta como Perdida con motivo y volver al panel.
-11. Comprobar el recálculo de monto, conteo, distribución, tablero y ancho de las barras.
-12. Revisar la tasa de cierre sin oportunidades cerradas y con una cerrada.
-13. En una segunda sesión con solo clientes y ninguna oportunidad, comprobar que la banda de indicadores y la distribución aparecen con ceros y que el tablero queda oculto, sin seis columnas vacías.
-14. Comparar `localStorage` antes y después de todo el recorrido.
+5. Volver al panel: verificar la grilla de KPIs de máximo 4 columnas, con las 8 tarjetas del panel en 2 filas de 4 y las 6 de *Soporte* en 4 + 2, sin que ninguna ensanche su columna.
+6. Comprobar `Monto abierto = $300.000` y `Oportunidades abiertas = 2`; revisar que los montos usen `$`, separador de miles, sin decimales y cifras tabulares.
+7. Revisar *Tickets por prioridad*: tres *badges* Alta/Media/Baja con etiqueta y conteo, capaces de envolver dentro de la celda sin ensanchar la tarjeta.
+8. Revisar la distribución: seis filas, una por estado, con etiqueta, conteo, monto y una barra proporcional al **conteo**; los estados sin oportunidades aparecen en cero con barra de ancho `0` y ningún valor dice “NaN”.
+9. Comparar los conteos y montos de la distribución con los del tablero: deben coincidir exactamente por estado, porque leen la misma función.
+10. Pulsar la tarjeta de una oportunidad en el tablero y comprobar que abre su edición existente.
+11. Marcar una oportunidad abierta como Perdida con motivo y volver al panel.
+12. Comprobar el recálculo de monto, conteo, distribución, tablero y ancho de las barras.
+13. Revisar la tasa de cierre sin oportunidades cerradas (“Sin datos”) y con una cerrada.
+14. En una segunda sesión con solo clientes y ninguna oportunidad, comprobar que la banda de indicadores aparece con ceros, que `#stage-distribution` muestra el estado vacío informativo (icono SVG inline, título “Sin oportunidades abiertas” y explicación, sin CTA), que el tablero queda oculto y que no se dibujan seis filas en cero.
+15. Repetir con oportunidades solo cerradas: la distribución mantiene el estado vacío informativo y el tablero sigue oculto.
+16. Revisar las *Acciones rápidas*: cada tarjeta se comporta como botón, muestra icono o indicador, estados `hover`/`active`/foco y microcopy directo (“Registrar oportunidad”, “Crear cliente”, “Abrir clientes”, “Buscar registros”); al activarlas abren el drawer o la vista correspondiente sin modificar el almacenamiento.
+17. Comparar `localStorage` antes y después de todo el recorrido.
 
-**Resultado esperado**: el estado vacío solo aparece sin datos y entonces oculta banda, distribución y tablero; los indicadores coinciden con las fórmulas de `001`; los accesos directos del panel abren el drawer vacío correspondiente; la distribución es una lectura compacta y proporcional de la cartera y el tablero conserva el marcado y las tarjetas del equipo; ambas presentaciones muestran siempre las mismas cifras; con clientes y sin oportunidades no se dibujan columnas vacías ni se divide por cero; cada tarjeta abre la edición; la tasa de cierre dice “Sin datos” cuando corresponde; no se agregaron claves ni totales.
+**Resultado esperado**: el estado vacío solo aparece sin datos y entonces oculta banda, distribución y tablero; los indicadores coinciden con las fórmulas de `001`; los accesos directos del panel abren el drawer vacío correspondiente; la grilla de KPIs no se desalinea, los montos se leen en CLP y “Sin datos” no parece una cifra; las prioridades se leen como *badges*; la distribución es una lectura compacta y proporcional de la cartera y el tablero conserva el marcado y las tarjetas del equipo; ambas presentaciones muestran siempre las mismas cifras; con clientes y sin oportunidades abiertas no se dibujan filas vacías, se muestra un estado informativo y el tablero se oculta; cada tarjeta abre la edición; la tasa de cierre dice “Sin datos” cuando corresponde; las acciones rápidas se distinguen de un KPI; no se agregaron claves ni totales.
 
 ## Escenario 5 — Sistema visual, superficies y responsive (CA-UX-05)
 
@@ -122,9 +129,13 @@ Registrar en el `README` que los datos son sintéticos.
 8. Desactivar la preferencia y comprobar que las transiciones duran entre 120 y 160 ms.
 9. A 768 px: el rail de iconos ya no existe; `#nav-toggle` abre el sidebar con “Listado” y “Nuevo” completos, `aria-expanded` cambia, Esc cierra y el foco vuelve al botón.
 10. A 390 px: cada fila de tabla se presenta como tarjeta con etiqueta por celda, sin desplazamiento horizontal forzado y conservando la acción “Editar”.
-11. Si se entregó tema oscuro: cambiar la preferencia del sistema y comprobar contraste AA y que no aparece ninguna clave nueva en `localStorage`. Si no se entregó: confirmar que `README.md` lo declara pendiente.
+11. Inspeccionar una tarjeta de KPI: fondo blanco, borde de 1 px, radio moderado, sin sombra y sin `border-left` de color; el chip tenue reemplaza la franja.
+12. A 1440 px comprobar que la grilla usa máximo 4 columnas con celdas de igual ancho y alto, que las prioridades son tres *badges* y que “Sin datos” se ve atenuado.
+13. Revisar el sidebar: un solo elemento activo con fondo tenue e indicador lateral de 3 px; el grupo padre puede estar expandido pero sin estilo activo; subitems de 32 px; *Papelera* al pie.
+14. Elegir un registro en la barra compacta y ordenar una columna: la fila seleccionada muestra indicador no cromático y la columna activa se distingue por peso o borde además de `aria-sort`.
+15. Si se entregó tema oscuro: cambiar la preferencia del sistema y comprobar contraste AA y que no aparece ninguna clave nueva en `localStorage`. Si no se entregó: confirmar que `README.md` lo declara pendiente.
 
-**Resultado esperado**: la interfaz es neutra con acento verde, sin hexadecimales sueltos ni espaciados arbitrarios; cada bloque comunica un solo nivel de elevación; botones y campos comparten un único vocabulario; el movimiento es breve y se anula con la preferencia del sistema; a 768 px la navegación conserva los submenús y a 390 px la tabla sigue siendo legible como tarjetas; el tema oscuro cumple o queda declarado pendiente.
+**Resultado esperado**: la interfaz es neutra con acento verde, sin hexadecimales sueltos ni espaciados arbitrarios; cada bloque comunica un solo nivel de elevación; botones y campos comparten un único vocabulario; el movimiento es breve y se anula con la preferencia del sistema; a 768 px la navegación conserva los submenús y a 390 px la tabla sigue siendo legible como tarjetas; la grilla de KPIs no se desalinea; el sidebar tiene un solo activo y *Papelera* separada; la tabla distingue hover, selección y orden; el tema oscuro cumple o queda declarado pendiente.
 
 ## Validaciones transversales
 
@@ -138,7 +149,14 @@ Registrar en el `README` que los datos son sintéticos.
 | Contraste | Medir `--text-muted` sobre página, tarjeta, columna del tablero y cabecera; CTA, placeholder y anillo de foco | ≥ 4.5:1 en texto y placeholder; ≥ 3:1 en controles y foco |
 | Paleta | Buscar hexadecimales en `src/styles.css`, `index.html` y `src/` | Cero colores fuera de `:root`; base neutra y verde solo de acento |
 | Espaciado | Auditar `padding`, `gap` y `margin` | Solo 4/8/12/16/24/32/48/64 px |
-| Superficies | Revisar `.card`, `.stat-card`, `.action-card`, `.commercial-column`, `.drawer`, `.modal` | Una sola señal de elevación por bloque; sombra solo en lo elevado |
+| Superficies | Revisar `.card`, `.stat-card`, `.action-card`, `.commercial-column`, `.drawer`, `.modal` | Una sola señal de elevación por bloque; sombra solo en lo elevado; KPI sin franja ni sombra |
+| Grilla de KPIs | A 1440 px revisar las 8 tarjetas del panel y las 6 de *Soporte* | Máximo 4 columnas, celdas iguales, 8 en 2×4 y 6 en 4+2; ninguna ensancha su columna |
+| Montos y ausencias | Revisar KPIs, distribución y tablero | `$0` / `$1.234.567`, sin decimales y con cifras tabulares; “Sin datos” atenuado y sin peso de cifra |
+| Prioridades | Revisar *Tickets por prioridad* | Tres *badges* Alta/Media/Baja con etiqueta y conteo; envuelven sin ensanchar la tarjeta |
+| Distribución vacía | Panel con clientes y sin oportunidades abiertas | Estado informativo con icono, título y explicación, sin CTA; tablero oculto; sin seis filas en cero |
+| Sidebar | Recorrer Panel y *Clientes > Listado* en escritorio | Un solo `aria-current`; padre expandido pero no activo; subitems de 32 px; *Papelera* al pie |
+| Acciones rápidas | Recorrerlas con ratón y teclado | Botón con `hover`/`active`/foco e indicador; microcopy directo sin “registro” redundante |
+| Estados de tabla | Seleccionar un registro en la barra compacta y ordenar una columna | Fila con fondo tenue e indicador no cromático; columna activa con `aria-sort` y peso o borde |
 | Componentes | Recorrer botones y campos; buscar `.primary` | Mismo vocabulario, dos tamaños y estados completos; sin alias |
 | Movimiento | Alternar `prefers-reduced-motion` y medir duración | Sin transición al reducir; 120–160 ms por defecto |
 | Navegación móvil | A 768 px abrir/cerrar con teclado y clic fuera | Submenús completos, `aria-expanded`, Esc y foco devuelto |
@@ -157,7 +175,10 @@ Registrar en el `README` que los datos son sintéticos.
 - `npm test -- --run`, `npm run lint`, `npm run format:check` y `npm run build` sin errores, con salida registrada en `README.md`.
 - Escenarios 1 a 5 ejecutados con datos sintéticos y resultados anotados.
 - Validación manual de teclado, contraste y responsive registrada con navegador y dimensiones.
-- Distribución y tablero verificados con las mismas cifras por estado, y panel con clientes sin oportunidades sin columnas vacías ni `NaN`.
+- Distribución y tablero verificados con las mismas cifras por estado; panel con clientes y sin oportunidades abiertas muestra el estado vacío informativo, el tablero oculto y ninguna fila en cero ni `NaN`.
+- Grilla de KPIs verificada a 1440 px: máximo 4 columnas, celdas iguales, 8 tarjetas en 2×4 y 6 en 4+2; montos CLP y *badges* de prioridad revisados.
+- Sidebar verificado: un solo `aria-current="page"`, grupos colapsados salvo el activo, subitems de 32 px y *Papelera* al pie.
+- Acciones rápidas verificadas como botones con affordance y microcopy directo; estados de tabla hover/selección/orden confirmados.
 - Escala tipográfica auditada y contraste de la búsqueda sobre la cabecera oscura medido y anotado.
 - Auditoría de `SC-UX-009` registrada: cero hexadecimales fuera de `:root`, cinco tamaños tipográficos, espaciados de la escala y ausencia de `.primary`.
 - Contraste de `--text-muted` medido sobre los cuatro fondos reales y registrado (`SC-UX-010`).

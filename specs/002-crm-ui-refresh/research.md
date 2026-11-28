@@ -1,8 +1,10 @@
 # Investigación (Fase 0): rediseño de interfaz del CRM
 
-**Fecha**: 2026-11-16 · **Especificación**: [spec.md](spec.md) · **Plan**: [plan.md](plan.md) · **Dominio heredado**: [../001-crm-module/spec.md](../001-crm-module/spec.md)
+**Fecha**: 2026-11-16 · **Revisión**: 2026-11-28 · **Especificación**: [spec.md](spec.md) · **Plan**: [plan.md](plan.md) · **Dominio heredado**: [../001-crm-module/spec.md](../001-crm-module/spec.md)
 
 Este documento resuelve las decisiones técnicas de la iteración de interfaz. No quedan `NEEDS CLARIFICATION`. Cada decisión indica qué se eligió, por qué y qué alternativas se descartaron. La línea base verificada antes de diseñar es: **29 archivos y 280 pruebas en verde**, `npm run lint` sin errores.
+
+La **revisión 2026-11-28** extiende este documento con las decisiones del UI Refresh del Panel y la navegación (`D1`–`D7` de `spec.md`). Las secciones nuevas están al final, antes del resumen, y corrigen las decisiones anteriores que quedaron obsoletas: la distribución ya no muestra ceros cuando no hay oportunidades abiertas y el tablero se oculta en ese caso.
 
 ## Navegación: búsqueda global en la cabecera
 
@@ -58,10 +60,10 @@ Este documento resuelve las decisiones técnicas de la iteración de interfaz. N
 
 **Decisión**: el panel expone **dos presentaciones de una sola fuente**. `stageDistribution(documents, statuses)` se extrae del cálculo inline de `src/components/commercial-board.js` (commit `5aa9799`) a `src/crm-metrics.js`. Sobre esa función se montan:
 
-1. `#stage-distribution`: banda compacta y no interactiva, con una fila por estado (etiqueta, conteo, monto y barra `aria-hidden` proporcional al **conteo**).
+1. `#stage-distribution`: banda compacta y no interactiva, con una fila por estado (etiqueta, conteo, monto y barra `aria-hidden` proporcional al **conteo**) cuando existe al menos una oportunidad abierta; si no existe ninguna, muestra el estado vacío informativo de `FR-UX-024`.
 2. `#commercial-board`: el tablero del equipo, que conserva su marcado, sus clases y sus tarjetas accionables, y que pasa a consumir la misma función.
 
-Si `entities` y `documents` están vacíos, se muestra `#dashboard-empty-state` con **composición de icono** (círculo tenue de 72 px + icono de 48 px), título, explicación y CTA “Registra tu primer cliente”, ocultando banda de indicadores, distribución y tablero. Si hay clientes pero ninguna oportunidad, la banda y la distribución se muestran con ceros y el tablero queda oculto.
+Si `entities` y `documents` están vacíos, se muestra `#dashboard-empty-state` con **composición de icono** (círculo tenue de 72 px + icono de 48 px), título, explicación y CTA “Registra tu primer cliente”, ocultando banda de indicadores, distribución y tablero. Si hay clientes pero ninguna oportunidad abierta, la banda se muestra con ceros, la distribución muestra el estado vacío informativo de `FR-UX-024` y el tablero queda oculto.
 
 **Justificación**: seis tarjetas de “0” no aportan contexto (`CA-07-03` de `001`), pero el tablero del equipo resuelve la lectura accionable y sería un desperdicio reescribirlo. Al mismo tiempo, seis columnas de tarjetas en una grilla de tres por fila no son una distribución: no se leen de un vistazo y crecen en altura con cada oportunidad. Separar las dos presentaciones resuelve ambos problemas sin duplicar datos: la objeción original a `#stage-distribution` era el riesgo de divergencia, y ese riesgo desaparece cuando ambas consumen la misma llamada en el mismo render. La barra se escala por conteo porque una sola oportunidad grande distorsionaría la lectura de la cartera; el monto sigue disponible como texto. La distribución usa solo `status` y `totalAmount` existentes, se recalcula en cada render y no se persiste (`FR-024`, `NFR-003`). Es descriptiva, no una predicción. Formalizarla atiende además el hallazgo del Avance 03, que marcó el embudo como funcionalidad sin cobertura en `spec.md` ni `tasks.md`.
 
@@ -90,31 +92,6 @@ Si `entities` y `documents` están vacíos, se muestra `#dashboard-empty-state` 
 - **Librería de tablas**: dependencia no justificada para el alcance.
 - **Virtualización**: introduce una dependencia y un patrón nuevo; el presupuesto de 500 ms se cumple sin ella.
 - **Tooltip obligatorio para el texto truncado**: el texto completo sigue en el DOM y en el lector de pantalla; un `title` añadiría una dependencia de ratón sin beneficio accesible.
-
-## Acciones por fila y estado vacío de tablas
-
-**Decisión**: la única acción por fila es “Editar”, que abre el drawer con ese registro. El borrado no se ofrece en la fila: sigue exclusivamente en la barra compacta sobre la tabla, con `#delete-entity` y `#delete-document`. La barra conserva también `#edit-entity` y `#edit-document` con sus ids, textos, selección y comportamiento. El estado vacío se muestra sin `<tbody>` y con dos variantes de CTA: “Limpiar filtros” cuando hay criterio o filtros activos —sin borrar el texto— y “Nuevo cliente” o “Nueva oportunidad” cuando no existe ningún registro.
-
-**Justificación**: `FR-UX-013` prohíbe sustituir los controles heredados y exige conservar una sola vía de borrado, mientras `FR-UX-007` pide acciones por fila. “Editar” es la única acción que gana valor en la fila y reutiliza el drawer ya especificado. Distinguir el vacío por filtro del vacío por datos evita ofrecer “crear” cuando el problema es un filtro, y “limpiar” cuando la cuenta está vacía (`FR-UX-007`, casos límite de `spec.md`).
-
-**Alternativas consideradas**:
-
-- **“Editar” y “Eliminar” por fila**: duplica la eliminación y deja dos caminos destructivos con confirmaciones distintas. Descartada.
-- **Sin acciones por fila**: obliga a seleccionar con un `<select>` antes de editar y mantiene el flujo torpe que la iteración quiere eliminar. Descartada.
-- **“Ver detalle” por fila**: la ficha ya existe en la vista de búsqueda; añadirla a la tabla duplica navegación sin requisito. Descartada.
-- **Un único estado vacío con CTA “Nuevo”**: ofrece crear cuando lo que falta es limpiar filtros. Descartada.
-
-## Confirmación de descarte: modal propio
-
-**Decisión**: la confirmación de cambios sin guardar se implementa con `openOverlay({ variant: 'modal' })`, título asociado, acción “Descartar” con variante visual `danger` y acción segura “Seguir editando”. No se usa `window.confirm()`.
-
-**Justificación**: reutiliza la primitiva de foco, cierre y pila que ya existe para el drawer, mantiene el foco atrapado y devuelto, y es verificable en jsdom sin simular diálogos del navegador (`FR-UX-005`, `CA-UX-01-07`, `CA-UX-02-04`). El diálogo nativo no es estilizable, no expone `role="dialog"` verificable y bloquea el hilo de la prueba.
-
-**Alternativas consideradas**:
-
-- **`window.confirm()`**: excluye el control visual, rompe la consistencia del sistema y complica las pruebas. Descartada.
-- **Cerrar siempre descartando**: pierde datos por accidente y contradice `FR-UX-005`. Descartada.
-- **Nativo al navegar y modal al cerrar**: dos patrones para la misma decisión. Descartada.
 
 ## Acciones por fila y estado vacío de tablas
 
@@ -271,6 +248,105 @@ El estado vacío usa una **composición de icono** (contenedor circular de 72 px
 - **Reescribir toda la suite**: pierde cobertura y trazabilidad histórica.
 - **Saltar las pruebas afectadas temporalmente**: viola la constitución.
 
+## Título de vista único en la cabecera
+
+**Decisión**: el nombre completo del módulo vive solo en el `<h1>` de la vista. `#brand-name` muestra la marca del producto (“Módulo Base ERP”) o el contexto de navegación, nunca el mismo texto que el `<h1>`. `document.title` puede conservar el nombre del módulo porque no es contenido visible.
+
+**Justificación**: la cabecera y el `<h1>` compiten hoy por la misma jerarquía y duplican el texto (`D4`). Un solo título de vista aclara qué se está viendo y deja la cabecera como chrome estable. La corrección es de contenido y DOM, no de datos (`FR-UX-020`, `CA-UX-06-07`).
+
+**Alternativas consideradas**:
+
+- **Eliminar `#brand-name`**: pierde la marca y deja la cabecera sin contexto. Descartada.
+- **Cambiar el `<h1>` por el contexto de la vista**: rompe la jerarquía semántica y los `aria-labelledby` existentes. Descartada.
+- **Mantener ambos y ocultar uno con CSS**: el texto duplicado sigue en el DOM y en el lector de pantalla. Descartada.
+
+## Grilla de KPIs, formato CLP y estados ausentes
+
+**Decisión**: `.kpi-grid` usa CSS Grid con `grid-template-columns: repeat(4, minmax(0, 1fr))` en escritorio y reduce columnas de forma uniforme (2 en tablet, 1 en móvil). Las 8 tarjetas del Panel se reparten en 2×4 y las 6 de *Soporte* en 4+2. Cada celda lleva `min-width: 0`; no hay `max-width` individual ni `flex-grow`. Los montos se formatean con `formatClp()` sobre `Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 })`. Un KPI sin datos muestra “Sin datos” con `--text-muted` y sin `tabular-nums`.
+
+**Justificación**: la grilla actual mezcla `flex` con `max-width` y `flex-grow`, y la tarjeta de prioridades ensancha su columna (`D2`). CSS Grid con columnas iguales elimina la causa, no el síntoma. Formatear el monto como CLP evita que `0` parezca un conteo y hace reconocible el dinero; `Intl` es nativo y no agrega dependencias (`FR-UX-021`, `FR-UX-022`, `CA-UX-06-02…04`).
+
+**Alternativas consideradas**:
+
+- **Mantener `flex` con `flex: 1 1 150px`**: cada tarjeta negocia su ancho según el contenido. Descartada.
+- **Grilla de 8 columnas**: duplica la densidad y hace ilegibles las etiquetas a 1024 px. Descartada.
+- **Formateador manual con `toLocaleString`**: repite la lógica y depende del mismo ICU sin ganar nada. Descartada.
+- **Aplicar `tabular-nums` también a “Sin datos”**: le da peso de cifra a un estado ausente. Descartada.
+
+## Tickets por prioridad como badges
+
+**Decisión**: la tarjeta muestra tres *badges* compactos —Alta, Media y Baja—, cada uno con etiqueta textual y conteo, dentro de un contenedor con `flex-wrap`. El texto `Alta 1 · Media 0 · Baja 0` desaparece.
+
+**Justificación**: una cadena ancha es la causa directa del desalineamiento (`D2`). Los *badges* permiten envolver dentro de la celda sin forzar el ancho de la columna y mantienen la etiqueta y el número como señales no cromáticas (`FR-UX-023`, `CA-UX-06-05`, `DS-UX-06`).
+
+**Alternativas consideradas**:
+
+- **Tres líneas de texto**: alarga la tarjeta y rompe la altura uniforme de la grilla. Descartada.
+- **Solo color por prioridad**: excluye a quien no distingue colores y no comunica el conteo. Descartada.
+- **Badges con icono y sin etiqueta**: depende de un dibujo para un dato que debe leerse. Descartada.
+
+## Distribución con estado vacío informativo
+
+**Decisión**: `stage-distribution.js` recibe `{ buckets, hasOpen }` y renderiza dos modos. Con `hasOpen === false`, muestra un estado vacío con icono SVG inline, título “Sin oportunidades abiertas” y una explicación breve, sin CTA. Con `hasOpen === true`, muestra una fila por estado del ciclo de vida, incluidas las que están en cero. El componente no conoce `ModuleConfig`: el llamador calcula `hasOpen` con los estados abiertos.
+
+**Justificación**: el rectángulo blanco vacío (`D3`) no distingue “cargando”, “roto” y “sin datos”. Un estado explícito resuelve la ambigüedad y evita seis filas en cero que no informan. Mantener las filas en cero cuando sí hay una oportunidad abierta conserva la lectura comparativa del resto de la cartera (`FR-UX-024`, `CA-UX-04-11`, `CA-UX-06-06`). La CTA se omite porque las *Acciones rápidas* ya ofrecen “Registrar oportunidad”; duplicarla añade ruido.
+
+**Alternativas consideradas**:
+
+- **Mantener seis filas en cero**: no distingue ausencia de datos de una cartera vacía y ocupa espacio. Descartada.
+- **Ocultar la banda por completo**: el usuario pierde la sección y no sabe si existe. Descartada.
+- **Mostrar un spinner**: sugiere una carga que no existe; los datos son locales. Descartada.
+- **Añadir CTA “Registrar oportunidad” en la banda**: duplica la acción rápida y compite con ella. Descartada.
+
+## Sidebar: activo único, densidad y pie
+
+**Decisión**: solo el ítem de la vista actual expone `aria-current="page"` y estilo activo. El grupo padre se marca con `aria-expanded="true"` cuando contiene la vista activa, pero no recibe `.active` ni `aria-current`. Los grupos restantes se muestran colapsados. Las filas de submenú miden 32 px de alto y no agregan márgenes verticales. *Papelera* vive en el pie del sidebar, tras un divisor, con `margin-top: auto` y tratamiento secundario.
+
+**Justificación**: hoy *Panel* y *Clientes > Listado* aparecen activos a la vez y el sidebar no expone dónde está el usuario (`D5`). Separar “expandido” de “activo” elimina la ambigüedad. Colapsar los grupos inactivos reduce el espacio vertical y las filas de 32 px mantienen la densidad sin perder el objetivo táctil. *Papelera* deja de competir con los módulos operativos (`FR-UX-025`, `FR-UX-026`, `CA-UX-06-09`, `CA-UX-06-10`).
+
+**Alternativas consideradas**:
+
+- **Marcar el grupo padre como activo**: repite el defecto actual y confunde el nivel de navegación. Descartada.
+- **Mantener todos los grupos expandidos**: ocupa espacio y compite con el contenido. Descartada.
+- **Mover *Papelera* a un menú de configuración**: la oculta más de lo necesario y añade un patrón nuevo. Descartada.
+- **Rail de iconos bajo 900 px**: deja inalcanzables “Listado” y “Nuevo”. Descartada.
+
+## Acciones rápidas como botones
+
+**Decisión**: las cuatro acciones conservan sus ids y se presentan como `button.action-card` con icono, superficie interactiva, estados `hover`, `active` y `:focus-visible`, y un indicador de avance. El microcopy pasa a “Registrar oportunidad”, “Crear cliente”, “Abrir clientes” y “Buscar registros”; en el perfil genérico se conservan equivalentes sin redundancia. No llevan sombra ni franja lateral.
+
+**Justificación**: hoy comparten el tratamiento estático de un KPI y el texto “Registrar un registro de oportunidad” agrega ruido (`D6`). Un botón con affordance y microcopy directo distingue acción de información y respeta la terminología de `001` (`FR-UX-027`, `CA-UX-06-11`).
+
+**Alternativas consideradas**:
+
+- **Enlaces de texto**: pierden el área de clic y no se distinguen de la navegación. Descartada.
+- **Mantener el microcopy actual**: repite “registro” y alarga la tarjeta. Descartada.
+- **Convertirlas en tarjetas con sombra al hover**: reintroduce la elevación que el sistema reserva a overlays. Descartada.
+
+## Estados de tabla: hover, selección y orden
+
+**Decisión**: la tabla expone tres estados. `tr:hover` cambia el fondo. La fila elegida en la barra compacta recibe `data-selected="true"`, `aria-current="true"`, fondo tenue `--accent-soft` y un indicador no cromático con texto accesible (`.sr-only`). La columna ordenada conserva `aria-sort` y se distingue por peso o borde, no solo por color. No se agrega selección por clic de fila ni se cambia el `<select>`.
+
+**Justificación**: sin estado de selección, el usuario no sabe qué registro editará o borrará la barra compacta (`D5`/`FR-UX-029`). Usar `aria-current` en lugar de `aria-selected` evita una semántica de grid que la tabla no tiene. Mantener el `<select>` como fuente de verdad conserva el comportamiento y las pruebas de `001` (`CA-UX-06-14`).
+
+**Alternativas consideradas**:
+
+- **Selección por clic de fila**: introduce un segundo mecanismo de selección y puede disparar acciones por accidente. Descartada.
+- **`aria-selected` en `<tr>`**: no es válido fuera de roles de grid o treegrid. Descartada.
+- **Resaltar solo con color de fondo**: no es perceptible para todos y no informa al lector de pantalla. Descartada.
+
+## Auditoría del sistema de diseño
+
+**Decisión**: las reglas `DS-UX-01…06` se verifican con búsquedas de texto y revisión visual: un solo vocabulario de clases, escala tipográfica cerrada, escala de espacio de 8 px, hexadecimales solo en `:root` (y en el bloque de tema oscuro), una sola señal de elevación por bloque y color que nunca es la única señal de estado.
+
+**Justificación**: sin reglas auditables, el rediseño vuelve a acumular valores sueltos (`D7`). Convertir cada regla en una búsqueda de texto permite repetir la auditoría y demuestra el cumplimiento sin depender de una revisión subjetiva (`FR-UX-030`, `SC-UX-009`, `SC-UX-012…016`).
+
+**Alternativas consideradas**:
+
+- **Confiar en revisión visual únicamente**: no es repetible ni verificable por otra persona. Descartada.
+- **Adoptar un linter de CSS**: agrega una dependencia de desarrollo no permitida. Descartada.
+- **Documentar las reglas sin verificarlas**: produce un sistema que se degrada en la siguiente iteración. Descartada.
+
 ## Resumen de decisiones
 
 | # | Decisión | Alternativa principal descartada |
@@ -299,3 +375,12 @@ El estado vacío usa una **composición de icono** (contenedor circular de 72 px
 | 22 | Movimiento de 120–160 ms con `prefers-reduced-motion` | Animaciones largas o decorativas |
 | 23 | Nav desplegable bajo 900 px y tabla como tarjetas bajo 640 px | Rail de 60 px / scroll horizontal en móvil |
 | 24 | Tema oscuro opcional solo por tokens y `prefers-color-scheme` | Conmutador manual con `localStorage` |
+| 25 | Cabecera con marca/contexto y nombre del módulo solo en el `<h1>` | Duplicar el título en cabecera y contenido |
+| 26 | Grilla `.kpi-grid` de máximo 4 columnas con celdas iguales | `flex` con `max-width` y `flex-grow` |
+| 27 | Montos CLP con `Intl.NumberFormat('es-CL')` y “Sin datos” atenuado | Formateador manual / `tabular-nums` en ausencias |
+| 28 | Prioridades en tres *badges* con etiqueta y conteo | Cadena ancha `Alta 1 · Media 0 · Baja 0` |
+| 29 | Distribución con estado vacío informativo; filas con ceros solo si hay oportunidad abierta | Seis filas en cero / ocultar la banda |
+| 30 | Sidebar con activo único, grupos colapsados y *Papelera* al pie | Grupo padre activo / rail de iconos |
+| 31 | Acciones rápidas como botones con microcopy directo | Tarjetas estáticas / enlaces de texto |
+| 32 | Estados de tabla hover, selección no cromática y orden con `aria-sort` | Selección por clic / solo color |
+| 33 | Auditoría `DS-UX-01…06` con búsquedas de texto | Revisión visual únicamente |

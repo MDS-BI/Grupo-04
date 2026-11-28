@@ -1,6 +1,6 @@
 # Modelo de datos: rediseño de interfaz del CRM
 
-**Feature**: `002-crm-ui-refresh` · **Fecha**: 2026-11-16 · **Modelo de dominio**: [`../001-crm-module/data-model.md`](../001-crm-module/data-model.md) · **Contrato de almacenamiento**: [`../001-crm-module/contracts/entity-storage.md`](../001-crm-module/contracts/entity-storage.md)
+**Feature**: `002-crm-ui-refresh` · **Fecha**: 2026-11-16 · **Revisión**: 2026-11-28 · **Modelo de dominio**: [`../001-crm-module/data-model.md`](../001-crm-module/data-model.md) · **Contrato de almacenamiento**: [`../001-crm-module/contracts/entity-storage.md`](../001-crm-module/contracts/entity-storage.md)
 
 ## Decisión central
 
@@ -35,11 +35,17 @@ Los campos, obligatoriedad, validaciones y transiciones están definidos en `001
 | `KpiBand` | `crm-metrics.js` | Los seis indicadores de `FR-024` | Fórmulas exactas de `001` | No |
 | `StageBucket` | `Document` | `status`, `count`, `amount` | Un bucket por estado del ciclo de vida; fuente única de la distribución y del tablero | No |
 | `StageBar` | `StageBucket[]` | `status`, `share` | Ancho proporcional al conteo sobre el total de oportunidades; `0` cuando el total es `0` | No |
+| `StageDistributionView` | `StageBucket[]` | `mode`, `title`, `description`, `rows` | `empty` si no hay oportunidades abiertas; `rows` si hay al menos una, con ceros incluidos | No |
+| `KpiCard` | `crm-metrics.js` | `id`, `label`, `value`, `valueType`, `display`, `isMissing` | Monto CLP formateado, cifra tabular; “Sin datos” atenuado y sin peso de cifra | No |
+| `PriorityBadge` | Ticket | `priority`, `label`, `count` | Un badge por prioridad (Alta, Media, Baja), siempre con etiqueta y conteo | No |
 | `FilterChip` | `ModuleConfig` | `filterKey`, `value`, `label`, `active` | Activo si coincide con el `<select>` correspondiente | No |
 | `TableRowAction` | UI | `entityId`, `entityType`, `label` | Única acción por fila: “Editar”; abre el drawer y nunca elimina | No |
+| `TableRowSelection` | UI | `key`, `selected` | Derivada del `<select>` de la barra compacta; fondo tenue e indicador no cromático | No |
 | `TableEmptyState` | UI | `reason`, `ctaLabel`, `ctaAction` | `no-records` → “Nuevo cliente/oportunidad”; `no-matches` → “Limpiar filtros” | No |
 | `OverlayEntry` | UI | `id`, `variant`, `returnFocus`, `dirty` | Pila en memoria para drawer y modal, incluida la confirmación de descarte | No |
 | `NavPanelState` | UI | `open`, `returnFocus` | Panel de navegación desplegable bajo 900 px; estado en memoria | No |
+| `NavItemState` | UI | `id`, `level`, `active`, `expanded`, `parentId` | Exactamente un `active`; el padre puede estar `expanded` pero no activo | No |
+| `QuickAction` | UI | `id`, `label`, `target`, `icon` | Botón con destino; no modifica datos ni almacenamiento | No |
 
 ### `ClientRow`
 
@@ -111,9 +117,65 @@ StageBar
 Reglas:
 
 - `share` es una vista de presentación del ancho de la barra; el conteo y el monto visibles siguen siendo texto del `StageBucket`.
-- Si el total de oportunidades es `0`, `share` vale `0` en todos los estados: no se divide por cero ni se muestra `NaN` (`CA-UX-04-12`).
+- Si no hay ninguna oportunidad abierta, no se renderizan filas: la vista pasa a `StageDistributionView.mode = 'empty'`. Si hay al menos una abierta, `share` se calcula sobre el total de oportunidades y los estados en cero valen `0`, sin división por cero ni `NaN` (`CA-UX-04-12`).
 - La barra es decorativa (`aria-hidden="true"`); la información accesible está en la etiqueta, el conteo y el monto.
 - No se persiste ni se guarda entre renders.
+
+### `StageDistributionView`
+
+Vista de presentación que decide entre el estado vacío informativo y las filas por etapa.
+
+```text
+StageDistributionView
+  mode         'empty' | 'rows'
+  title        string       “Sin oportunidades abiertas” solo en `empty`
+  description  string       explicación breve solo en `empty`
+  rows         StageBar[]   vacío en `empty`; una fila por estado en `rows`
+```
+
+Reglas:
+
+- `mode = 'empty'` cuando no existe ninguna oportunidad en un estado abierto (`Nueva`, `Contactada`, `Propuesta` o `Negociación`), incluidas las oportunidades cerradas o la ausencia total de oportunidades.
+- `mode = 'rows'` en cuanto existe al menos una oportunidad abierta; incluye las filas en cero del resto de estados.
+- `hasOpen` lo calcula el llamador con los estados abiertos de `ModuleConfig`; `stage-distribution.js` no conoce el catálogo.
+- El modo `empty` no lleva CTA: las *Acciones rápidas* ya ofrecen “Registrar oportunidad”.
+- No se persiste ni se guarda entre renders.
+
+### `KpiCard`
+
+```text
+KpiCard
+  id         string              identificador estable del indicador
+  label      string              etiqueta visible
+  value      number | null
+  valueType  'count' | 'currency' | 'text'
+  display    string              texto listo para render
+  isMissing  boolean             true cuando no hay dato
+```
+
+Reglas:
+
+- `valueType: 'currency'` usa `formatClp()`; `count` usa separador de miles sin símbolo; `text` conserva el literal (“Sin datos”).
+- `isMissing = true` implica `display = 'Sin datos'`, `--text-muted` y ausencia de `tabular-nums`.
+- `formatClp()` no produce `NaN` ni `Infinity`; un valor inválido se trata como `0`.
+- La grilla no depende del contenido: máximo 4 columnas, celdas de igual ancho y alto y `min-width: 0`.
+- No se persiste; se recalcula con las fórmulas de `FR-024` en cada render.
+
+### `PriorityBadge`
+
+```text
+PriorityBadge
+  priority  'Alta' | 'Media' | 'Baja'
+  label     string    etiqueta visible
+  count     entero >= 0
+```
+
+Reglas:
+
+- Siempre hay tres badges, incluso con `count = 0`.
+- La etiqueta y el número son la señal principal; el color es refuerzo y cumple AA.
+- Los badges se envuelven dentro de la celda; no se concatenan en una cadena ancha.
+- No se persisten; derivan de los tickets del render.
 
 ### `FilterChip`
 
@@ -142,6 +204,20 @@ Reglas:
 - Abre el drawer del registro con `openOverlay({ variant: 'drawer' })`.
 - No existe acción `delete` por fila: el borrado se hace solo con `#delete-entity` / `#delete-document` en la barra compacta.
 - La acción no modifica el registro ni `localStorage`; solo navegación de interfaz.
+
+### `TableRowSelection`
+
+```text
+TableRowSelection
+  key       string    `data-key` de la fila
+  selected  boolean
+```
+
+Reglas:
+
+- Se deriva del `<select>` de la barra compacta; no se introduce selección por clic de fila.
+- La fila seleccionada expone `data-selected="true"` y `aria-current="true"`, fondo `--accent-soft` e indicador no cromático con texto accesible.
+- Es estado de render: no se persiste ni modifica el registro, el orden o los filtros.
 
 ### `TableEmptyState`
 
@@ -193,6 +269,55 @@ Reglas:
 - Se abre y cierra sin escribir en `localStorage`; una recarga vuelve al estado cerrado.
 - Al cerrar con `Escape`, clic en el fondo o el propio botón, el foco vuelve a `#nav-toggle`.
 - No sustituye a `OverlayEntry`: es navegación, no un diálogo, y no participa de la pila de overlays.
+
+### `NavItemState`
+
+```text
+NavItemState
+  id        string        `#nav-dashboard`, subitem o `#nav-trash`
+  level     'top' | 'group' | 'subitem'
+  active    boolean       exactamente uno por vista
+  expanded  boolean       solo grupos; true si contiene la vista activa
+  parentId  string | null
+```
+
+Reglas:
+
+- `active = true` solo en el ítem de la vista actual; el grupo padre nunca es activo.
+- Un grupo que contiene la vista activa queda `expanded = true`; los demás, colapsados.
+- Los subitems miden 32 px de alto y no agregan márgenes verticales.
+- *Papelera* es un ítem `top` del pie, separado por un divisor, y no participa del estado activo de los módulos.
+- Se deriva de `showModule()` y del hash; no se persiste.
+
+### `QuickAction`
+
+```text
+QuickAction
+  id      '#action-new-entity' | '#action-new-document' | '#action-open-entities' | '#action-find'
+  label   string    microcopy directo
+  target  'drawer' | 'view'
+  icon    string    nombre del SVG en línea
+```
+
+Reglas:
+
+- Se renderiza como `button.action-card`; conserva el id y el destino heredado.
+- No modifica `localStorage`; abre un drawer vacío o navega a la vista.
+- El microcopy no repite “registro” en el perfil CRM.
+- No se persiste.
+
+## Reglas de formato y ausencia
+
+| Dato | Formato | Ejemplo | Regla |
+|---|---|---|---|
+| Monto CLP | `formatClp()` con `Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 })` | `$0`, `$1.234.567` | Símbolo `$`, separador de miles, sin decimales y con `tabular-nums` |
+| Conteo | Entero sin decimales | `0`, `12` | Cifras tabulares; nunca `NaN` ni `Infinity` |
+| Ausencia | Literal “Sin datos” | `Sin datos` | `--text-muted`, peso medio y sin `tabular-nums` |
+| Fecha | `YYYY-MM-DD` visible | `2026-11-30` | Alineada a la derecha en tablas |
+
+- `formatClp()` vive en `src/crm-metrics.js` y es la única fuente de formato monetario para KPIs, distribución y tablero.
+- Un valor monetario inválido se normaliza a `0`; nunca se muestra `NaN` ni una cadena sin formato.
+- Estos formatos son de presentación: no alteran el valor almacenado ni agregan campos.
 
 ## Relaciones e integridad
 
