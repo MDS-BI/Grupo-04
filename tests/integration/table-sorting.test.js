@@ -4,6 +4,7 @@ import path from 'node:path';
 import { JSDOM } from 'jsdom';
 
 const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+const cssStyles = fs.readFileSync(path.resolve(process.cwd(), 'src/styles.css'), 'utf8');
 
 let dom;
 let storage;
@@ -254,5 +255,57 @@ describe('US-UX-03 — tablas ordenables de clientes y oportunidades', () => {
       expect(row.querySelector('[data-action="delete"]')).toBeNull();
       expect(row.querySelector('button[data-action="edit"]')).not.toBeNull();
     }
+  });
+
+  it('wraps each table in a labelled scroll region with a non empty caption', () => {
+    seedClients();
+    seedOpportunities();
+    qs('nav-entities').click();
+    const clientWrap = qs('client-list-items').querySelector('.table-wrap');
+    expect(clientWrap).not.toBeNull();
+    expect(clientWrap.getAttribute('role')).toBe('region');
+    expect(clientWrap.getAttribute('aria-label')).toBeTruthy();
+    expect(clientWrap.getAttribute('tabindex')).toBe('0');
+    const clientCaption = clientWrap.querySelector('table.data-table > caption');
+    expect(clientCaption).not.toBeNull();
+    expect(clientCaption.textContent.trim()).not.toBe('');
+
+    const headers = [...clientWrap.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    const firstRow = clientWrap.querySelector('tbody tr');
+    expect(firstRow).not.toBeNull();
+    const cells = [...firstRow.querySelectorAll('td')];
+    expect(cells.map((cell) => cell.dataset.label)).toEqual(headers);
+    cells.forEach((cell) => expect(cell.dataset.label).toBeTruthy());
+
+    expect(cssStyles).toMatch(/\.data-table td::before\s*\{[^}]*content:\s*attr\(data-label\)/);
+    expect(cssStyles).toMatch(/@media \(max-width: 639px\)[\s\S]*\.table-wrap\s*\{[^}]*overflow-x:\s*visible/);
+    expect(cssStyles).toMatch(/@media \(max-width: 639px\)[\s\S]*\.data-table tbody tr\s*\{[^}]*border:/);
+
+    qs('nav-documents').click();
+    const opportunityWrap = qs('opportunity-list-items').querySelector('.table-wrap');
+    expect(opportunityWrap.querySelector('thead th[data-numeric]')).not.toBeNull();
+    expect(opportunityWrap.querySelector('tbody td[data-numeric]')).not.toBeNull();
+  });
+
+  it('marks the row selected in the compact bar without adding row click selection', () => {
+    seedClients();
+    qs('nav-entities').click();
+    const target = storage.loadEntities()[1];
+    const select = qs('edit-entity');
+    select.value = target.id;
+    select.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+
+    const selected = qs('client-list-items').querySelector('tbody tr[data-selected="true"]');
+    expect(selected).not.toBeNull();
+    expect(selected.dataset.key).toBe(target.entity_id);
+    expect(selected.getAttribute('aria-current')).toBe('true');
+    expect(selected.querySelector('.row-indicator')).not.toBeNull();
+    expect(selected.querySelector('.row-indicator').getAttribute('aria-hidden')).toBe('true');
+    expect(selected.querySelector('.sr-only').textContent).toBe('Registro seleccionado');
+    expect(qs('client-list-items').querySelectorAll('tbody tr[data-selected="true"]')).toHaveLength(1);
+
+    const other = clientRows().find((row) => row !== selected);
+    other.click();
+    expect(qs('client-list-items').querySelectorAll('tbody tr[data-selected="true"]')).toHaveLength(1);
   });
 });

@@ -43,7 +43,7 @@ async function bootWith(configOverride) {
 describe('User Story 6 - relabel screens from configuration', () => {
   it('shows default Entidad/Documento terms everywhere when no mappings are provided', async () => {
     await bootWith(undefined);
-    expect(qs('brand-name').textContent).toBe('Módulo Base ERP');
+    expect(qs('brand-name').textContent).toBe('Espacio ERP');
     expect(qs('nav-entities-label').textContent).toBe('Entidades');
     expect(qs('nav-documents-label').textContent).toBe('Documentos');
     expect(qs('action-new-entity-title').textContent).toBe('Nueva Entidad');
@@ -60,7 +60,7 @@ describe('User Story 6 - relabel screens from configuration', () => {
       labels: { entity: 'Cliente', entities: 'Clientes', document: 'Pedido de Venta', documents: 'Pedidos de Venta' }
     });
     expect(document.title).toBe('Ventas');
-    expect(qs('brand-name').textContent).toBe('Ventas');
+    expect(qs('brand-name').textContent).toBe('Espacio ERP');
     expect(qs('dashboard-heading').textContent).toBe('Ventas');
     expect(qs('nav-entities-label').textContent).toBe('Clientes');
     expect(qs('nav-documents-label').textContent).toBe('Pedidos de Venta');
@@ -119,7 +119,8 @@ describe('US6 — terminología comercial consistente con el perfil CRM', () => 
   it('uses Cliente/Clientes and Oportunidad/Oportunidades on every P1 view', async () => {
     await bootCrm();
     expect(document.title).toBe('CRM — Clientes y Oportunidades');
-    expect(qs('brand-name').textContent).toBe('CRM — Clientes y Oportunidades');
+    expect(qs('brand-name').textContent).toBe('CRM');
+    expect(qs('dashboard-heading').textContent).toBe('CRM — Clientes y Oportunidades');
     expect(qs('nav-entities-label').textContent).toBe('Clientes');
     expect(qs('nav-documents-label').textContent).toBe('Oportunidades');
     expect(qs('nav-search-label')).toBeNull();

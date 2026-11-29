@@ -133,7 +133,8 @@ export function renderDataTable({
   rowClassName = null,
   getRowKey = null,
   rowsAreSorted = false,
-  rowAttributes = null
+  rowAttributes = null,
+  selectedKey = null
 } = {}) {
   const list = Array.isArray(rows) ? rows : [];
 
@@ -171,7 +172,8 @@ export function renderDataTable({
   const sorted = rowsAreSorted ? list : sortRows(list, columns, resolvedSortKey, sortDirection);
   sorted.forEach((row, index) => {
     const tableRow = document.createElement('tr');
-    tableRow.dataset.key = rowKeyFor(row, index, getRowKey);
+    const key = rowKeyFor(row, index, getRowKey);
+    tableRow.dataset.key = key;
     const extraClass = typeof rowClassName === 'function' ? rowClassName(row) : rowClassName;
     if (extraClass) tableRow.className = extraClass;
     if (typeof rowAttributes === 'function') {
@@ -190,10 +192,26 @@ export function renderDataTable({
       const cell = document.createElement('td');
       if (column.numeric) cell.setAttribute('data-numeric', '');
       if (column.className) cell.classList.add(column.className);
+      if (column.label) cell.dataset.label = column.label;
       const content = typeof column.render === 'function' ? column.render(row) : row ? row[column.key] : undefined;
       appendContent(cell, content);
       tableRow.appendChild(cell);
     });
+
+    if (selectedKey !== null && selectedKey !== undefined && String(selectedKey) === key) {
+      tableRow.dataset.selected = 'true';
+      tableRow.setAttribute('aria-current', 'true');
+      const firstCell = tableRow.querySelector('td');
+      if (firstCell) {
+        const indicator = document.createElement('span');
+        indicator.className = 'row-indicator';
+        indicator.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.className = 'sr-only';
+        label.textContent = 'Registro seleccionado';
+        firstCell.append(indicator, label);
+      }
+    }
 
     tbody.appendChild(tableRow);
   });

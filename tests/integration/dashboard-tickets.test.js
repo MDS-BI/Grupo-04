@@ -84,7 +84,11 @@ describe('US-31 — indicadores de soporte en el panel', () => {
     expect(qs('support-stat-grid').hidden).toBe(false);
     expect(qs('stat-open-tickets').textContent).toBe('3');
     expect(qs('stat-overdue-tickets').textContent).toBe('1');
-    expect(qs('stat-priority-distribution').textContent).toBe('Alta 2 · Media 1 · Baja 0');
+    expect(
+      [...document.querySelectorAll('#stat-priority-distribution .priority-badge')].map(
+        (badge) => `${badge.dataset.priority} ${badge.querySelector('.priority-badge__count').textContent}`
+      )
+    ).toEqual(['Alta 2', 'Media 1', 'Baja 0']);
     expect(qs('stat-avg-resolution').textContent).toBe('80.0');
     expect(qs('stat-sla-compliance').textContent).toBe('66.7 %');
     expect(qs('stat-avg-satisfaction').textContent).toBe('4.0');
@@ -101,7 +105,11 @@ describe('US-31 — indicadores de soporte en el panel', () => {
     qs('nav-dashboard').click();
     expect(qs('stat-open-tickets').textContent).toBe('0');
     expect(qs('stat-overdue-tickets').textContent).toBe('0');
-    expect(qs('stat-priority-distribution').textContent).toBe('Alta 0 · Media 0 · Baja 0');
+    expect(
+      [...document.querySelectorAll('#stat-priority-distribution .priority-badge')].map(
+        (badge) => `${badge.dataset.priority} ${badge.querySelector('.priority-badge__count').textContent}`
+      )
+    ).toEqual(['Alta 0', 'Media 0', 'Baja 0']);
     expect(qs('stat-avg-resolution').textContent).toBe('Sin datos');
     expect(qs('stat-sla-compliance').textContent).toBe('Sin datos');
     expect(qs('stat-avg-satisfaction').textContent).toBe('Sin datos');

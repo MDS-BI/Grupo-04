@@ -29,7 +29,9 @@ export function renderSearchResults({
   opportunitySort = { key: 'folio', direction: 'asc' },
   onSortClients = null,
   onSortOpportunities = null,
-  onClearFilters = null
+  onClearFilters = null,
+  clientSelectedKey = null,
+  opportunitySelectedKey = null
 }) {
   listEl.innerHTML = '';
   opportunitiesList.innerHTML = '';
@@ -75,7 +77,8 @@ export function renderSearchResults({
         sortDirection: clientSort.direction,
         onSort: onSortClients,
         caption: captionFor('Clientes encontrados', criterion, hasFilters),
-        ariaLabel: 'Resultados de clientes'
+        ariaLabel: 'Resultados de clientes',
+        selectedKey: clientSelectedKey
       })
     );
   } else {
@@ -100,7 +103,8 @@ export function renderSearchResults({
         onSort: onSortOpportunities,
         caption: captionFor('Oportunidades encontradas', criterion, hasFilters),
         ariaLabel: 'Resultados de oportunidades',
-        rowClassName: 'opportunity-result'
+        rowClassName: 'opportunity-result',
+        selectedKey: opportunitySelectedKey
       })
     );
   } else if (opportunitiesSection) {

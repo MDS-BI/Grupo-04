@@ -77,7 +77,7 @@ import {
   setDocumentContactValue
 } from './components/document-form.js';
 import { createDocumentItem, folioLabel, renderOpportunityTable } from './components/document-list.js';
-import { renderLogo, applyShellLabels, setActiveNav, toggleNavSection } from './components/shell.js';
+import { renderLogo, applyShellLabels, syncNavState, toggleNavSection } from './components/shell.js';
 import { renderDashboard } from './components/dashboard.js';
 import { setupSearchBar, readSearchFilters, clearSearchFilters } from './components/search-bar.js';
 import { renderSearchResults } from './components/search-results.js';
@@ -415,12 +415,12 @@ function openFormDrawer(module, mode = 'new') {
       if (module === 'tickets') content.hidden = true;
       dirty = false;
       openFormOverlay = null;
-      setActiveNav({ view: currentView, mode: 'list' });
+      syncNavState(currentView, 'list');
     }
   });
 
   openFormOverlay = { id, module, card: content, parent, next };
-  setActiveNav({ view: currentView, mode: mode === 'new' ? 'new' : 'list' });
+  syncNavState(currentView, mode === 'new' ? 'new' : 'list');
 
   const field = firstFormField(content);
   if (field) field.focus();
@@ -490,7 +490,7 @@ function showModule(name, opts = {}) {
       },
       onKeepEditing: () => {
         updateHash(currentView, true);
-        setActiveNav({ view: currentView, mode: openFormOverlay ? 'new' : 'list' });
+        syncNavState(currentView, openFormOverlay ? 'new' : 'list');
       }
     });
     return false;
@@ -504,7 +504,7 @@ function showModule(name, opts = {}) {
     if (section) section.hidden = view !== name;
   });
   const navMode = openFormOverlay && openFormOverlay.module === name ? 'new' : 'list';
-  setActiveNav({ view: name, mode: navMode });
+  syncNavState(name, navMode);
 
   if (name === 'dashboard') renderDashboard({ onMove: moveOpportunity });
   if (name === 'entities') {
@@ -1174,6 +1174,21 @@ function openCreateEntityDrawer() {
   openFormDrawer('entities', 'new');
 }
 
+/**
+ * Traduce el `id` interno del `<select>` de la barra compacta a la clave de
+ * fila de la tabla de clientes (`entity_id`).
+ */
+function selectedEntityKey() {
+  const id = qs('edit-entity')?.value;
+  if (!id) return null;
+  try {
+    const entity = loadEntities().find((candidate) => candidate.id === id);
+    return entity ? entity.entity_id : id;
+  } catch {
+    return id;
+  }
+}
+
 function renderClientList() {
   const listEl = qs('client-list-items');
   const emptyEl = qs('client-list-empty');
@@ -1206,7 +1221,8 @@ function renderClientList() {
     onSort: handleClientSort,
     emptyState: emptyClientState(),
     caption: `${labelFor('entities')} registrados`,
-    ariaLabel: `Tabla de ${labelFor('entities').toLowerCase()} registrados`
+    ariaLabel: `Tabla de ${labelFor('entities').toLowerCase()} registrados`,
+    selectedKey: selectedEntityKey()
   });
 
   if (entities.length === 0) {
@@ -1288,7 +1304,8 @@ function renderOpportunityPanel() {
     emptyState: emptyOpportunityState(),
     caption: labelFor('documents'),
     ariaLabel: `Tabla de ${labelFor('documents').toLowerCase()}`,
-    openDetail: false
+    openDetail: false,
+    selectedKey: qs('edit-document')?.value || null
   });
 
   if (documents.length === 0) {
@@ -1395,7 +1412,9 @@ function refreshSearch() {
     opportunitySort: searchOpportunitySort,
     onSortClients: handleSearchClientSort,
     onSortOpportunities: handleSearchOpportunitySort,
-    onClearFilters: clearFiltersKeepingCriterion
+    onClearFilters: clearFiltersKeepingCriterion,
+    clientSelectedKey: selectedEntityKey(),
+    opportunitySelectedKey: qs('edit-document')?.value || null
   });
 }
 
@@ -1990,6 +2009,19 @@ function applyTheme(config) {
   document.documentElement.style.setProperty('--accent', config.theme.accentColor);
 }
 
+/**
+ * Marca del producto o contexto de navegación de la cabecera. Nunca repite el
+ * texto del `<h1>` de la vista (`FR-UX-020`): el nombre completo del módulo vive
+ * solo en el título de la vista.
+ */
+function brandLabel(config) {
+  const name = String(config.moduleName || '').trim();
+  const head = name.split(/\s+[-–—]\s+/)[0].trim();
+  if (head && head !== name) return head;
+  if (isCrmProfile(config)) return 'CRM';
+  return 'Espacio ERP';
+}
+
 function showConfigErrors(errors, conflicts) {
   const banner = qs('config-errors');
   if (!banner) return;
@@ -2114,20 +2146,20 @@ function applyLabels(config) {
   const crm = isCrmProfile(config);
 
   document.title = config.moduleName;
-  qs('brand-name').textContent = config.moduleName;
+  qs('brand-name').textContent = brandLabel(config);
   applyShellLabels();
 
   qs('dashboard-heading').textContent = config.moduleName;
   qs('dashboard-subtitle').textContent =
     `Gestiona tus ${entities.toLowerCase()} y ${documents.toLowerCase()} en un solo lugar.`;
-  qs('action-new-entity-title').textContent = `${femEntity ? 'Nueva' : 'Nuevo'} ${entity}`;
-  qs('action-new-entity-sub').textContent = `Crear un registro de ${entity.toLowerCase()}`;
-  qs('action-new-document-title').textContent = `${femDocument ? 'Nueva' : 'Nuevo'} ${document_}`;
-  qs('action-new-document-sub').textContent = `Registrar un registro de ${document_.toLowerCase()}`;
-  qs('action-open-entities-title').textContent = crm ? `Gestionar ${entities}` : entities;
-  qs('action-open-entities-sub').textContent = `Abrir la gestión de ${entities.toLowerCase()}`;
-  qs('action-find-title').textContent = crm ? 'Buscar' : 'Buscar registros';
-  qs('action-find-sub').textContent = `Buscar ${entities.toLowerCase()}`;
+  qs('action-new-entity-title').textContent = crm
+    ? `Crear ${entity.toLowerCase()}`
+    : `${femEntity ? 'Nueva' : 'Nuevo'} ${entity}`;
+  qs('action-new-document-title').textContent = crm
+    ? `Registrar ${document_.toLowerCase()}`
+    : `${femDocument ? 'Nueva' : 'Nuevo'} ${document_}`;
+  qs('action-open-entities-title').textContent = crm ? `Abrir ${entities.toLowerCase()}` : entities;
+  qs('action-find-title').textContent = 'Buscar registros';
   const emptyCta = qs('dashboard-empty-cta');
   if (emptyCta) emptyCta.textContent = `Registra tu primer ${entity.toLowerCase()}`;
   const emptyHint = qs('dashboard-empty-hint');
@@ -2193,10 +2225,12 @@ function onEditEntityChange() {
   const id = qs('edit-entity').value;
   if (!id) {
     clearEntityForm();
+    renderClientList();
     return;
   }
   const entity = loadEntities().find((e) => e.id === id);
   if (entity) startEntityEdit(entity);
+  renderClientList();
 }
 
 function handleDeleteSelectedEntity() {
@@ -2262,6 +2296,7 @@ function onEditDocumentChange() {
   const id = qs('edit-document').value;
   if (!id) {
     clearDocumentForm();
+    renderOpportunityPanel();
     return;
   }
   const doc = loadDocuments().find((d) => d.id === id);
@@ -2269,6 +2304,7 @@ function onEditDocumentChange() {
     startDocumentEdit(doc);
     populateDocumentContactSelect(doc.entity_id, doc.contactId);
   }
+  renderOpportunityPanel();
 }
 
 function handleDeleteSelectedDocument() {
@@ -2554,8 +2590,38 @@ function onLocationChange() {
 function wireEvents() {
   if (wired) return;
   wired = true;
+
+  const navToggle = qs('nav-toggle');
+  const sidebar = qs('app-sidebar');
+  const setNavOpen = (open, { returnFocus = false } = {}) => {
+    if (!navToggle || !sidebar) return;
+    sidebar.dataset.open = String(open);
+    navToggle.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('nav-open', open);
+    if (!open && returnFocus) navToggle.focus();
+  };
+  const closeMobileNav = () => {
+    if (sidebar && sidebar.dataset.open === 'true') setNavOpen(false);
+  };
+  if (navToggle && sidebar) {
+    navToggle.addEventListener('click', () => setNavOpen(sidebar.dataset.open !== 'true'));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && sidebar.dataset.open === 'true') {
+        setNavOpen(false, { returnFocus: true });
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (sidebar.dataset.open !== 'true') return;
+      if (sidebar.contains(event.target) || navToggle.contains(event.target)) return;
+      setNavOpen(false, { returnFocus: true });
+    });
+  }
+
   document.querySelectorAll('.nav-module').forEach((btn) => {
-    btn.addEventListener('click', () => showModule(btn.dataset.module));
+    btn.addEventListener('click', () => {
+      showModule(btn.dataset.module);
+      closeMobileNav();
+    });
   });
   document.querySelectorAll('.nav-section').forEach((btn) => {
     btn.addEventListener('click', () => toggleNavSection(btn.dataset.module));
@@ -2564,6 +2630,7 @@ function wireEvents() {
     btn.addEventListener('click', () => {
       const module = btn.dataset.module;
       if (!showModule(module)) return;
+      closeMobileNav();
       if (btn.dataset.mode === 'new') openFormDrawer(module, 'new');
     });
   });

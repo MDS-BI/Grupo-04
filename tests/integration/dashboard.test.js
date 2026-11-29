@@ -212,15 +212,10 @@ describe('US7 — panel CRM con indicadores descriptivos', () => {
 
   it('shows six indicators at zero on empty storage and explains how to start', async () => {
     await bootCrmDashboard();
-    for (const id of [
-      'stat-clients',
-      'stat-open-opportunities',
-      'stat-open-amount',
-      'stat-overdue-followups',
-      'stat-today-contacts'
-    ]) {
+    for (const id of ['stat-clients', 'stat-open-opportunities', 'stat-overdue-followups', 'stat-today-contacts']) {
       expect(qs(id).textContent).toBe('0');
     }
+    expect(qs('stat-open-amount').textContent).toBe('$0');
     expect(qs('stat-close-rate').textContent).toBe('Sin datos');
     expect(qs('dashboard-empty-hint').hidden).toBe(false);
     expect(qs('dashboard-empty-hint').textContent).toMatch(/comienz|registr/i);
@@ -235,7 +230,7 @@ describe('US7 — panel CRM con indicadores descriptivos', () => {
 
     expect(qs('stat-clients').textContent).toBe('3');
     expect(qs('stat-open-opportunities').textContent).toBe('2');
-    expect(qs('stat-open-amount').textContent).toBe('300000');
+    expect(qs('stat-open-amount').textContent).toBe('$300.000');
     expect(qs('stat-overdue-followups').textContent).toBe('1');
     expect(qs('stat-today-contacts').textContent).toBe('1');
     expect(qs('stat-close-rate').textContent).toBe('50%');
@@ -244,7 +239,7 @@ describe('US7 — panel CRM con indicadores descriptivos', () => {
     expect(qs('crm-stat-grid').hidden).toBe(false);
     expect(qs('stage-distribution').hidden).toBe(false);
     expect(qs('commercial-board').hidden).toBe(false);
-    expect(qs('crm-stat-grid').className).toContain('kpi-band');
+    expect(qs('crm-stat-grid').className).toContain('kpi-grid');
   });
 
   it('removes a lost opportunity from the open amount when returning to the panel', async () => {
@@ -256,7 +251,7 @@ describe('US7 — panel CRM con indicadores descriptivos', () => {
     qs('nav-dashboard').click();
 
     expect(qs('stat-open-opportunities').textContent).toBe('1');
-    expect(qs('stat-open-amount').textContent).toBe('200000');
+    expect(qs('stat-open-amount').textContent).toBe('$200.000');
     expect(qs('stat-close-rate').textContent).toBe('33%');
   });
 
@@ -282,20 +277,20 @@ describe('US7 — panel CRM con indicadores descriptivos', () => {
     qs('nav-dashboard').click();
     expect(qs('stat-clients').textContent).toBe('1');
     expect(qs('stat-open-opportunities').textContent).toBe('1');
-    expect(qs('stat-open-amount').textContent).toBe('120000');
+    expect(qs('stat-open-amount').textContent).toBe('$120.000');
 
     storage.updateDocument(storage.loadDocuments()[0].id, { totalAmount: 150000 });
     qs('nav-entities').click();
     qs('nav-dashboard').click();
-    expect(qs('stat-open-amount').textContent).toBe('150000');
+    expect(qs('stat-open-amount').textContent).toBe('$150.000');
   });
 
   it('offers the panel quick actions with commercial terminology', async () => {
     await bootCrmDashboard();
-    expect(qs('action-new-entity-title').textContent).toBe('Nuevo Cliente');
-    expect(qs('action-new-document-title').textContent).toBe('Nueva Oportunidad');
-    expect(qs('action-open-entities-title').textContent).toBe('Gestionar Clientes');
-    expect(qs('action-find-title').textContent).toBe('Buscar');
+    expect(qs('action-new-entity-title').textContent).toBe('Crear cliente');
+    expect(qs('action-new-document-title').textContent).toBe('Registrar oportunidad');
+    expect(qs('action-open-entities-title').textContent).toBe('Abrir clientes');
+    expect(qs('action-find-title').textContent).toBe('Buscar registros');
     expect(qs('stat-clients-label').textContent).toBe('Clientes registrados');
     expect(qs('stat-open-opportunities-label').textContent).toBe('Oportunidades abiertas');
   });

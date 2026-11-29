@@ -157,18 +157,15 @@ export function applyShellLabels() {
 
 function clearActiveNavigation() {
   const controls = [
-    document.getElementById('nav-dashboard'),
-    document.getElementById('nav-tickets'),
-    document.getElementById('nav-activities'),
-    document.getElementById('nav-trash'),
-    document.getElementById('global-search-input'),
-    ...['entities', 'documents'].flatMap((module) => [
-      document.getElementById(`nav-section-${module}`),
-      document.getElementById(`nav-${module}`),
-      document.getElementById(`nav-${module}-new`)
-    ])
+    'nav-dashboard',
+    'nav-tickets',
+    'nav-activities',
+    'nav-trash',
+    'global-search-input',
+    ...NAV_MODULES.flatMap(({ module }) => [`nav-section-${module}`, `nav-${module}`, `nav-${module}-new`])
   ];
-  controls.forEach((element) => {
+  controls.forEach((id) => {
+    const element = document.getElementById(id);
     if (!element) return;
     element.removeAttribute('aria-current');
     element.classList.remove('active', 'is-current');
@@ -182,12 +179,24 @@ function markCurrent(element) {
 }
 
 /**
- * Marca exactamente un elemento con `aria-current="page"` según la vista y
- * el modo. En la vista de búsqueda el control correspondiente es la búsqueda
- * global de la cabecera, que no es una entrada del menú lateral.
+ * Deja el sidebar en un estado coherente para la vista activa:
+ * limpia todos los ítems, colapsa los grupos que no corresponden y marca
+ * exactamente un `aria-current="page"`. El grupo padre del módulo activo queda
+ * expandido, pero nunca activo ni con `aria-current`.
  */
-export function setActiveNav({ view, mode = 'list' } = {}) {
+export function syncNavState(view, mode = 'list') {
   clearActiveNavigation();
+
+  NAV_MODULES.forEach(({ module }) => {
+    const expanded = view === module;
+    const section = sectionFor(module);
+    const submenu = submenuFor(module);
+    if (section) {
+      section.setAttribute('aria-expanded', String(expanded));
+      section.classList.remove('active', 'is-current');
+    }
+    if (submenu) submenu.hidden = !expanded;
+  });
 
   if (view === 'dashboard') {
     markCurrent(document.getElementById('nav-dashboard'));
@@ -200,21 +209,18 @@ export function setActiveNav({ view, mode = 'list' } = {}) {
     return;
   }
 
-  if (view === 'activities' || view === 'trash') {
+  if (view === 'tickets' || view === 'activities' || view === 'trash') {
     markCurrent(document.getElementById(`nav-${view}`));
     return;
   }
 
-  if (view === 'tickets') {
-    markCurrent(document.getElementById('nav-tickets'));
-    return;
+  if (NAV_MODULES.some(({ module }) => module === view)) {
+    const target = mode === 'new' ? `nav-${view}-new` : `nav-${view}`;
+    markCurrent(document.getElementById(target));
   }
+}
 
-  if (view === 'entities' || view === 'documents') {
-    setNavSectionExpanded(view, true);
-    const section = sectionFor(view);
-    if (section) section.classList.add('is-current');
-    if (mode === 'new') markCurrent(document.getElementById(`nav-${view}-new`));
-    else markCurrent(document.getElementById(`nav-${view}`));
-  }
+/** Compatibilidad: envuelve `syncNavState` con la firma anterior. */
+export function setActiveNav({ view, mode = 'list' } = {}) {
+  syncNavState(view, mode);
 }

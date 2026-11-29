@@ -12,6 +12,31 @@
 
     <div class="workspace">
       <header class="topbar">
+        <button
+          type="button"
+          class="nav-toggle"
+          id="nav-toggle"
+          aria-expanded="false"
+          aria-controls="app-sidebar"
+          aria-label="Abrir menú de navegación"
+        >
+          <svg
+            viewBox="0 0 20 20"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M3 5h14"></path>
+            <path d="M3 10h14"></path>
+            <path d="M3 15h14"></path>
+          </svg>
+        </button>
         <div class="brand">
           <span id="logo-mark" class="logo-mark" aria-hidden="true"></span>
           <span id="brand-name" class="brand-name">Módulo Base ERP</span>
@@ -55,7 +80,7 @@
         </button>
       </header>
 
-      <aside class="sidebar">
+      <aside class="sidebar" id="app-sidebar" data-open="false">
         <nav class="side-nav" aria-label="Módulos">
           <button
             type="button"
@@ -211,26 +236,28 @@
             <span class="nav-label" id="nav-activities-label">Actividades</span>
           </button>
 
-          <button type="button" class="nav-module" data-module="trash" id="nav-trash">
-            <svg
-              viewBox="0 0 20 20"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 6h12"></path>
-              <path d="M8 6V4h4v2"></path>
-              <path d="M5.5 6 6 17h8l.5-11"></path>
-              <path d="M8.5 9v5"></path>
-              <path d="M11.5 9v5"></path>
-            </svg>
-            <span class="nav-label" id="nav-trash-label">Papelera</span>
-          </button>
+          <div class="sidebar-footer">
+            <button type="button" class="nav-module" data-module="trash" id="nav-trash">
+              <svg
+                viewBox="0 0 20 20"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 6h12"></path>
+                <path d="M8 6V4h4v2"></path>
+                <path d="M5.5 6 6 17h8l.5-11"></path>
+                <path d="M8.5 9v5"></path>
+                <path d="M11.5 9v5"></path>
+              </svg>
+              <span class="nav-label" id="nav-trash-label">Papelera</span>
+            </button>
+          </div>
         </nav>
       </aside>
 
@@ -239,78 +266,78 @@
           <h1 id="dashboard-heading">Módulo Base ERP</h1>
           <p id="dashboard-subtitle" class="muted">Gestiona tus entidades y documentos en un solo lugar.</p>
 
-          <div class="stat-grid" id="base-stat-grid">
-            <div class="stat-card">
-              <span class="stat-value" id="stat-entities">0</span>
-              <span class="stat-label" id="stat-entities-label">Entidades</span>
+          <div class="kpi-grid" id="base-stat-grid">
+            <div class="kpi">
+              <span class="kpi__value" id="stat-entities">0</span>
+              <span class="kpi__label" id="stat-entities-label">Entidades</span>
             </div>
-            <div class="stat-card">
-              <span class="stat-value" id="stat-documents">0</span>
-              <span class="stat-label" id="stat-documents-label">Documentos</span>
+            <div class="kpi">
+              <span class="kpi__value" id="stat-documents">0</span>
+              <span class="kpi__label" id="stat-documents-label">Documentos</span>
             </div>
           </div>
 
-          <div class="stat-grid kpi-band" id="crm-stat-grid" hidden>
-            <div class="stat-card">
-              <span class="stat-value" id="stat-clients">0</span>
-              <span class="stat-label" id="stat-clients-label">Clientes registrados</span>
+          <div class="kpi-grid" id="crm-stat-grid" hidden>
+            <div class="kpi">
+              <span class="kpi__value" id="stat-clients">0</span>
+              <span class="kpi__label" id="stat-clients-label">Clientes registrados</span>
             </div>
-            <div class="stat-card">
-              <span class="stat-value" id="stat-open-opportunities">0</span>
-              <span class="stat-label" id="stat-open-opportunities-label">Oportunidades abiertas</span>
+            <div class="kpi">
+              <span class="kpi__value" id="stat-open-opportunities">0</span>
+              <span class="kpi__label" id="stat-open-opportunities-label">Oportunidades abiertas</span>
             </div>
-            <div class="stat-card">
-              <span class="stat-value" id="stat-open-amount">0</span>
-              <span class="stat-label" id="stat-open-amount-label">Monto abierto (CLP)</span>
+            <div class="kpi">
+              <span class="kpi__value" id="stat-open-amount">0</span>
+              <span class="kpi__label" id="stat-open-amount-label">Monto abierto (CLP)</span>
             </div>
-            <div class="stat-card">
-              <span class="stat-value" id="stat-overdue-followups">0</span>
-              <span class="stat-label" id="stat-overdue-followups-label">Seguimientos vencidos</span>
+            <div class="kpi">
+              <span class="kpi__value" id="stat-overdue-followups">0</span>
+              <span class="kpi__label" id="stat-overdue-followups-label">Seguimientos vencidos</span>
             </div>
-            <div class="stat-card">
-              <span class="stat-value" id="stat-today-contacts">0</span>
-              <span class="stat-label" id="stat-today-contacts-label">Contactos para hoy</span>
+            <div class="kpi">
+              <span class="kpi__value" id="stat-today-contacts">0</span>
+              <span class="kpi__label" id="stat-today-contacts-label">Contactos para hoy</span>
             </div>
-            <div class="stat-card">
-              <span class="stat-value" id="stat-close-rate">Sin datos</span>
-              <span class="stat-label" id="stat-close-rate-label">Tasa de cierre</span>
+            <div class="kpi">
+              <span class="kpi__value" id="stat-close-rate">Sin datos</span>
+              <span class="kpi__label" id="stat-close-rate-label">Tasa de cierre</span>
             </div>
-            <div class="stat-card" id="stat-activities-card">
-              <span class="stat-value" id="stat-activities-today">0</span>
-              <span class="stat-label" id="stat-activities-label">Actividades para hoy</span>
+            <div class="kpi" id="stat-activities-card">
+              <span class="kpi__value" id="stat-activities-today">0</span>
+              <span class="kpi__label" id="stat-activities-label">Actividades para hoy</span>
             </div>
-            <div class="stat-card" id="stat-activities-overdue-card">
-              <span class="stat-value" id="stat-activities-overdue">0</span>
-              <span class="stat-label" id="stat-activities-overdue-label">Actividades vencidas</span>
+            <div class="kpi" id="stat-activities-overdue-card">
+              <span class="kpi__value" id="stat-activities-overdue">0</span>
+              <span class="kpi__label" id="stat-activities-overdue-label">Actividades vencidas</span>
             </div>
           </div>
 
           <section class="support-kpis" id="support-stat-grid" hidden aria-labelledby="support-kpis-heading">
             <h2 id="support-kpis-heading">Soporte</h2>
-            <div class="stat-grid kpi-band">
-              <div class="stat-card">
-                <span class="stat-value" id="stat-open-tickets">0</span>
-                <span class="stat-label" id="stat-open-tickets-label">Tickets abiertos</span>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <span class="kpi__value" id="stat-open-tickets">0</span>
+                <span class="kpi__label" id="stat-open-tickets-label">Tickets abiertos</span>
               </div>
-              <div class="stat-card">
-                <span class="stat-value" id="stat-overdue-tickets">0</span>
-                <span class="stat-label" id="stat-overdue-tickets-label">Tickets vencidos de SLA</span>
+              <div class="kpi">
+                <span class="kpi__value" id="stat-overdue-tickets">0</span>
+                <span class="kpi__label" id="stat-overdue-tickets-label">Tickets vencidos de SLA</span>
               </div>
-              <div class="stat-card">
-                <span class="stat-value" id="stat-priority-distribution">Alta 0 · Media 0 · Baja 0</span>
-                <span class="stat-label" id="stat-priority-distribution-label">Tickets por prioridad</span>
+              <div class="kpi">
+                <div class="priority-badges" id="stat-priority-distribution" aria-label="Tickets por prioridad"></div>
+                <span class="kpi__label" id="stat-priority-distribution-label">Tickets por prioridad</span>
               </div>
-              <div class="stat-card">
-                <span class="stat-value" id="stat-avg-resolution">Sin datos</span>
-                <span class="stat-label" id="stat-avg-resolution-label">Tiempo medio de resolución (h)</span>
+              <div class="kpi">
+                <span class="kpi__value" id="stat-avg-resolution">Sin datos</span>
+                <span class="kpi__label" id="stat-avg-resolution-label">Tiempo medio de resolución (h)</span>
               </div>
-              <div class="stat-card">
-                <span class="stat-value" id="stat-sla-compliance">Sin datos</span>
-                <span class="stat-label" id="stat-sla-compliance-label">Cumplimiento de SLA</span>
+              <div class="kpi">
+                <span class="kpi__value" id="stat-sla-compliance">Sin datos</span>
+                <span class="kpi__label" id="stat-sla-compliance-label">Cumplimiento de SLA</span>
               </div>
-              <div class="stat-card">
-                <span class="stat-value" id="stat-avg-satisfaction">Sin datos</span>
-                <span class="stat-label" id="stat-avg-satisfaction-label">Satisfacción promedio</span>
+              <div class="kpi">
+                <span class="kpi__value" id="stat-avg-satisfaction">Sin datos</span>
+                <span class="kpi__label" id="stat-avg-satisfaction-label">Satisfacción promedio</span>
               </div>
             </div>
           </section>
@@ -364,20 +391,81 @@
           <h2 id="quick-actions-heading">Acciones rápidas</h2>
           <div class="action-grid">
             <button type="button" class="action-card" id="action-new-entity">
+              <svg
+                viewBox="0 0 20 20"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle cx="8" cy="7" r="3"></circle>
+                <path d="M2.5 16c0-3 2.5-4.5 5.5-4.5s5.5 1.5 5.5 4.5"></path>
+                <path d="M15 6v4"></path>
+                <path d="M13 8h4"></path>
+              </svg>
               <strong id="action-new-entity-title">Nueva Entidad</strong>
-              <span class="muted" id="action-new-entity-sub">Crear un registro de entidad</span>
             </button>
             <button type="button" class="action-card" id="action-new-document">
+              <svg
+                viewBox="0 0 20 20"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle cx="10" cy="10" r="7"></circle>
+                <circle cx="10" cy="10" r="3"></circle>
+                <path d="M10 10h.01"></path>
+              </svg>
               <strong id="action-new-document-title">Nuevo Documento</strong>
-              <span class="muted" id="action-new-document-sub">Registrar un registro de documento</span>
             </button>
             <button type="button" class="action-card" id="action-open-entities">
+              <svg
+                viewBox="0 0 20 20"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle cx="7" cy="8" r="2.5"></circle>
+                <path d="M2.5 16c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4"></path>
+                <path d="M13 5.5a2 2 0 1 1 0 4"></path>
+                <path d="M13.5 12c2.3 0 4 1.4 4 4"></path>
+              </svg>
               <strong id="action-open-entities-title">Entidades</strong>
-              <span class="muted" id="action-open-entities-sub">Abrir la gestión de entidades</span>
             </button>
             <button type="button" class="action-card" id="action-find">
+              <svg
+                viewBox="0 0 20 20"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle cx="9" cy="9" r="5"></circle>
+                <path d="m12.8 12.8 4.2 4.2"></path>
+              </svg>
               <strong id="action-find-title">Buscar registros</strong>
-              <span class="muted" id="action-find-sub">Buscar entidades</span>
             </button>
           </div>
         </section>
@@ -455,8 +543,8 @@
               <div id="entity-custom-fields"></div>
               <div class="message" id="entity-message" role="status" aria-live="polite"></div>
               <div class="form-actions">
-                <button type="submit" id="submit-button" class="primary">Guardar</button>
-                <button type="button" id="cancel-edit" class="secondary" hidden>Cancelar edición</button>
+                <button type="submit" id="submit-button" class="btn btn-primary">Guardar</button>
+                <button type="button" id="cancel-edit" class="btn btn-secondary" hidden>Cancelar edición</button>
               </div>
             </form>
           </section>
@@ -467,8 +555,8 @@
               <h2 id="edit-entity-heading" class="sr-only">Editar o eliminar la entidad</h2>
               <label for="edit-entity">Selecciona una entidad</label>
               <select id="edit-entity"></select>
-              <button type="button" id="delete-entity" class="danger">Eliminar la entidad seleccionada</button>
-              <button type="button" id="view-trash-action" class="secondary" hidden>Ver papelera</button>
+              <button type="button" id="delete-entity" class="btn btn-danger">Eliminar la entidad seleccionada</button>
+              <button type="button" id="view-trash-action" class="btn btn-secondary" hidden>Ver papelera</button>
             </div>
             <div class="error" id="error-edit-entity" aria-live="polite"></div>
             <div id="client-list-empty" hidden></div>
@@ -483,7 +571,7 @@
             <h2 id="document-form-heading">Agregar / Editar Documento</h2>
             <div class="notice" id="document-no-clients" hidden>
               <span id="document-no-clients-text">Primero debes registrar un cliente.</span>
-              <button type="button" id="document-no-clients-action" class="secondary">Crear cliente</button>
+              <button type="button" id="document-no-clients-action" class="btn btn-secondary">Crear cliente</button>
             </div>
             <form id="document-form" novalidate>
               <input type="hidden" id="document-id" />
@@ -591,8 +679,10 @@
               <div id="document-status-control"></div>
               <div class="message" id="opportunity-message" role="status" aria-live="polite"></div>
               <div class="form-actions">
-                <button type="submit" id="document-submit-button" class="primary">Guardar Documento</button>
-                <button type="button" id="document-cancel-edit" class="secondary" hidden>Cancelar edición</button>
+                <button type="submit" id="document-submit-button" class="btn btn-primary">Guardar Documento</button>
+                <button type="button" id="document-cancel-edit" class="btn btn-secondary" hidden>
+                  Cancelar edición
+                </button>
               </div>
             </form>
           </section>
@@ -603,7 +693,9 @@
               <h2 id="edit-document-heading" class="sr-only">Editar o eliminar el documento</h2>
               <label for="edit-document">Selecciona un documento</label>
               <select id="edit-document"></select>
-              <button type="button" id="delete-document" class="danger">Eliminar el documento seleccionado</button>
+              <button type="button" id="delete-document" class="btn btn-danger">
+                Eliminar el documento seleccionado
+              </button>
             </div>
             <div class="error" id="error-edit-document" aria-live="polite"></div>
             <div id="opportunity-list-empty-state"></div>
@@ -617,7 +709,7 @@
           <section class="card" aria-labelledby="tickets-table-heading">
             <h2 id="tickets-table-heading" class="sr-only">Bandeja de tickets</h2>
             <div class="toolbar ticket-inbox-toolbar" role="group" aria-label="Filtros y orden de la bandeja">
-              <button type="button" id="new-ticket-inbox" class="primary">Nuevo ticket</button>
+              <button type="button" id="new-ticket-inbox" class="btn btn-primary">Nuevo ticket</button>
               <label for="ticket-filter-status">Estado</label>
               <select id="ticket-filter-status">
                 <option value="">Todos</option>
@@ -638,7 +730,7 @@
               <select id="ticket-filter-assignee">
                 <option value="">Todos</option>
               </select>
-              <button type="button" id="ticket-clear-filters" class="secondary">Limpiar filtros</button>
+              <button type="button" id="ticket-clear-filters" class="btn btn-secondary">Limpiar filtros</button>
               <label for="ticket-sort">Orden</label>
               <select id="ticket-sort">
                 <option value="priority-sla">Prioridad y SLA</option>
@@ -829,8 +921,10 @@
                 <p class="fixed-value" id="ticket-status-display">Estado: Nuevo (se fija al crear el ticket)</p>
                 <div class="message" id="ticket-message" role="status" aria-live="polite"></div>
                 <div class="form-actions">
-                  <button type="submit" id="ticket-submit" class="primary">Registrar ticket</button>
-                  <button type="button" id="ticket-cancel-edit" class="secondary" hidden>Cancelar edición</button>
+                  <button type="submit" id="ticket-submit" class="btn btn-primary">Registrar ticket</button>
+                  <button type="button" id="ticket-cancel-edit" class="btn btn-secondary" hidden>
+                    Cancelar edición
+                  </button>
                 </div>
               </form>
               <div class="empty" id="ticket-list-empty" hidden>Este cliente aún no tiene tickets.</div>
@@ -871,8 +965,8 @@
                 </div>
                 <div class="message" id="contact-message" role="status" aria-live="polite"></div>
                 <div class="form-actions">
-                  <button type="submit" id="contact-submit" class="primary">Agregar contacto</button>
-                  <button type="button" id="contact-cancel" class="secondary" hidden>Cancelar edición</button>
+                  <button type="submit" id="contact-submit" class="btn btn-primary">Agregar contacto</button>
+                  <button type="button" id="contact-cancel" class="btn btn-secondary" hidden>Cancelar edición</button>
                 </div>
               </form>
             </section>
@@ -937,8 +1031,8 @@
               </div>
               <div class="message" id="activity-message" role="status" aria-live="polite"></div>
               <div class="form-actions">
-                <button type="submit" id="activity-submit" class="primary">Registrar actividad</button>
-                <button type="button" id="activity-cancel" class="secondary" hidden>Cancelar edición</button>
+                <button type="submit" id="activity-submit" class="btn btn-primary">Registrar actividad</button>
+                <button type="button" id="activity-cancel" class="btn btn-secondary" hidden>Cancelar edición</button>
               </div>
             </form>
           </section>

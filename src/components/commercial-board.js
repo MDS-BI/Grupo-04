@@ -1,9 +1,6 @@
 import { getConfig, isCrmProfile } from '../module-config.js';
-import { stageDistribution } from '../crm-metrics.js';
+import { stageDistribution, formatClp, OPEN_STATUSES } from '../crm-metrics.js';
 import { nextStatuses } from '../crm-rules.js';
-
-const money = (value) =>
-  new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(value);
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -25,9 +22,10 @@ export function renderCommercialBoard(clients, opportunities, options = {}) {
   if (!section) return;
   const config = getConfig();
   const statuses = (config.statusLifecycle && config.statusLifecycle.statuses) || [];
-  const buckets = stageDistribution(opportunities, statuses);
+  const buckets = Array.isArray(options.buckets) ? options.buckets : stageDistribution(opportunities, statuses);
+  const hasOpen = buckets.some((bucket) => OPEN_STATUSES.includes(bucket.status) && bucket.count > 0);
   const editable = typeof options.onMove === 'function';
-  section.hidden = !isCrmProfile(config) || buckets.every((bucket) => bucket.count === 0);
+  section.hidden = !isCrmProfile(config) || !hasOpen;
   const key = JSON.stringify([section.hidden, config.statusLifecycle, clients, opportunities, editable]);
   if (renderedSection === section && renderedKey === key) return;
   renderedSection = section;
@@ -42,7 +40,7 @@ export function renderCommercialBoard(clients, opportunities, options = {}) {
     column.dataset.status = bucket.status;
     column.setAttribute('aria-label', `${bucket.status}: ${bucket.count} oportunidades`);
     column.append(element('h3', `${bucket.status} · ${bucket.count}`));
-    column.append(element('p', money(bucket.amount), 'muted'));
+    column.append(element('p', formatClp(bucket.amount), 'muted'));
 
     if (editable) {
       column.addEventListener('dragover', (event) => {
@@ -87,7 +85,7 @@ export function renderCommercialBoard(clients, opportunities, options = {}) {
       open.append(
         element('span', clients.find((client) => client.entity_id === item.entity_id)?.name || 'Cliente no disponible')
       );
-      open.append(element('b', money(item.totalAmount || 0)));
+      open.append(element('b', formatClp(item.totalAmount || 0)));
       open.append(element('small', `Cierre: ${item.endDate} · ${item.opportunityOwner || 'Sin responsable'}`));
       card.append(open);
 

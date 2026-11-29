@@ -1,4 +1,5 @@
 import { renderCommercialBoard } from './commercial-board.js';
+import { renderStageDistribution } from './stage-distribution.js';
 import { getConfig, isCrmProfile } from '../module-config.js';
 import { loadEntities, loadDocuments, loadActivities, loadTickets } from '../storage.js';
 import {
@@ -17,7 +18,10 @@ import {
   averageResolutionHours,
   slaCompliance,
   averageSatisfaction,
-  formatOneDecimal
+  formatOneDecimal,
+  formatClp,
+  stageDistribution,
+  OPEN_STATUSES
 } from '../crm-metrics.js';
 
 export function recordCounts() {
@@ -30,6 +34,37 @@ export function recordCounts() {
 function setText(id, value) {
   const element = document.getElementById(id);
   if (element) element.textContent = String(value);
+}
+
+/** Escribe un KPI y marca si el dato no existe para atenuarlo sin `tabular-nums`. */
+function setKpiValue(id, value, missing = false) {
+  const element = document.getElementById(id);
+  if (!element) return;
+  element.textContent = String(value);
+  element.classList.toggle('kpi__value--missing', Boolean(missing));
+}
+
+/** Pinta las prioridades como tres badges independientes con su conteo. */
+function renderPriorityBadges(tickets) {
+  const container = document.getElementById('stat-priority-distribution');
+  if (!container) return;
+  container.replaceChildren();
+  ticketPriorityDistribution(tickets).forEach((bucket) => {
+    const badge = document.createElement('span');
+    badge.className = `priority-badge priority-badge--${bucket.priority.toLowerCase()}`;
+    badge.dataset.priority = bucket.priority;
+
+    const label = document.createElement('span');
+    label.className = 'priority-badge__label';
+    label.textContent = bucket.priority;
+
+    const count = document.createElement('span');
+    count.className = 'priority-badge__count';
+    count.textContent = String(bucket.count);
+
+    badge.append(label, count);
+    container.appendChild(badge);
+  });
 }
 
 function reportReadError(error) {
@@ -62,8 +97,16 @@ export function renderDashboard(options = {}) {
   }
 
   const isEmpty = entities.length === 0 && documents.length === 0;
+  const statuses = (config.statusLifecycle && config.statusLifecycle.statuses) || [];
+  const buckets = stageDistribution(documents, statuses);
+  const hasOpen = buckets.some((bucket) => OPEN_STATUSES.includes(bucket.status) && bucket.count > 0);
 
-  renderCommercialBoard(entities, documents, { onMove: options.onMove });
+  renderCommercialBoard(entities, documents, { onMove: options.onMove, buckets });
+  renderStageDistribution({
+    container: document.getElementById('stage-distribution'),
+    buckets,
+    hasOpen
+  });
 
   const baseGrid = document.getElementById('base-stat-grid');
   if (baseGrid) baseGrid.hidden = crm;
@@ -98,23 +141,26 @@ export function renderDashboard(options = {}) {
 
   setText('stat-clients', clients);
   setText('stat-open-opportunities', openCount);
-  setText('stat-open-amount', openAmount);
+  setKpiValue('stat-open-amount', formatClp(openAmount));
   setText('stat-overdue-followups', overdue);
   setText('stat-today-contacts', today);
-  setText('stat-close-rate', formatCloseRate(rate));
+  setKpiValue('stat-close-rate', formatCloseRate(rate), rate === null);
   setText('stat-activities-today', activitiesToday(activities));
   setText('stat-activities-overdue', overdueActivities(activities));
 
-  const prioritySummary = ticketPriorityDistribution(tickets)
-    .map((bucket) => `${bucket.priority} ${bucket.count}`)
-    .join(' · ');
+  const resolution = averageResolutionHours(tickets);
+  const compliance = slaCompliance(tickets);
+  const satisfaction = averageSatisfaction(tickets);
   setText('stat-open-tickets', countOpenTickets(tickets));
   setText('stat-overdue-tickets', countOverdueTickets(tickets));
-  setText('stat-priority-distribution', prioritySummary);
-  setText('stat-avg-resolution', formatOneDecimal(averageResolutionHours(tickets)));
-  const compliance = slaCompliance(tickets);
-  setText('stat-sla-compliance', compliance === null ? 'Sin datos' : `${formatOneDecimal(compliance)} %`);
-  setText('stat-avg-satisfaction', formatOneDecimal(averageSatisfaction(tickets)));
+  renderPriorityBadges(tickets);
+  setKpiValue('stat-avg-resolution', formatOneDecimal(resolution), resolution === null);
+  setKpiValue(
+    'stat-sla-compliance',
+    compliance === null ? 'Sin datos' : `${formatOneDecimal(compliance)} %`,
+    compliance === null
+  );
+  setKpiValue('stat-avg-satisfaction', formatOneDecimal(satisfaction), satisfaction === null);
 
   setText('stat-clients-label', `${labels.entities} registrados`);
   setText('stat-open-opportunities-label', `${labels.documents} abiertas`);

@@ -6,6 +6,7 @@ import { normalizeConfig } from '../../src/module-config.js';
 import { addEntity, addDocument, loadEntities, loadDocuments } from '../../src/storage.js';
 
 const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+const css = fs.readFileSync(path.resolve(process.cwd(), 'src/styles.css'), 'utf8');
 
 let dom;
 
@@ -47,10 +48,12 @@ async function bootWith(configOverride) {
 }
 
 describe('User Story 13 - branded ERP workspace shell', () => {
-  it('shows a top bar with a derived SVG logo and the module name on every screen', async () => {
+  it('shows a top bar with a derived SVG logo and a brand distinct from the view title', async () => {
     await bootWith(brandedConfig);
     expect(qs('logo-mark').querySelector('svg')).not.toBeNull();
-    expect(qs('brand-name').textContent).toBe('Sales Suite');
+    const brand = qs('brand-name').textContent.trim();
+    expect(brand).not.toBe('');
+    expect(brand).not.toBe(qs('dashboard-heading').textContent.trim());
 
     qs('nav-entities').click();
     expect(qs('logo-mark').querySelector('svg')).not.toBeNull();
@@ -120,6 +123,41 @@ describe('User Story 13 - branded ERP workspace shell', () => {
     qs('nav-dashboard').click();
     expect(activeId()).toBe('nav-dashboard');
     expect(qs('view-dashboard').hidden).toBe(false);
+  });
+
+  it('keeps a single aria-current and expands only the active module group', async () => {
+    await bootWith(undefined);
+    const currents = () => [...document.querySelectorAll('[aria-current="page"]')];
+
+    expect(currents()).toHaveLength(1);
+    expect(currents()[0].id).toBe('nav-dashboard');
+
+    qs('nav-entities').click();
+    expect(currents()).toHaveLength(1);
+    expect(currents()[0].id).toBe('nav-entities');
+    expect(qs('nav-section-entities').getAttribute('aria-expanded')).toBe('true');
+    expect(qs('nav-section-entities').classList.contains('active')).toBe(false);
+    expect(qs('nav-section-entities').classList.contains('is-current')).toBe(false);
+    expect(qs('nav-section-entities').hasAttribute('aria-current')).toBe(false);
+    expect(qs('nav-submenu-entities').hidden).toBe(false);
+    expect(qs('nav-section-documents').getAttribute('aria-expanded')).toBe('false');
+    expect(qs('nav-submenu-documents').hidden).toBe(true);
+
+    qs('nav-documents').click();
+    expect(currents()).toHaveLength(1);
+    expect(currents()[0].id).toBe('nav-documents');
+    expect(qs('nav-section-documents').getAttribute('aria-expanded')).toBe('true');
+    expect(qs('nav-section-documents').classList.contains('active')).toBe(false);
+    expect(qs('nav-section-entities').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('keeps Papelera in the sidebar footer and uses 32px submenu rows', async () => {
+    await bootWith(undefined);
+    expect(qs('nav-trash').closest('.sidebar-footer')).not.toBeNull();
+    expect(qs('nav-trash').closest('.side-nav')).not.toBeNull();
+    expect(css).toMatch(/\.sidebar-footer\s*\{[^}]*border-top/);
+    expect(css).toMatch(/\.nav-subitem\s*\{[^}]*min-height:\s*32px/);
+    expect(css).toMatch(/\.nav-subitem\.active\s*\{[^}]*box-shadow:\s*inset 3px 0 0/);
   });
 
   it('preserves all stored data while navigating between modules', async () => {

@@ -24,11 +24,11 @@ function detailRow(list, label, value, id) {
   list.append(dt, dd);
 }
 
-function actionButton(id, label, className, onClick, dataset = {}) {
+function actionButton(id, label, variant, onClick, dataset = {}) {
   const button = document.createElement('button');
   button.type = 'button';
   button.id = id;
-  button.className = className;
+  button.className = variant.startsWith('btn') ? variant : `btn btn-${variant}`;
   button.textContent = label;
   Object.entries(dataset).forEach(([key, value]) => {
     button.dataset[key] = value;

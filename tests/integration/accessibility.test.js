@@ -145,7 +145,11 @@ describe('T062 â€” accesibilidad (jsdom; validaciÃ³n manual en navegadore
 
   it('keeps sidebar names accessible on a narrow screen', () => {
     expect(css).toMatch(/@media \(max-width: 900px\)/);
-    expect(css).toMatch(/\.nav-module \.nav-label\s*\{\s*display:\s*none/);
+    expect(css).toMatch(/\.sidebar\[data-open='true'\]/);
+    expect(css).not.toMatch(/\.nav-module \.nav-label\s*\{\s*display:\s*none/);
+    const toggle = qs('nav-toggle');
+    expect(toggle).not.toBeNull();
+    expect(toggle.getAttribute('aria-controls')).toBe('app-sidebar');
     document.querySelectorAll('.nav-module').forEach((button) => {
       expect(button.getAttribute('aria-label')).toBeTruthy();
     });

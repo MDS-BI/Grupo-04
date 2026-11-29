@@ -2,11 +2,11 @@
 
 Módulo CRM construido sobre el template ERP base (Vite + Vanilla JS). Permite registrar clientes y prospectos, vincular oportunidades comerciales, buscar y consultar fichas, seguir el ciclo de vida de las oportunidades, registrar tickets de soporte y consultar un panel con seis indicadores descriptivos.
 
-> **Estado**: MVP P1, segunda iteración P2 (tickets y panel), iteración 3 (rediseño de interfaz) y la ampliación de post-venta de la iteración 4 están implementados y verificados con pruebas automatizadas (Vitest + jsdom). La validación manual en navegadores y el protocolo de usabilidad siguen declarados como pendientes.
+> **Estado**: MVP P1, segunda iteración P2 (tickets y panel), iteración 3 (rediseño de interfaz) y la ampliación de post-venta de la iteración 4 están implementados y verificados con pruebas automatizadas (Vitest + jsdom). La validación manual en navegadores reales sigue declarada como pendiente para T051.
 >
 > **Iteración 4 — ticket de post-venta completo (esquema v4)**: especificada en `specs/004-ticket-postventa/`. Agrega bandeja global `#/tickets`, folio `TKT-AAAA-####`, asunto, solicitante, canal, técnico, equipo, garantía, vínculo de origen, SLA por prioridad, historial append-only, cierre terminal, CSAT, seis indicadores de soporte y migración explícita v3 → v4 con respaldo `erp_base_module:crmBackup:v3`. Mantiene clientes, oportunidades, contactos, actividades, búsqueda y papelera. **Estado**: implementado; la validación manual del recorrido y de las 20 mediciones en navegador queda pendiente y registrada como desviación.
 >
-> **Iteración 3 — rediseño de interfaz**: especificada en `specs/002-crm-ui-refresh/` (navegación, drawers, tablas densas, filtros, panel accionable, identidad neutra y alcance responsive). Parte de la integración visual del equipo (`5aa9799`) y la formaliza: conserva el embudo comercial como tablero accionable, añade una banda compacta de distribución por etapa alimentada por el mismo cálculo, aplica una escala tipográfica cerrada y cubre el estado vacío con icono, atendiendo el hallazgo del Avance 03. El sistema visual se completa con base neutra, escala de espacio de 8 px, superficies jerarquizadas, componentes unificados, movimiento con `prefers-reduced-motion` y navegación desplegable bajo 900 px con tabla como tarjetas bajo 640 px; el tema oscuro es opcional y solo por tokens. No modifica entidades, reglas ni persistencia. **Estado de la iteración**: fases 1–3 (T001–T017: base visual, overlays, búsqueda global y navegación) implementadas; fases 4–11 pendientes.
+> **Iteración 3 — rediseño de interfaz**: especificada en `specs/002-crm-ui-refresh/` (navegación, drawers, tablas densas, filtros, panel accionable, identidad neutra y alcance responsive). Parte de la integración visual del equipo (`5aa9799`) y la formaliza: conserva el embudo comercial como tablero accionable, añade una banda compacta de distribución por etapa alimentada por el mismo cálculo, aplica una escala tipográfica cerrada y cubre el estado vacío con icono, atendiendo el hallazgo del Avance 03. El sistema visual se completa con base neutra, escala de espacio de 8 px, superficies jerarquizadas, componentes unificados, movimiento con `prefers-reduced-motion` y navegación desplegable bajo 900 px con tabla como tarjetas bajo 640 px. El tema oscuro se entregó como capa opcional solo por tokens con `prefers-color-scheme`. No modifica entidades, reglas ni persistencia. **Estado de la iteración**: fases 1–11 implementadas a nivel de código y pruebas automatizadas; la validación manual en navegadores reales de T051 queda pendiente y declarada.
 
 ## Integrantes
 
@@ -90,6 +90,7 @@ src/
     ui-overlay.js
     ui.js
     data-table.js
+    stage-distribution.js
     quick-create-client.js
     filter-chips.js
 tests/
@@ -231,9 +232,78 @@ Recorrido: crear cliente → crear oportunidad → buscar → abrir ficha → av
 - **Recorrido del Escenario 1 de `quickstart.md`**: ejecutado a nivel DOM con jsdom sobre `index.html` y el perfil CRM (buscar `CLI-DEMO-003`, llegar a resultados, expandir Clientes y Oportunidades, abrir “Nuevo” con foco en el primer campo, navegar con cambios y ver el modal, “Seguir editando” y “Descartar”, enlace directo `#/search`, ruta inválida con respaldo, vaciar el criterio conservando filtros y comprobar la lupa decorativa). **La validación en navegador real sigue pendiente (T051)**; no se declara ejecutada.
 - **Desviación declarada**: `tests/integration/dashboard.test.js` conserva su migración completa para T041, pero se ajustó **una sola línea** (`qs('search-input')` → `qs('global-search-input')`) en el caso del foco de `#action-find`, porque T012/T017 eliminan el input de la vista y, sin ese ajuste, la suite heredada no podía quedar en verde. No se añadieron los asertos de `hidden` de T041.
 
+### Evidencias de la feature 002 — fases 4–11 (2026-11-29)
+
+**Alcance entregado**: navegación con un único `aria-current`, drawers, tablas densas, filtros, panel con `formatClp()`, distribución y tablero alimentados por una sola llamada a `stageDistribution()`, grilla `.kpi-grid` (8 tarjetas principales y 6 de *Soporte*), *badges* de prioridad, sidebar con *Papelera* al pie, base neutra, escala de 8 px, jerarquía de superficies, botones unificados, movimiento con `prefers-reduced-motion`, estados de tabla, navegación desplegable bajo 900 px, tabla como tarjetas bajo 640 px y tema oscuro opcional por tokens. Sin dependencias nuevas, sin entidades ni campos nuevos y sin cambios de `schemaVersion`.
+
+| Historia | Estado real | Evidencia |
+|---|---|---|
+| US-UX-01 — navegar y buscar | Implementada; verificada en jsdom | `ui-shell.test.js`, `workspace-shell.test.js`, `responsive-nav.test.js` |
+| US-UX-02 — registrar y editar en drawer | Implementada; verificada en jsdom | `client-drawer.test.js`, `quick-create-client.test.js`, `accessibility.test.js` |
+| US-UX-03 — encontrar y comparar | Implementada; verificada en jsdom | `data-table.test.js`, `table-sorting.test.js`, `search-filters-chips.test.js` |
+| US-UX-04 — panel accionable | Implementada; verificada en jsdom | `dashboard.test.js`, `stage-distribution.test.js`, `panel-refresh.test.js` |
+| US-UX-05 — sistema visual y responsive | Implementada a nivel de CSS y DOM; **medición visual real pendiente** | Auditorías de T054 y pruebas de responsive/tabla |
+
+No se adjuntan capturas de pantalla: el entorno de ejecución no permite un navegador interactivo. Las mediciones de contraste son calculadas sobre los tokens reales con la fórmula WCAG 2.1 y quedan registradas abajo; las dimensiones de viewport se validan por CSS y estructura DOM, no por captura renderizada.
+
+**T050 — verificación final**:
+
+| Comando | Salida real |
+|---|---|
+| `npm test -- --run` | **72 archivos y 583 pruebas aprobadas**; 111,15 s (transform 843 ms, setup 898 ms, import 2,21 s, tests 33,48 s, environment 62,88 s). Sin fallos. |
+| `npm run lint` | ESLint sin hallazgos. |
+| `npm run format:check` | `All matched files use Prettier code style!` |
+| `npm run build` | Vite correcto: `dist/index.html` 50,26 kB (gzip 6,99 kB), CSS 27,43 kB (gzip 5,98 kB), JS 210,40 kB (gzip 54,59 kB); 121 ms. |
+
+**T052 — rendimiento** (`npx vitest run tests/performance/search-performance.test.js --reporter=verbose`, jsdom sobre Node v24.19.0, Windows 10.0.19045, equipo de desarrollo del grupo):
+
+| Escenario | Resultado |
+|---|---|
+| 20 búsquedas con 500 clientes y 1000 oportunidades | 20/20 bajo 500 ms; más lenta 48,6 ms |
+| 20 recálculos del panel | 20/20 bajo 500 ms; más lento 5,4 ms |
+| 20 ordenamientos | 20/20 bajo 500 ms; más lento 11,9 ms |
+| Búsqueda por contacto, panel con 200 actividades y timeline de 400 eventos | 20/20 bajo 500 ms en cada caso |
+| Bandeja con 1000 tickets | 20/20 bajo 500 ms; más lenta 312,3 ms |
+
+**Contraste medido (T059 / T064)**:
+
+| Par (texto sobre fondo) | Ratio | Uso |
+|---|---:|---|
+| `#52606F` sobre `#F7F8FA` | 6,06:1 | `--text-muted` sobre `--bg` |
+| `#52606F` sobre `#FFFFFF` | 6,44:1 | `--text-muted` sobre `--surface` |
+| `#52606F` sobre `#E6EDE9` | 5,41:1 | `--text-muted` sobre `--board-column` |
+| `#52606F` sobre `#EEF3F1` | 5,74:1 | placeholder del buscador sobre `--field-on-dark` |
+| `#EEF3F1` sobre `#123C36` | 10,85:1 | anillo de foco y texto del buscador sobre la cabecera oscura |
+| `#C6D3EA` sobre `#123C36` | 8,06:1 | texto secundario del chrome (`--sidebar-text`) |
+| `#AAB6C8` sobre `#0B1220` | 9,12:1 | `--text-muted` oscuro sobre `--bg` |
+| `#AAB6C8` sobre `#111A2B` | 8,48:1 | `--text-muted` oscuro sobre `--surface` |
+| `#AAB6C8` sobre `#16202F` | 7,98:1 | `--text-muted` oscuro sobre `--board-column` |
+| `#AAB6C8` sobre `#0A101C` | 9,27:1 | `--text-muted` oscuro sobre el chrome |
+| `#04211D` sobre `#2DD4BF` | 9,09:1 | `--on-accent` sobre el acento oscuro |
+| `#0F172A` sobre `#E2E8F0` | 14,48:1 | texto del buscador sobre su campo claro |
+
+**Desviación declarada de T064**: el par literal `#52606F` sobre `--chrome-bg #123C36` mide **1,89:1** y no cumple AA, por lo que **no se usa**: el texto secundario y los iconos del chrome emplean `--sidebar-text` (`8,06:1`) y el buscador usa `--field-on-dark` con `--field-on-dark-text` (`14,48:1`). El requisito de contraste se cumple por superficie con el token correcto; no se reporta el par literal como aprobado.
+
+**Responsive (T070 / T071)**: a 900 px o menos el sidebar es un panel superpuesto (`[data-open="true"]`) con submenús “Listado / Nuevo” completos; a 639 px o menos cada `<tr>` se presenta como tarjeta con `td[data-label]` y `::before`, sin scroll horizontal forzado. `tests/integration/responsive-nav.test.js` y `tests/integration/table-sorting.test.js` verifican la estructura, `aria-expanded`, cierre con Esc, devolución de foco y etiquetas por celda en jsdom. **Las mediciones visuales a 1440/1024/768/390 px en navegador real siguen pendientes (T051).**
+
+**Tema oscuro (T072)**: entregado solo por tokens en `@media (prefers-color-scheme: dark)`, con `color-scheme: light dark` y sin claves nuevas de `localStorage`. Los pares oscuros de la tabla anterior cumplen AA.
+
+**T053 — paridad de `localStorage`**: `tests/integration/storage-parity.test.js` navega, ordena, filtra y vuelve al panel, y comprueba que las claves `erp_base_module:*`, sus valores y `schemaVersion: 4` no cambian.
+
+**T054 — auditorías**:
+- `font-size`: solo existen `var(--text-xs|sm|base|lg|xl)` y el `clamp()` del `h1` del panel.
+- Colores: todos los hexadecimales viven en `:root` o en el bloque de tokens oscuro; no hay hex en reglas.
+- Alias `.primary`: 0 ocurrencias en `index.html`, `src/` y `src/styles.css`.
+- Botones: dos tamaños `--control-sm` (32 px) y `--control-md` (40 px) con estados `hover`, `active`, `disabled`, `[data-loading]` y foco visible.
+- Espaciado: ningún `padding`, `gap` o `margin` usa píxeles arbitrarios; solo `var(--space-1…8)` o `0`.
+- Superficies: solo `.overlay` (drawer/modal) usa `--shadow-md`; `.card`, `.kpi`, `.action-card` y `.commercial-column` usan borde de 1 px sin sombra.
+- Color como única señal: la selección de tabla añade barra `.row-indicator` y texto `.sr-only`; la columna ordenada añade peso y subrayado además de `aria-sort`.
+
+**T051 — validación manual pendiente**: no se ejecutó en un navegador interactivo. El agente no dispone de navegador real, por lo que no se registran dimensiones, navegador ni tiempos de alta. Los escenarios 1–5 de `quickstart.md` se cubren a nivel DOM en jsdom, pero eso no reemplaza la verificación visual ni la medición de contraste renderizado. **No se declara cumplida.**
+
 ### Evidencias de la iteración 4 — ticket de post-venta (2026-11-28)
 
-**Alcance implementado**: bandeja global `#/tickets` con filtros AND, orden estable y estados vacíos; folio `TKT-AAAA-####` inmutable; asunto obligatorio; solicitante, canal, técnico, equipo, garantía y vínculo de origen; ciclo `Nuevo → En proceso → En espera → En proceso → Resuelto → Cerrado`; SLA 24/72/168 h con semáforo textual e icono; historial append-only; CSAT 1–5 con comentario; seis indicadores de soporte; migración v3 → v4 con respaldo y restauración explícita. No se agregaron dependencias, backend, router, store ni colección nueva.
+**Alcance implementado**: bandeja global `#/tickets` con filtros AND, orden estable y estados vacíos; folio `TKT-AAAA-####` inmutable; asunto obligatorio; solicitante, canal, técnico, equipo, garantía y vínculo de origen; ciclo `Nuevo → En proceso → En espera → En proceso → Resuelto → Cerrado`; SLA 24/72/168 h con semáforo textual e icono; historial append-only; CSAT 1-5 con comentario; seis indicadores de soporte; migración v3 → v4 con respaldo y restauración explícita. No se agregaron dependencias, backend, router, store ni colección nueva.
 
 | Comando | Salida real |
 |---|---|

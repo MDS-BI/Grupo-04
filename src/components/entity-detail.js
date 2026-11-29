@@ -125,14 +125,14 @@ export function renderEntityDetail(container, client, opportunities = [], today 
   actions.className = 'inline-actions';
   const create = document.createElement('button');
   create.type = 'button';
-  create.className = 'primary';
+  create.className = 'btn btn-primary';
   create.dataset.newOpportunity = client.entity_id || '';
   create.textContent = 'Nueva oportunidad';
   actions.appendChild(create);
   if (options.showTicketAction) {
     const ticket = document.createElement('button');
     ticket.type = 'button';
-    ticket.className = 'secondary';
+    ticket.className = 'btn btn-secondary';
     ticket.dataset.newTicket = client.entity_id || '';
     ticket.textContent = 'Nuevo ticket';
     actions.appendChild(ticket);
@@ -140,7 +140,7 @@ export function renderEntityDetail(container, client, opportunities = [], today 
   if (options.showContactAction) {
     const contact = document.createElement('button');
     contact.type = 'button';
-    contact.className = 'secondary';
+    contact.className = 'btn btn-secondary';
     contact.dataset.newContact = client.entity_id || '';
     contact.textContent = 'Nuevo contacto';
     actions.appendChild(contact);
@@ -148,7 +148,7 @@ export function renderEntityDetail(container, client, opportunities = [], today 
   if (options.showActivityAction) {
     const activity = document.createElement('button');
     activity.type = 'button';
-    activity.className = 'secondary';
+    activity.className = 'btn btn-secondary';
     activity.dataset.newActivity = client.entity_id || '';
     activity.textContent = 'Nueva actividad';
     actions.appendChild(activity);

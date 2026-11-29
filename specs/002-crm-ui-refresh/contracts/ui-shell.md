@@ -28,10 +28,10 @@ Fijar los identificadores, atributos y comportamientos que la interfaz expone a 
 | Grupo de navegación | `button.nav-section[data-module]` | `aria-expanded` es `true` solo si el grupo contiene la vista activa; los demás grupos están colapsados; `aria-controls` apunta al submenú. El grupo NO recibe `aria-current` ni la clase de activo |
 | Submenú | `ul.nav-submenu[id]` | Visible solo cuando el grupo está expandido |
 | Entrada de submenú | `button.nav-subitem[data-module][data-mode]` | `data-mode` es `list` o `new`; fila de 32 px de alto y sin márgenes verticales adicionales |
-| Vista activa | `#nav-dashboard[aria-current="page"]`, `.nav-section[aria-current="page"]` o `.nav-subitem[aria-current="page"]` | Exactamente un elemento activo a la vez, y siempre el ítem de la vista, nunca el grupo padre (`FR-UX-025`) |
+| Vista activa | `#nav-dashboard[aria-current="page"]` o `.nav-subitem[aria-current="page"]` | Exactamente un elemento activo a la vez, y siempre el ítem de la vista; el grupo padre queda expandido pero **nunca** `.active` ni con `aria-current` (`FR-UX-025`). En la vista de búsqueda el único `aria-current` es `#global-search-input` |
 | Entrada “Buscar” | — | **No existe** en la barra lateral |
 | Pie del sidebar | `#nav-trash` dentro de `.sidebar-footer` | Separado por un divisor visible, alineado al fondo (`margin-top: auto`) y con tratamiento secundario; no queda pegado a Tickets o Actividades (`FR-UX-026`) |
-| Botón de navegación móvil | `#nav-toggle` | Visible solo bajo 900 px; `aria-expanded` refleja si el panel está abierto y `aria-controls` apunta a `aside.sidebar` |
+| Botón de navegación móvil | `#nav-toggle` | Visible solo bajo 900 px; `aria-expanded` refleja si el panel está abierto y `aria-controls` apunta a `#app-sidebar` |
 | Navegación bajo 900 px | `aside.sidebar[data-open="true"]` | Se abre como panel desplegable superpuesto con los submenús “Listado” y “Nuevo” **completos y etiquetados**; no existe un rail de 60 px sin etiquetas |
 | Cierre de navegación móvil | `Escape`, clic en el fondo o `#nav-toggle` | Cierra el panel y devuelve el foco a `#nav-toggle`; el contenido de fondo no recibe foco mientras está abierto |
 
@@ -132,13 +132,13 @@ renderDataTable({ caption, columns, rows, sortKey, sortDirection, onSort, emptyS
 | CTA del vacío | `#dashboard-empty-cta` abre el drawer de nuevo cliente |
 | Comportamiento del vacío | Con almacenamiento vacío, `#crm-stat-grid`, `#stage-distribution` y `#commercial-board` quedan `hidden`; los seis valores se siguen calculando y escribiendo en el DOM |
 | Indicadores | Los seis de `FR-024`, sin cambios de fórmula, más las dos métricas de actividades ya existentes; el conjunto forma las ocho tarjetas del panel |
-| Banda de indicadores | `#crm-stat-grid` (id heredado de `001`) con `class="kpi-grid kpi-band"`; visible solo cuando hay datos; ocho tarjetas con valor y etiqueta |
+| Banda de indicadores | `#crm-stat-grid` (id heredado de `001`) con `class="kpi-grid"`; visible solo cuando hay datos; ocho tarjetas con valor y etiqueta |
 | Grilla de KPIs | `.kpi-grid` es CSS Grid con `grid-template-columns: repeat(4, minmax(0, 1fr))` desde `900 px`, 2 columnas entre `640 px` y `899 px`, y 1 columna bajo `640 px`. Las celdas tienen igual ancho y altura, `min-width: 0` y ningún `max-width` ni `flex-grow` individual (`FR-UX-021`) |
 | Grilla de *Soporte* | `#support-stat-grid` usa la misma `.kpi-grid`: seis tarjetas en 4 + 2 en escritorio, sin que ninguna ensanche su columna |
 | Cifras | `.kpi__value` con `font-variant-numeric: tabular-nums` y alineación estable; los conteos no llevan decimales |
 | Formato CLP | Los montos usan `formatClp()`: `$0`, `$1.234.567`, con separador de miles y sin decimales; nunca `0` crudo, `NaN` ni `Infinity` (`FR-UX-022`) |
 | Estados ausentes | “Sin datos” con `.kpi__value--missing`, `--text-muted`, peso medio y **sin** `tabular-nums`; no tiene el peso visual de una cifra real |
-| Prioridades | `.priority-badges` con tres `.priority-badge[data-priority="alta\|media\|baja"]`, cada uno con etiqueta textual y conteo; `flex-wrap: wrap` dentro de la celda; el color no es la única señal (`FR-UX-023`) |
+| Prioridades | `.priority-badges` con tres `.priority-badge[data-priority="Alta\|Media\|Baja"]` y modificador `.priority-badge--alta\|--media\|--baja`, cada uno con etiqueta textual y conteo; `flex-wrap: wrap` dentro de la celda; el color no es la única señal (`FR-UX-023`) |
 | Distribución con filas | `#stage-distribution[data-mode="rows"]`: una `.stage-row` por estado del ciclo de vida con etiqueta, conteo y monto formateado, y una `.stage-bar` `aria-hidden` cuyo ancho es proporcional al conteo; incluye los estados en cero |
 | Distribución vacía | `#stage-distribution[data-mode="empty"]`: estado informativo con icono SVG inline `aria-hidden`, título “Sin oportunidades abiertas” y una explicación breve; **sin CTA**; no es un rectángulo vacío ni seis filas en cero (`FR-UX-024`) |
 | Cuándo hay filas | `mode="rows"` si existe al menos una oportunidad abierta (`Nueva`, `Contactada`, `Propuesta` o `Negociación`); `mode="empty"` si solo hay oportunidades cerradas o ninguna |
@@ -164,7 +164,7 @@ renderDataTable({ caption, columns, rows, sortKey, sortDirection, onSort, emptyS
 | `--border` | `#E4E7EC` | Borde de 1 px de secciones, tablas y campos |
 | `--board-column` | `#E6EDE9` | Fondo de `.commercial-column`; `--text-muted` mantiene ≥ 4.5:1 |
 | `--text` | `#0F172A` | Texto principal |
-| `--text-muted` | `#52606F` | Texto secundario; ≥ 4.5:1 sobre `--bg` `#F7F8FA`, `--surface` `#FFFFFF`, `--board-column` `#E6EDE9` y `--chrome-bg` `#123C36` |
+| `--text-muted` | `#52606F` | Texto secundario; 6.06:1 sobre `--bg` `#F7F8FA`, 6.44:1 sobre `--surface` `#FFFFFF` y 5.41:1 sobre `--board-column` `#E6EDE9`. Sobre `--chrome-bg` `#123C36` el par literal mide 1.89:1 y **no se usa**: el texto secundario del chrome emplea `--sidebar-text` `#C6D3EA` (8.06:1) |
 | `--accent` | `#0F766E` | Acento verde: CTA primaria, estado activo y dato destacado |
 | `--accent-soft` | `#E6F4F1` | Fondo tenue de chips de icono, estado activo de navegación y selección de fila |
 | `--danger` | `#B42318` | Acción destructiva, errores y etiqueta de prioridad Alta |

@@ -131,7 +131,11 @@ describe('T063 â€” rendimiento de bÃºsqueda con 500 clientes y 1000 oport
 
       expect(qs('stat-clients').textContent).toBe(String(expected.clients));
       expect(qs('stat-open-opportunities').textContent).toBe(String(expected.open));
-      expect(qs('stat-open-amount').textContent).toBe(String(expected.amount));
+      expect(qs('stat-open-amount').textContent).toBe(
+        new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(
+          expected.amount
+        )
+      );
       expect(qs('stat-close-rate').textContent).toMatch(/%|Sin datos/);
     }
 

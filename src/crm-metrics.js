@@ -207,3 +207,22 @@ export function formatOneDecimal(value) {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return 'Sin datos';
   return Number(value).toFixed(1);
 }
+
+const CLP_FORMATTER = new Intl.NumberFormat('es-CL', {
+  style: 'currency',
+  currency: 'CLP',
+  maximumFractionDigits: 0
+});
+
+/**
+ * Formato monetario único para KPIs, distribución y tablero.
+ *
+ * Usa `Intl.NumberFormat('es-CL')` con CLP y sin decimales. Un valor no
+ * numérico, `NaN`, `Infinity` o negativo se normaliza a `0`; nunca devuelve
+ * `NaN` ni una cadena sin formato.
+ */
+export function formatClp(value) {
+  const amount = typeof value === 'number' ? value : Number(value);
+  const safe = Number.isFinite(amount) && amount >= 0 ? amount : 0;
+  return CLP_FORMATTER.format(safe);
+}

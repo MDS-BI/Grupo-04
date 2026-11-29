@@ -181,7 +181,8 @@ export function renderClientTable({
   onSort = null,
   emptyState = null,
   caption = 'Clientes',
-  ariaLabel = ''
+  ariaLabel = '',
+  selectedKey = null
 } = {}) {
   return renderDataTable({
     caption,
@@ -192,6 +193,7 @@ export function renderClientTable({
     sortDirection,
     onSort,
     emptyState,
+    selectedKey,
     rowClassName: () => 'client-summary',
     getRowKey: (row) => row.entity_id || row.id
   });

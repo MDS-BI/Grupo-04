@@ -147,7 +147,8 @@ export function renderOpportunityTable({
   caption = 'Oportunidades',
   ariaLabel = '',
   rowClassName = 'opportunity-item',
-  openDetail = true
+  openDetail = true,
+  selectedKey = null
 } = {}) {
   const rows = (items || []).map((item) => normalizeOpportunity(item, entityNameFor));
   return renderDataTable({
@@ -159,6 +160,7 @@ export function renderOpportunityTable({
     sortDirection,
     onSort,
     emptyState,
+    selectedKey,
     rowClassName: () => rowClassName,
     getRowKey: (row) => row.id
   });

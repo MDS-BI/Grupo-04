@@ -132,6 +132,28 @@ describe('data-table — tabla ordenable accesible', () => {
     expect(container.querySelector('[data-delete-entity]')).toBeNull();
   });
 
+  it('marca la fila seleccionada con aria-current y un indicador no solo cromático', () => {
+    const container = render({ selectedKey: 'c3', sortKey: 'name', sortDirection: 'asc' });
+    const selected = container.querySelector('tbody tr[data-selected="true"]');
+    expect(selected).not.toBeNull();
+    expect(selected.dataset.key).toBe('c3');
+    expect(selected.getAttribute('aria-current')).toBe('true');
+    expect(container.querySelectorAll('tbody tr[data-selected="true"]')).toHaveLength(1);
+
+    const indicator = selected.querySelector('.row-indicator');
+    expect(indicator).not.toBeNull();
+    expect(indicator.getAttribute('aria-hidden')).toBe('true');
+    const label = selected.querySelector('.sr-only');
+    expect(label).not.toBeNull();
+    expect(label.textContent).toBe('Registro seleccionado');
+  });
+
+  it('no marca ninguna fila cuando selectedKey no coincide', () => {
+    const container = render({ selectedKey: 'no-existe' });
+    expect(container.querySelector('tbody tr[data-selected="true"]')).toBeNull();
+    expect(container.querySelector('tbody tr[aria-current="true"]')).toBeNull();
+  });
+
   it('delega el estado vacío en ui.js sin renderizar tbody', () => {
     const container = render({ rows: [], emptyState: { reason: 'no-records', message: 'Sin registros' } });
     expect(container.querySelector('tbody')).toBeNull();

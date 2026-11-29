@@ -6,7 +6,8 @@ import {
   overdueFollowUps,
   todayContacts,
   closeRate,
-  formatCloseRate
+  formatCloseRate,
+  formatClp
 } from '../../src/crm-metrics.js';
 
 const TODAY = '2026-11-15';
@@ -116,5 +117,28 @@ describe('closeRate', () => {
   it('formats the percentage for the panel', () => {
     expect(formatCloseRate(50)).toBe('50%');
     expect(formatCloseRate(0)).toBe('0%');
+  });
+});
+
+describe('formatClp', () => {
+  it('formats whole pesos with symbol and thousands separator, without decimals', () => {
+    expect(formatClp(0)).toBe('$0');
+    expect(formatClp(1234567)).toBe('$1.234.567');
+    expect(formatClp(1500000)).toBe('$1.500.000');
+  });
+
+  it('normalizes non numeric or invalid values to $0 without NaN or Infinity', () => {
+    expect(formatClp(null)).toBe('$0');
+    expect(formatClp(undefined)).toBe('$0');
+    expect(formatClp('no-es-un-monto')).toBe('$0');
+    expect(formatClp(Number.NaN)).toBe('$0');
+    expect(formatClp(Number.POSITIVE_INFINITY)).toBe('$0');
+    expect(formatClp(-100)).toBe('$0');
+    expect(formatClp('')).toBe('$0');
+  });
+
+  it('accepts numeric strings and rounds to whole pesos', () => {
+    expect(formatClp('2500000')).toBe('$2.500.000');
+    expect(formatClp(999.6)).toBe('$1.000');
   });
 });
