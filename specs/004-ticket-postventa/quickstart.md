@@ -14,7 +14,7 @@ No se declaran resultados que no se hayan ejecutado. Cada evidencia debe registr
 - Dependencias instaladas: `npm install`.
 - Navegador moderno de escritorio (Chrome o Firefox actual) y, si se valida responsive, una ventana móvil o emulación.
 - El repositorio en la raíz `Grupo-04`.
-- Datos de demostración: al menos tres clientes; uno con dos contactos y una oportunidad.
+- Datos de demostración: la sección 3 explica cómo cargar la muestra de control con el acceso oculto; también se pueden crear a mano.
 
 ## 1. Línea base automatizada
 
@@ -42,11 +42,23 @@ Registrar en `README.md` el total real de archivos y pruebas, la duración y el 
 npm run dev
 ```
 
-Abrir la URL que imprime Vite (por defecto `http://localhost:5173`). Verificar que la barra lateral muestra **Tickets** y que `#/tickets` abre la bandeja.
+Abrir la URL que imprime Vite (por defecto `http://localhost:5173`). Verificar que la barra lateral muestra **Tickets** y que `#/tickets` abre la bandeja. La aplicación debe arrancar vacía: no se cargan datos de demostración automáticamente.
 
 ## 3. Datos de control
 
-Crear desde la interfaz tres clientes y, en uno de ellos, dos contactos y una oportunidad. Anotar los nombres y códigos. No se requiere un script de carga.
+La aplicación arranca vacía. Para cargar la muestra sin transcribirla:
+
+1. Abrir un navegador o perfil sin datos previos.
+2. Verificar que el panel muestra `0` clientes, `0` tickets y estados vacíos; la aplicación no siembra sola.
+3. Abrir el acceso oculto con `Alt + Shift + D` o pulsando `v0.1.0` al pie de la barra lateral.
+4. Probar una clave incorrecta: debe aparecer “Clave incorrecta”, el diálogo sigue abierto y no se crea ningún registro.
+5. Introducir `admin123` y confirmar. Debe aparecer “Datos de demostración cargados.” y el panel debe refrescarse sin recargar.
+6. Verificar 3 clientes (`CLI-DEMO-001` a `CLI-DEMO-003`), 4 contactos, 3 oportunidades (folios 3001–3003; Negociación, Ganada y Perdida), 4 actividades y 6 tickets A–F.
+7. Abrir `#/tickets` y comprobar que la bandeja lista los seis folios con sus estados.
+8. Repetir la carga con la misma clave: el conjunto se reemplaza y no se duplican registros ni folios.
+9. Para dejar el CRM vacío, usar DevTools → Application → Clear site data. Al recargar debe seguir vacío; ya no hay carga automática.
+
+La clave vive en el JavaScript del cliente: no es autenticación real ni protege datos sensibles. No se guarda en `localStorage` ni en la URL. Si se prefiere el flujo manual, crear los tres clientes, los dos contactos de uno de ellos y la oportunidad desde la interfaz como antes.
 
 Para los escenarios de SLA e indicadores se usan fechas de creación controladas. En la validación automatizada se controlan con el reloj de Vitest; en la manual se pueden ajustar en una copia local de los datos con las herramientas del navegador, marcando claramente que es una manipulación de prueba y no un flujo de usuario.
 
@@ -250,6 +262,7 @@ Comprobar que siguen funcionando:
 - Papelera: mover, restaurar y purgar.
 - Panel con indicadores comerciales y de actividades.
 - Enlaces directos y botón Atrás: una ruta inválida cae en una vista válida.
+- Arranque limpio sin datos de demostración; carga con `admin123` y borrado del sitio sin re-siembra.
 
 La suite completa debe quedar en verde y no debe reducir la cobertura de US-01 a US-16.
 
@@ -279,6 +292,9 @@ No declarar pruebas, participantes, mediciones ni validaciones que no se hayan e
 | Error de cuota | Liberar espacio o restaurar el respaldo; no borrar `crmBackup:v3` durante la migración. |
 | Un ticket migrado aparece vencido | Es esperado si su `createdAt` es antiguo; el SLA usa la fecha real. |
 | El panel muestra “Sin datos” | Verificar que existan tickets con `resolvedAt` válido o notas CSAT; no es un error de división por cero. |
+| La demo se carga sola al abrir | Revisar que `src/main.js` llame a `boot()` sin opciones y que no exista un seed en `initApp`. |
+| El diálogo de demo no abre | Revisar `#demo-access`, el atajo `Alt+Shift+D` y el listener en `wireEvents()`. |
+| La clave correcta no carga datos | Confirmar `DEMO_ACCESS_KEY`, el esquema v4 y que las escrituras no estén bloqueadas. |
 
 ## Referencias
 

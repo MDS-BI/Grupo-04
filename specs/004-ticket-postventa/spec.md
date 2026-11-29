@@ -2,8 +2,8 @@
 
 **Rama de la funcionalidad**: `main` (sin ramas secundarias, según la instrucción del curso)
 **Creada**: 2026-11-28
-**Estado**: Borrador para planificación
-**Iteración**: quinta iteración funcional del CRM, sobre el esquema de datos `v3`
+**Estado**: Implementado; incluye la ampliación de demostración US-33
+**Iteración**: quinta iteración funcional del CRM, sobre el esquema de datos `v3` migrado a `v4`
 **Especificaciones relacionadas**: [Módulo CRM](../001-crm-module/spec.md), [Rediseño de interfaz](../002-crm-ui-refresh/spec.md), [Campañas y partidas](../003-crm-campanas/spec.md)
 **Contrato vigente**: [entity-storage](../001-crm-module/contracts/entity-storage.md)
 
@@ -30,6 +30,7 @@ Esta iteración convierte el ticket en una unidad de trabajo completa: se identi
 - **Vínculo mínimo de post-venta industrial**: `warrantyEndsAt` opcional y `documentId` opcional hacia la oportunidad o venta de origen. No se crea módulo Producto ni Inventario.
 - **Eliminación individual** de un ticket con confirmación explícita, sin eliminar al cliente.
 - **Migración aditiva a `SCHEMA_VERSION = 4`** desde la versión 3, con respaldo recuperable y sin inventar datos históricos.
+- **Herramienta de demostración (US-33)**: carga manual del conjunto sintético de la muestra de control desde un acceso discreto con clave, sin carga automática.
 
 ### Fuera de alcance
 
@@ -42,6 +43,9 @@ Esta iteración convierte el ticket en una unidad de trabajo completa: se identi
 - Permisos por rol, multiusuario, asignación automática por carga o rondas de turno.
 - Calendarios laborales, pausas de SLA, feriados o automatizaciones programadas.
 - Exportación, reportes descargables o respaldos administrados desde la interfaz.
+- Carga automática de datos de demostración al iniciar; el conjunto solo se carga con una acción explícita.
+- Autenticación, permisos o cuentas reales; la clave de demostración es una barrera de conveniencia en el cliente.
+- Borrado masivo desde la interfaz; para dejar el CRM vacío se usa el borrado de datos del sitio.
 
 Estas ideas quedan como **trabajo futuro** al final del documento.
 
@@ -51,6 +55,7 @@ Estas ideas quedan como **trabajo futuro** al final del documento.
 - **Supervisor de soporte**: asigna, reasigna, prioriza, controla SLA y cierra tickets.
 - **Gerente o jefe comercial**: consulta los indicadores de soporte del panel.
 - **Responsable de calidad**: registra y revisa la satisfacción del cliente.
+- **Integrante del equipo / presentador**: prepara la demostración con el conjunto sintético.
 
 Los roles describen personas de diseño, no permisos. La demo no implementa autenticación ni restringe vistas. Por eso cualquier persona que use la aplicación puede ejecutar las acciones descritas.
 
@@ -67,6 +72,7 @@ Esta iteración **no reemplaza** la especificación del módulo CRM: la amplía 
 | Panel con seis indicadores | Se conservan y se agregan los indicadores de soporte; no se elimina ninguno. |
 | Contactos, actividades y papelera | No se modifican. Solo se referencia un contacto existente y se conserva el vínculo con la papelera de clientes. |
 | Persistencia | Se mantiene atómica; se sube la versión de esquema a 4 con migración explícita y respaldo. |
+| Datos de demostración | Se agrega una carga manual opcional protegida por clave; el arranque sigue vacío y no se altera el esquema. |
 
 ### Nota sobre la numeración de historias
 
@@ -83,6 +89,8 @@ La propuesta original de esta iteración usa los identificadores **US-17 a US-24
 | US-23 Indicadores de soporte | US-31 |
 | US-24 Satisfacción del cliente | US-32 |
 
+**US-33** se agrega después de la propuesta original como herramienta de demostración; no reemplaza ninguna historia funcional ni forma parte de la rebanada P1.
+
 ## Organización por integrante
 
 Cada historia tiene un responsable de documentación y de implementación. Completar los nombres al iniciar la iteración; no se inventan integrantes.
@@ -97,8 +105,9 @@ Cada historia tiene un responsable de documentación y de implementación. Compl
 | US-30 | Historial de cambios | P1 | FR-064, FR-065 | CA-30-01…CA-30-08 |
 | US-31 | Indicadores de soporte | P2 | FR-066 | CA-31-01…CA-31-09 |
 | US-32 | Satisfacción del cliente | P2 | FR-067 | CA-32-01…CA-32-08 |
+| US-33 | Carga controlada de datos de demostración | P2 | FR-078…FR-084 | CA-33-01…CA-33-10 |
 
-> La prioridad P1 identifica la rebanada mínima operable de soporte; P2 completa la medición y la voz del cliente. La iteración se considera terminada solo con las ocho historias verificadas.
+> La prioridad P1 identifica la rebanada mínima operable de soporte; P2 completa la medición y la voz del cliente. La iteración se considera terminada con las ocho historias funcionales verificadas (US-25 a US-32). US-33 es una herramienta de demostración opcional que no bloquea esa entrega.
 
 ## Escenarios de usuario y pruebas
 
@@ -318,6 +327,33 @@ Cualquier otra combinación se rechaza, incluidos los saltos `Nuevo → Resuelto
 
 ---
 
+### Historia de Usuario 33 — Carga controlada de datos de demostración (Prioridad: P2)
+
+**Como** integrante del equipo, **quiero** cargar el conjunto sintético de la muestra de control desde un acceso discreto protegido por clave, **para** preparar la demostración sin escribir los datos a mano, sin que la aplicación se llene sola y sin exponer el acceso en la navegación normal.
+
+**Por qué esta prioridad**: la operación de soporte funciona sin esta herramienta; su valor es hacer reproducible la muestra de control de US-31 y evitar errores de transcripción durante la presentación.
+
+**Prueba independiente**: abrir un navegador con almacenamiento limpio y comprobar que la aplicación arranca vacía; abrir el acceso con `Alt+Shift+D` y con el texto `v0.1.0` del pie; probar una clave incorrecta y comprobar que no se escribe nada; cargar con la clave correcta y comparar los conteos y el panel con la tabla de control; borrar los datos del sitio y comprobar que la aplicación sigue vacía.
+
+**Dependencias**: US-25 a US-32 (modelo v4 y muestra de control). No crea entidades ni cambia el esquema.
+
+**Escenarios de aceptación**:
+
+1. **CA-33-01** — Dado un navegador con `localStorage` vacío, cuando se abre la aplicación, entonces no se crean clientes, contactos, oportunidades, actividades ni tickets y el panel muestra sus estados vacíos; la carga de demostración no ocurre automáticamente.
+2. **CA-33-02** — Dado que el usuario está en cualquier vista, cuando pulsa `Alt+Shift+D` o el texto `v0.1.0` del pie de la barra lateral, entonces se abre un diálogo modal titulado “Cargar datos de demostración”; no existe una entrada “Demo” en la navegación principal.
+3. **CA-33-03** — Dado el diálogo abierto, cuando se muestra, entonces explica que la carga reemplaza los datos actuales, pide una clave en un campo de tipo contraseña con etiqueta asociada, atrapa el foco, se cierra con `Escape` o “Cancelar” y devuelve el foco al control de origen; cancelar no modifica el almacenamiento.
+4. **CA-33-04** — Dado el diálogo abierto, cuando se envía una clave distinta de la configurada o vacía, entonces se muestra “Clave incorrecta” o “Ingresa la clave de demostración”, se anuncia el error, el diálogo permanece abierto y no se escribe ninguna clave del CRM.
+5. **CA-33-05** — Dado el diálogo abierto con la clave correcta, cuando se confirma, entonces se reemplaza el contenido del CRM por el conjunto sintético: 3 clientes, 4 contactos, 3 oportunidades (folios 3001–3003; etapas Negociación, Ganada y Perdida), 4 actividades y 6 tickets A–F; todos pasan las validaciones v4 de folio, historial, catálogos y referencias.
+6. **CA-33-06** — Dado el conjunto cargado, cuando se abre el panel, entonces muestra 3 tickets abiertos, 1 vencido, prioridades Alta 2 / Media 1 / Baja 0, tiempo medio 80.0 h, cumplimiento 66.7 % y CSAT 4.0, y la bandeja lista los seis folios con sus estados.
+7. **CA-33-07** — Dado el conjunto cargado, cuando se repite la carga con la misma clave, entonces el resultado es determinista: no se duplican registros ni folios y el panel conserva los mismos valores.
+8. **CA-33-08** — Dado un almacenamiento con esquema v3 pendiente, escrituras bloqueadas o un error de validación, cuando se intenta cargar, entonces no se escribe parcialmente, se informa el motivo y los datos existentes permanecen intactos.
+9. **CA-33-09** — Dado el conjunto cargado, cuando se borran los datos del sitio o se ejecuta `localStorage.clear()`, entonces la aplicación vuelve a arrancar vacía y no se vuelve a sembrar; no existe borrado masivo desde la interfaz.
+10. **CA-33-10** — Dado el cambio implementado, cuando se ejecutan las pruebas, entonces las pruebas unitarias e integración cubren la clave, el rechazo, la carga, los conteos, el panel, la idempotencia, el esquema pendiente y los datos preexistentes, y la suite completa sigue en verde.
+
+**Notas técnicas**: `src/demo-seed.js` concentra `DEMO_ACCESS_KEY`, `isDemoKeyValid`, `seedDemoData`, `seedDemoIfEmpty` y `seedDemo({ reset })`; usa la API pública de `src/storage.js` (`addEntity`, `addContact`, `addDocument`, `addTicket`, `changeTicketStatus`, `resolveTicket`, `closeTicket`, `addActivity`, `completeActivityById`, `clearAll`) para pasar las validaciones de catálogos, folios, SLA e historial. `src/main.js` arranca con `boot()` sin seed. `src/app.js` abre el diálogo con `openDemoSeedDialog()`, `Alt+Shift+D` y `#demo-access`, refresca con `refreshAll()` y confirma en `#demo-message`. `src/components/ui-overlay.js` acepta `inputType` y `description` en `openTextDialog`. La clave vive en el cliente y no es autenticación real. Las pruebas están en `tests/unit/demo-seed.test.js` y `tests/integration/demo-boot.test.js`.
+
+---
+
 ## Reglas de negocio transversales
 
 ### Identificación
@@ -526,6 +562,13 @@ La migración es **explícita, aditiva y reversible mediante respaldo**. No se e
 - **FR-075**: El sistema DEBE mantener el rendimiento de la bandeja con 1000 tickets, actualizando filtros y orden en menos de 500 ms en al menos 19 de 20 mediciones.
 - **FR-076**: El sistema NO DEBE modificar clientes, oportunidades, contactos, actividades ni papelera, salvo las referencias necesarias del ticket y la migración de versión.
 - **FR-077**: El sistema DEBE mantener en verde la suite existente y agregar cobertura unitaria e integración para folio, transiciones, SLA, historial, indicadores, satisfacción, migración y bandeja; las pruebas que fijaban el ciclo anterior se actualizan de forma justificada sin reducir la cobertura de las demás historias.
+- **FR-078**: El sistema NO DEBE cargar datos de demostración automáticamente al iniciar; un almacenamiento vacío debe permanecer vacío hasta una acción explícita.
+- **FR-079**: El sistema DEBE ofrecer un acceso discreto a la carga de demostración mediante `Alt+Shift+D` y el texto de versión del pie de la barra lateral, sin entrada en la navegación principal.
+- **FR-080**: El sistema DEBE pedir una clave en un diálogo modal accesible; una clave incorrecta o vacía no debe escribir ni borrar datos y debe anunciar el error.
+- **FR-081**: Con la clave correcta, el sistema DEBE reemplazar los datos del CRM por el conjunto sintético de la muestra de control (3 clientes, 4 contactos, 3 oportunidades, 4 actividades y 6 tickets) usando la API pública de almacenamiento y el esquema v4.
+- **FR-082**: El sistema DEBE refrescar el panel y la vista activa tras la carga y mostrar una confirmación; la carga repetida debe ser determinista y no duplicar registros ni folios.
+- **FR-083**: El sistema DEBE abortar la carga sin cambios parciales si el esquema no es v4, las escrituras están bloqueadas o falla una validación, informando el motivo.
+- **FR-084**: El sistema NO DEBE persistir la clave ni incluirla en la URL, y DEBE documentar que no es autenticación real.
 
 ## Requisitos no funcionales adicionales
 
@@ -535,6 +578,7 @@ La migración es **explícita, aditiva y reversible mediante respaldo**. No se e
 - **NFR-013 Migración y recuperación**: la migración a v4 debe ser visible, confirmada y respaldada; un fallo o cancelación debe conservar la versión anterior íntegra.
 - **NFR-014 Privacidad y minimización**: solo se guardan los datos de contacto necesarios para atender el ticket; no se agregan datos bancarios, credenciales ni adjuntos. El comentario de satisfacción se muestra como texto seguro y no se exporta.
 - **NFR-015 Compatibilidad**: navegadores modernos de escritorio y móvil, como mínimo Chrome y Firefox actuales. Registrar los navegadores realmente probados.
+- **NFR-016 Seguridad de demostración**: la clave del acceso a la demo vive en el cliente, no otorga permisos, no se persiste y no protege datos reales; se documenta como barrera de conveniencia, no como autenticación.
 
 ## Casos límite
 
@@ -597,6 +641,7 @@ Son metas de aceptación pendientes de medir, no resultados obtenidos. No se inv
 | SC-025 | Cero regresiones funcionales en clientes, oportunidades, contactos, actividades, búsqueda, panel y papelera | Suite completa y recorrido de humo |
 | SC-026 | Un usuario completa el recorrido crear → espera → resolver → cerrar → consultar historial y satisfacción usando solo teclado | Prueba de accesibilidad |
 | SC-027 | La bandeja responde en menos de 500 ms en al menos 19 de 20 mediciones con 1000 tickets | Prueba de rendimiento con navegador y equipo registrados |
+| SC-028 | Un navegador limpio permanece vacío; 0 escrituras con clave incorrecta; la clave correcta reproduce exactamente la muestra de control (3/4/3/4/6 y panel 3/1/2-1-0/80.0/66.7/4.0) | Pruebas unitarias e integración + recorrido de `quickstart.md` §3 |
 
 ## Suposiciones
 
@@ -613,6 +658,8 @@ Son metas de aceptación pendientes de medir, no resultados obtenidos. No se inv
 - `Resuelto` permite editar campos descriptivos, pero no prioridad, solución, fechas ni satisfacción; `Cerrado` es de solo lectura.
 - La eliminación de un ticket es definitiva y no usa la papelera de clientes. La papelera existente no se amplía en esta iteración.
 - Los datos viven en `localStorage`: no hay control de acceso ni respaldo empresarial. Antes de un uso real se necesitarían autenticación, permisos, backend seguro, respaldo y política de retención.
+- La clave de demostración se acuerda con el equipo, se documenta en `README.md` y vive en el cliente; no es autenticación ni protege datos reales.
+- La carga de demostración reemplaza el conjunto completo; no fusiona datos ni se ejecuta al iniciar.
 - Los indicadores son descriptivos; no se usan para elaborar un ranking de técnicos ni para inferir causalidad.
 
 ## Trabajo futuro
@@ -628,6 +675,8 @@ Son metas de aceptación pendientes de medir, no resultados obtenidos. No se inv
 - Permisos por rol, autenticación y multiusuario.
 - Exportación, reportes descargables y respaldos administrados.
 - Encuestas de satisfacción enviadas al cliente y seguimiento de no respuesta.
+- Autenticación real y permisos para herramientas administrativas como la carga de demostración.
+- Borrado masivo o restauración administrada desde la interfaz.
 
 ## Anexo técnico
 
@@ -648,9 +697,12 @@ Esta sección satisface la exigencia del curso de incluir la parte técnica sin 
 | `src/components/ticket-detail.js` | Nuevo detalle de solo lectura con resolución, satisfacción e historial y acciones por estado. |
 | `src/components/dashboard.js` | Tarjetas de soporte y promedio CSAT sin eliminar las existentes. |
 | `src/components/data-table.js` | Reutilización para la bandeja; sin cambios de contrato salvo los necesarios. |
-| `src/app.js` | `VIEW_IDS.tickets`, ruta `#/tickets`, estado de filtros y orden, handlers de alta/detalle/acciones y enlace desde la ficha del cliente. |
-| `index.html` | Entrada de navegación “Tickets”, contenedor de la vista y controles accesibles. |
-| `src/styles.css` | Estilos de semáforo, badges de estado, tabla densa y detalle, con contraste suficiente. |
+| `src/app.js` | `VIEW_IDS.tickets`, ruta `#/tickets`, estado de filtros y orden, handlers de alta/detalle/acciones y enlace desde la ficha del cliente; acceso oculto `openDemoSeedDialog` y atajo `Alt+Shift+D`. |
+| `src/demo-seed.js` | NUEVO: conjunto sintético de la muestra de control, `DEMO_ACCESS_KEY`, validación de clave y siembra determinista con la API pública de almacenamiento. |
+| `src/main.js` | Arranque sin seed automático; `boot()` directo. |
+| `src/components/ui-overlay.js` | `openTextDialog` admite `inputType` y `description` para el diálogo de clave, sin cambiar el comportamiento por defecto. |
+| `index.html` | Entrada de navegación “Tickets”, contenedor de la vista y controles accesibles; acceso discreto `#demo-access` (`v0.1.0`) y mensaje `#demo-message`. |
+| `src/styles.css` | Estilos de semáforo, badges de estado, tabla densa, detalle y acceso discreto `.sidebar-version`. |
 
 ### Persistencia y contrato
 
@@ -666,6 +718,7 @@ Esta sección satisface la exigencia del curso de incluir la parte técnica sin 
 - **Integración**: ampliar `tests/integration/tickets.test.js`; agregar `tests/integration/tickets-inbox.test.js`, `tests/integration/ticket-lifecycle-ui.test.js`, `tests/integration/ticket-migration-v4.test.js`, `tests/integration/ticket-satisfaction.test.js` y `tests/integration/dashboard-tickets.test.js`.
 - **Accesibilidad y rendimiento**: ampliar `tests/integration/accessibility.test.js` con la bandeja y el detalle; agregar el caso de 1000 tickets al presupuesto de rendimiento existente.
 - **Integridad**: `validateIntegrity` y las comprobaciones de almacenamiento deben aceptar los cinco estados nuevos y las referencias opcionales, sin marcar como inválidos los tickets migrados. La validación de transiciones compara con el estado anterior y no reconstruye historiales.
+- **Demostración**: `tests/unit/demo-seed.test.js` cubre el dataset, la clave, la idempotencia, el esquema pendiente y los datos preexistentes; `tests/integration/demo-boot.test.js` cubre el arranque vacío, el rechazo de clave, la carga y el panel de control.
 - **Regresión**: adaptar las pruebas que fijan el ciclo anterior y mantener verdes las historias US-01 a US-16. Registrar la actualización en el README.
 
 ### Comandos de verificación
@@ -687,6 +740,7 @@ Registrar en el README la fecha, el comando, el número de archivos y pruebas, y
 - `specs/001-crm-module/contracts/entity-storage.md`: operaciones, atomicidad, respaldo y recuperación.
 - `README.md`: alcance, pasos de demostración, evidencias ejecutadas y uso de IA.
 - `specs/001-crm-module/quickstart.md`: recorrido manual de la bandeja, SLA, historial y satisfacción.
+- `specs/004-ticket-postventa/quickstart.md`: acceso oculto, clave, muestra de control y borrado de la demo.
 
 ## Definición de terminado
 
@@ -698,6 +752,7 @@ Registrar en el README la fecha, el comando, el número de archivos y pruebas, y
 - [ ] La satisfacción de 1 a 5 se registra, se valida y se promedia.
 - [ ] La eliminación individual confirma, borra solo el ticket y conserva al cliente.
 - [ ] La migración a `SCHEMA_VERSION = 4` es explícita, aditiva, con respaldo y sin datos inventados.
+- [ ] El arranque limpio no siembra, la clave incorrecta no escribe y la clave correcta reproduce la muestra de control de US-33.
 - [ ] `spec.md`, `data-model.md`, `tasks.md`, `contracts/entity-storage.md`, `quickstart.md` y `README.md` describen las mismas entidades, reglas y evidencia.
 - [ ] `npm test -- --run`, `npm run lint`, `npm run format:check` y `npm run build` se ejecutan y sus resultados reales quedan registrados.
 - [ ] No se reduce la cobertura ni se rompe ninguna prueba de las historias US-01 a US-16; las pruebas que fijaban el ciclo anterior se actualizan de forma justificada y la suite completa queda en verde.

@@ -9,9 +9,9 @@ description: "Task list for feature implementation"
 
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/ticket-storage.md](contracts/ticket-storage.md), [contracts/ticket-ui.md](contracts/ticket-ui.md), [quickstart.md](quickstart.md)
 
-**Tests**: **Obligatorias**. La especificación lo exige en FR-077, SC-016…SC-027 y el Principio II de la constitución. Todo test se escribe antes que su implementación y debe fallar primero. No se reduce la cobertura de US-01 a US-16.
+**Tests**: **Obligatorias**. La especificación lo exige en FR-077, FR-078…FR-084, SC-016…SC-028 y el Principio II de la constitución. Todo test se escribe antes que su implementación y debe fallar primero. No se reduce la cobertura de US-01 a US-16.
 
-**Organization**: Tareas agrupadas por historia de usuario (US-25 a US-32) para permitir implementación y prueba independientes. Las fases P1 (US-25 a US-30) forman la rebanada operable de soporte; las P2 (US-32 y US-31) completan medición y voz del cliente. La fase de US-32 precede a la de US-31 porque `spec.md` declara que US-31 depende de US-32 para el promedio de satisfacción.
+**Organization**: Tareas agrupadas por historia de usuario (US-25 a US-33) para permitir implementación y prueba independientes. Las fases P1 (US-25 a US-30) forman la rebanada operable de soporte; las P2 (US-32 y US-31) completan medición y voz del cliente. La fase de US-32 precede a la de US-31 porque `spec.md` declara que US-31 depende de US-32 para el promedio de satisfacción. US-33 es una fase opcional de demostración que no altera esa secuencia.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -270,6 +270,22 @@ Proyecto único frontend con Vite: `src/` (dominio y componentes), `tests/` (uni
 
 ---
 
+## Phase 12: User Story 33 - Carga controlada de datos de demostración (Priority: P2)
+
+**Purpose**: Preparar la muestra de control sin transcribirla a mano, desde un acceso oculto con clave y sin carga automática.
+
+**Independent Test**: abrir un navegador limpio, comprobar que arranca vacío, abrir el acceso con `Alt+Shift+D` y con `v0.1.0`, probar una clave incorrecta, cargar con `admin123`, comparar el panel con la tabla de control y borrar los datos del sitio para comprobar que sigue vacío.
+
+- [X] T072 [US33] Crear `src/demo-seed.js` con `DEMO_ACCESS_KEY`, `isDemoKeyValid`, `seedDemoData`, `seedDemoIfEmpty` y `seedDemo({ reset })`; sembrar 3 clientes (`CLI-DEMO-001` a `CLI-DEMO-003`), 4 contactos, 3 oportunidades (folios 3001–3003; Negociación, Ganada y Perdida), 4 actividades y los 6 tickets A–F de `quickstart.md` §3, con fechas relativas a `Date.now()` y usando la API pública de `src/storage.js` (CA-33-05, FR-081).
+- [X] T073 [US33] Retirar el auto-seed de `src/main.js` (`boot()` sin opciones) y conectar el acceso oculto en `index.html` (`#demo-access` con `v0.1.0`), `src/styles.css` (`.sidebar-version`), `src/components/ui-overlay.js` (`openTextDialog` con `inputType` y `description`) y `src/app.js` (`openDemoSeedDialog`, `Alt+Shift+D`, `refreshAll`, `#demo-message`); el diálogo pide clave, rechaza la incorrecta y no escribe (CA-33-01…CA-33-04, FR-078…FR-080).
+- [X] T074 [US33] Asegurar el aborto sin cambios parciales ante esquema v3, escrituras bloqueadas o error de validación, y la idempotencia de `seedDemo({ reset: true })`; no persistir la clave ni aceptar parámetros de URL (CA-33-07…CA-33-09, FR-082…FR-084).
+- [X] T075 [US33] Crear `tests/unit/demo-seed.test.js` y `tests/integration/demo-boot.test.js` con arranque vacío, clave incorrecta/correcta, conteos, panel de control, idempotencia, esquema pendiente, datos preexistentes y apertura por atajo/pie; ejecutar `npm test -- --run`, `npm run lint`, `npm run format:check` y `npm run build` (CA-33-10, SC-028). **Evidencia**: 74 archivos / 594 pruebas aprobadas el 2026-11-29; lint, formato y build correctos.
+- [X] T076 [P] [US33] Actualizar `README.md` y `specs/004-ticket-postventa/quickstart.md` con accesos, clave, advertencia de reemplazo, borrado y evidencia; registrar que la clave no es autenticación real (FR-084, NFR-016).
+
+**Checkpoint**: La aplicación arranca vacía, la demo se carga solo con la clave y el panel reproduce la muestra de control.
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -280,6 +296,7 @@ Proyecto único frontend con Vite: `src/` (dominio y componentes), `tests/` (uni
 - **Historias P1 (Fases 3–8)**: dependen de Foundational y se ejecutan en el orden US-25 → US-26 → US-27 → US-28 → US-29 → US-30.
 - **Historias P2 (Fases 9–10)**: US-32 después de US-28; US-31 después de US-25 a US-30 y US-32.
 - **Polish (Phase 11)**: depende de todas las historias entregadas.
+- **Demostración (Phase 12)**: US-33 depende de US-25 a US-32; es opcional y no bloquea la entrega funcional.
 
 ### User Story Dependencies
 
@@ -291,6 +308,7 @@ Proyecto único frontend con Vite: `src/` (dominio y componentes), `tests/` (uni
 - **US-30 (P1)**: depende de US-27 a US-29 (historial de todos los cambios).
 - **US-32 (P2)**: depende de US-28 (resolución).
 - **US-31 (P2)**: depende de US-25 a US-30 y US-32 (indicadores sobre tickets y CSAT).
+- **US-33 (P2)**: depende de US-25 a US-32 (modelo v4 y muestra de control); no bloquea las ocho historias funcionales.
 
 ### Within Each User Story
 
@@ -298,6 +316,7 @@ Proyecto único frontend con Vite: `src/` (dominio y componentes), `tests/` (uni
 - Reglas/dominio antes que componentes; componentes antes que handlers de `src/app.js`.
 - `ticket-detail.js` se crea en US-25 y se amplía en US-26, US-27, US-28, US-29, US-30 y US-32; sus tareas son secuenciales entre fases.
 - `src/app.js`, `src/styles.css`, `index.html` y `src/components/ticket-list.js` se tocan en varias fases: nunca marcar dos tareas de archivos iguales como `[P]`.
+- US-33 es independiente del ciclo de vida del ticket: toca `src/demo-seed.js`, `src/main.js`, `src/app.js`, `index.html`, `src/styles.css` y `ui-overlay.js`, y no reemplaza ninguna regla de dominio.
 
 ### Parallel Opportunities
 
@@ -306,6 +325,7 @@ Proyecto único frontend con Vite: `src/` (dominio y componentes), `tests/` (uni
 - T024 y T026: prueba de integración de migración y documentación de `001` en paralelo tras T023.
 - En cada historia, los tests marcados `[P]` pueden escribirse junto con otros archivos de prueba.
 - T057 y T067/T068: archivos independientes; pueden ejecutarse en paralelo dentro de su fase.
+- T075 y T076: pruebas y documentación de US-33 pueden ir en paralelo porque escriben archivos distintos.
 - Con varios desarrolladores: US-25 y US-26 pueden solaparse solo después de T031/T036; US-27 y US-28 requieren coordinación por `ticket-form.js`, `ticket-detail.js` y `app.js`.
 
 ---
@@ -367,6 +387,7 @@ Task: "T022 ui-overlay.js: confirmación accesible"
 8. US-32 → satisfacción del cliente.
 9. US-31 → indicadores del panel; iteración funcional completa.
 10. Polish → documentación, regresión, accesibilidad global y evidencias.
+11. US-33 → herramienta de demostración opcional; no bloquea las ocho historias funcionales.
 
 ### Notas de ejecución
 
@@ -389,11 +410,12 @@ Task: "T022 ui-overlay.js: confirmación accesible"
 | US-30 | P1 | FR-064, FR-065 | CA-30-01…CA-30-08 | Phase 2 (T007) + Phase 8 (T055–T056) |
 | US-31 | P2 | FR-066 | CA-31-01…CA-31-09 | Phase 10 (T063–T066) |
 | US-32 | P2 | FR-067 | CA-32-01…CA-32-08 | Phase 9 (T057–T062) |
+| US-33 | P2 | FR-078…FR-084 | CA-33-01…CA-33-10 | Phase 12 (T072–T076) |
 | Migración | Transversal | FR-071, FR-072, FR-077 | SC-024, SC-025 | Phase 2 (T012, T017–T026) + T024 |
 
 ## Format Validation
 
 - Todas las tareas usan `- [X] T### [P?] [US##?] descripción con ruta`.
 - Fases de setup, fundamentos y polish no llevan etiqueta de historia.
-- Toda tarea de historia (Fases 3–10) lleva `[US25]`…`[US32]`.
+- Toda tarea de historia (Fases 3–12) lleva `[US25]`…`[US33]`.
 - Ninguna tarea comparte archivo con otra marcada `[P]` en la misma fase.

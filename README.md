@@ -164,21 +164,25 @@ location.reload();
 
 ## Demo
 
-Datos sintéticos sugeridos:
+El CRM arranca vacío. Para cargar el conjunto sintético descrito abajo hay un acceso discreto que pide clave:
+
+- `Alt + Shift + D`, o
+- el texto `v0.1.0` al pie de la barra lateral.
+
+Clave: `admin123`. Cargar la demo reemplaza los datos actuales del CRM. Como la aplicación no tiene backend, la clave vive en el JavaScript del cliente y no debe considerarse seguridad real.
+
+Para dejar el CRM vacío, borra los datos del sitio (DevTools → Application → Clear site data). Como ya no hay carga automática, los datos no vuelven a aparecer al recargar.
+
+Datos sintéticos que carga la demo:
 
 | Dato | Valor |
 |---|---|
-| Cliente | Empresa Demo 1 |
-| Código | CLI-DEMO-003 |
-| Tipo | Prospecto |
-| Responsable | Ejecutivo A |
-| Origen | Referido |
-| Oportunidad | Adquisición de compresor industrial |
-| Folio | 3001 |
-| Fechas | 2026-11-02 → 2026-11-30 |
-| Monto | 8.500.000 CLP |
-| Ticket | Compresor industrial · soporte · prioridad Alta · canal Teléfono · TKT-2026-0001 |
-| Panel | Seis indicadores comerciales, dos de actividades y seis de soporte, recalculados en cada visita |
+| Clientes | Minera Biobío SpA `CLI-DEMO-001`, Agroindustrial Los Ríos Ltda. `CLI-DEMO-002`, Constructora Andes S.A. `CLI-DEMO-003` |
+| Contactos | 4; dos en Minera Biobío |
+| Oportunidades | 3; folios 3001–3003; etapas Negociación, Ganada y Perdida |
+| Actividades | 4; una completada |
+| Tickets | 6 (A–F) con folios `TKT-AAAA-####`, historial, SLA y CSAT |
+| Panel | 3 abiertos, 1 vencido, Alta 2 / Media 1 / Baja 0, 80.0 h, 66.7 %, CSAT 4.0 |
 
 Recorrido: crear cliente → crear oportunidad → buscar → abrir ficha → avanzar etapa → registrar ticket desde la bandeja (`Tickets → Nuevo ticket`) → pasar a En proceso → resolver con solución y CSAT → cerrar → revisar historial y panel → recargar. Repetir el folio debe fallar. Probar también monto cero, campos vacíos, fechas invertidas, cliente inexistente, ticket sin asunto o canal, transición `Nuevo → Resuelto`, reapertura de un resuelto, cambio de prioridad en Resuelto y eliminación individual con confirmación.
 
@@ -316,3 +320,16 @@ No se adjuntan capturas de pantalla: el entorno de ejecución no permite un nave
 **Desviación declarada — validación manual en navegador (T070)**: no ejecutada. El agente no dispone de un navegador interactivo, por lo que no se registran navegador, versión, equipo ni las 20 mediciones reales de `quickstart.md`. Las pruebas automatizadas cubren estructura, DOM, accesibilidad y presupuesto en jsdom, pero no reemplazan contraste, media queries ni rendimiento real. Queda pendiente ejecutar `specs/004-ticket-postventa/quickstart.md` (secciones 2–15) en Chrome o Firefox actuales y registrar los resultados reales.
 
 **Límites conocidos**: folio máximo 9999 por año sin reciclaje; concurrencia entre pestañas no transaccional (se rechaza la escritura obsoleta y se pide recarga); los tickets migrados pueden aparecer vencidos por su fecha real; SLA sin pausas ni calendario laboral; sin correo real, adjuntos, notificaciones ni exportación.
+
+### Evidencias de la carga de demostración (2026-11-29)
+
+**Alcance implementado**: el CRM arranca vacío; acceso oculto con `Alt+Shift+D` o el texto `v0.1.0`; diálogo accesible con clave `admin123`; carga de 3 clientes, 4 contactos, 3 oportunidades, 4 actividades y 6 tickets A–F; panel de control con 3 abiertos, 1 vencido, Alta 2 / Media 1 / Baja 0, 80.0 h, 66.7 % y CSAT 4.0; borrado del sitio sin re-siembra. Sin cambios de esquema ni de reglas de dominio.
+
+| Comando | Salida real |
+|---|---|
+| `npm test -- --run` | **74 archivos y 594 pruebas aprobadas**; 107,64 s (transform 821 ms, setup 866 ms, import 2,14 s, tests 32,51 s, environment 60,92 s). Sin fallos. |
+| `npm run lint` | ESLint sin hallazgos. |
+| `npm run format:check` | `All matched files use Prettier code style!` |
+| `npm run build` | Vite correcto: `dist/index.html` 50,51 kB (gzip 7,04 kB), CSS 27,72 kB (gzip 6,03 kB), JS 219,27 kB (gzip 57,84 kB); 141 ms. |
+
+**Límite**: la clave vive en el JavaScript del cliente y no es autenticación real; solo evita una carga accidental durante la presentación.

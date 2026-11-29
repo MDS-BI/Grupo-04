@@ -88,7 +88,8 @@ import {
   getTopOverlay,
   openLossReasonDialog,
   openContactReassignDialog,
-  openConfirmDialog
+  openConfirmDialog,
+  openTextDialog
 } from './components/ui-overlay.js';
 import { renderEmptyState } from './components/ui.js';
 import { renderFilterChips, syncFilterChips } from './components/filter-chips.js';
@@ -123,6 +124,7 @@ import {
 } from './components/activity-form.js';
 import { renderActivityList } from './components/activity-list.js';
 import { renderTrashList } from './components/trash-list.js';
+import { seedDemo, isDemoKeyValid } from './demo-seed.js';
 
 function qs(id) {
   return document.getElementById(id);
@@ -2587,6 +2589,33 @@ function onLocationChange() {
   showModule(view, { skipHistory: true });
 }
 
+/**
+ * Acceso oculto a la demo. Se abre con Alt+Shift+D o al pulsar la versión del
+ * pie de la barra lateral; exige clave y advierte que reemplaza los datos.
+ */
+function openDemoSeedDialog() {
+  if (getTopOverlay()) return;
+  openTextDialog({
+    id: 'demo-seed-dialog',
+    title: 'Cargar datos de demostración',
+    description: 'Ingresa la clave para cargar el conjunto sintético. Esto reemplaza todos los datos actuales del CRM.',
+    label: 'Clave de demostración',
+    confirmLabel: 'Cargar demo',
+    cancelLabel: 'Cancelar',
+    requiredMessage: 'Ingresa la clave de demostración',
+    inputType: 'password',
+    returnFocus: document.activeElement,
+    onConfirm: (value) => {
+      if (!isDemoKeyValid(value)) return 'Clave incorrecta';
+      if (!seedDemo({ reset: true }))
+        return 'No se pudieron cargar los datos. Revisa el almacenamiento e inténtalo otra vez.';
+      refreshAll();
+      showFormMessage('demo-message', 'Datos de demostración cargados.', 'success');
+      return true;
+    }
+  });
+}
+
 function wireEvents() {
   if (wired) return;
   wired = true;
@@ -2633,6 +2662,14 @@ function wireEvents() {
       closeMobileNav();
       if (btn.dataset.mode === 'new') openFormDrawer(module, 'new');
     });
+  });
+  const demoAccess = qs('demo-access');
+  if (demoAccess) demoAccess.addEventListener('click', openDemoSeedDialog);
+  document.addEventListener('keydown', (event) => {
+    if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return;
+    if (String(event.key || '').toLowerCase() !== 'd') return;
+    event.preventDefault();
+    openDemoSeedDialog();
   });
   qs('topbar-primary-action').addEventListener('click', () => {
     if (!showModule('entities')) return;

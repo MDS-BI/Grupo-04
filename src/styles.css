@@ -258,6 +258,26 @@ h2 {
   border-top: 1px solid var(--sidebar-divider);
 }
 
+/* Acceso discreto a la demo: parece solo la versión de la aplicación. */
+.sidebar-version {
+  display: block;
+  margin: var(--space-1) 0 0 auto;
+  padding: 0 var(--space-3);
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  opacity: 0.45;
+  cursor: pointer;
+}
+
+.sidebar-version:hover,
+.sidebar-version:focus-visible {
+  opacity: 0.9;
+  text-decoration: underline;
+}
+
 .nav-module {
   display: flex;
   align-items: center;

@@ -278,6 +278,15 @@ Reglas:
 - La papelera de clientes no se amplía: la eliminación de un ticket es definitiva y no usa la papelera.
 - Los valores desconocidos de catálogos se conservan y se advierten.
 
+### Datos de demostración
+
+- **No crean entidades, claves ni esquema nuevo**: el conjunto sintético usa las mismas colecciones y `SCHEMA_VERSION = 4`.
+- Se siembra con la API pública de `storage.js` (`addEntity`, `addContact`, `addDocument`, `addTicket`, `changeTicketStatus`, `resolveTicket`, `closeTicket`, `addActivity`, `completeActivityById`, `clearAll`) para pasar las mismas validaciones que la interfaz.
+- Conjunto: 3 clientes (`CLI-DEMO-001` a `CLI-DEMO-003`), 4 contactos, 3 oportunidades (folios 3001–3003), 4 actividades y 6 tickets A–F de la muestra de control.
+- `seedDemo({ reset: true })` borra y vuelve a sembrar; es determinista y no duplica registros ni folios.
+- La clave de acceso no es una entidad: vive en el cliente, no se persiste y no se incluye en la URL.
+- El arranque no siembra automáticamente; `localStorage.clear()` deja el CRM vacío y no se vuelve a cargar solo.
+
 ## Migración v3 → v4
 
 ### Mapeo de campos
@@ -393,4 +402,4 @@ Reglas:
 
 ## Fuera del modelo
 
-No se agregan entidades para producto, inventario, facturación, garantías, adjuntos, notificaciones, base de conocimiento, permisos, turnos ni respaldos administrados. Tampoco se agrega una colección de historial ni un log global. Estas ideas quedan como trabajo futuro en `spec.md`.
+No se agregan entidades para producto, inventario, facturación, garantías, adjuntos, notificaciones, base de conocimiento, permisos, turnos ni respaldos administrados. Tampoco se agrega una colección de historial ni un log global, ni una entidad para la clave de demostración. Estas ideas quedan como trabajo futuro en `spec.md`.

@@ -353,9 +353,11 @@ export function openTextDialog({
   id = 'text-dialog',
   title = '',
   label = '',
+  description = '',
   confirmLabel = 'Confirmar',
   cancelLabel = 'Cancelar',
   requiredMessage = 'Este campo es obligatorio',
+  inputType = 'textarea',
   initialValue = '',
   returnFocus = null,
   onConfirm = null,
@@ -364,13 +366,21 @@ export function openTextDialog({
   const content = document.createElement('div');
   content.className = 'overlay__confirm';
 
+  if (description) {
+    const intro = document.createElement('p');
+    intro.className = 'overlay__text muted';
+    intro.textContent = description;
+    content.appendChild(intro);
+  }
+
   const fieldWrap = document.createElement('div');
   const fieldLabel = document.createElement('label');
   fieldLabel.setAttribute('for', `${id}-input`);
   fieldLabel.textContent = label;
-  const input = document.createElement('textarea');
+  const input = document.createElement(inputType === 'textarea' ? 'textarea' : 'input');
   input.id = `${id}-input`;
-  input.rows = 3;
+  if (inputType === 'textarea') input.rows = 3;
+  else input.type = inputType;
   input.value = initialValue;
   input.setAttribute('aria-describedby', `${id}-error`);
   const error = document.createElement('div');

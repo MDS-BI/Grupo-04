@@ -8,7 +8,7 @@ El módulo CRM actual registra tickets dentro de la ficha del cliente, siempre e
 
 El enfoque técnico es el mismo que ya usa el proyecto, sin dependencias nuevas: reglas puras en `src/crm-rules.js`, indicadores puros en `src/crm-metrics.js`, persistencia atómica en `src/storage.js`, una vista `#/tickets` coordinada por `src/app.js`, y componentes de presentación que reutilizan el drawer, la tabla, los badges, los diálogos y el sistema visual existentes. La ampliación del esquema sube a `SCHEMA_VERSION = 4` con migración explícita, respaldo recuperable y sin inventar datos históricos.
 
-La entrega se ordena en ocho historias (US-25 a US-32): bandeja global, folio y asunto, solicitante/canal/responsable, ciclo de vida y cierre, SLA, historial, indicadores y satisfacción. La rebanada P1 deja el soporte operable; P2 completa la medición y la voz del cliente.
+La entrega se ordena en ocho historias funcionales (US-25 a US-32): bandeja global, folio y asunto, solicitante/canal/responsable, ciclo de vida y cierre, SLA, historial, indicadores y satisfacción. La rebanada P1 deja el soporte operable; P2 completa la medición y la voz del cliente. Se agrega además **US-33**, una herramienta de demostración opcional que carga la muestra de control desde un acceso oculto con clave y no altera el arranque vacío.
 
 ## Contexto técnico
 
@@ -25,7 +25,8 @@ La entrega se ordena en ocho historias (US-25 a US-32): bandeja global, folio y 
 | Accesibilidad | WCAG 2.1 AA: foco visible, trampa de foco y `Escape` en overlays, filas de bandeja operables con `Enter`/`Espacio`, `aria-sort`, `aria-live`, etiquetas asociadas y semáforo con texto e icono además del color. |
 | Rendimiento | Con 1000 tickets, filtrar y ordenar la bandeja en menos de 500 ms en al menos 19 de 20 mediciones; el panel se recalcula en cada render sin totales persistidos. |
 | Escala | 1000 tickets, una organización, un navegador y moneda CLP. |
-| Restricciones | Sin backend, API, autenticación, permisos por rol, router, store, IA, adjuntos ni ingesta real de canales. Sin datos inventados en la migración. |
+| Restricciones | Sin backend, API, autenticación, permisos por rol, router, store, IA, adjuntos ni ingesta real de canales. Sin datos inventados en la migración. Sin carga automática de datos de demostración. |
+| Datos de demostración | Carga manual desde un acceso discreto con clave (`Alt+Shift+D` o `v0.1.0` del pie). La clave vive en el cliente, no se persiste y no es autenticación. |
 | Fecha y hora | Fecha y hora local del dispositivo para folio, SLA, garantía y semáforos; `createdAt`, `resolvedAt`, `closedAt` y `updatedAt` en ISO 8601 generados por el sistema. |
 | Catálogos | `channel`, `assignee` y `team` nuevos en `ModuleConfig`; se conservan `priority` y `reason`. Son etiquetas de demostración, no cuentas autenticadas. |
 
@@ -40,7 +41,7 @@ Constitución vigente: `.specify/memory/constitution.md` **v1.0.0**. Es de cumpl
 | III. User Experience Consistency | Pasa el diseño | La bandeja reutiliza `data-table`, badges y estados vacíos; el alta y la edición reutilizan el drawer y `ticket-form`; el detalle es un drawer de solo lectura con acciones; la eliminación y el cierre usan el modal accesible de `ui-overlay`, no `window.confirm()`. Terminología “ticket/tickets” y textos en español. |
 | IV. Performance & Reliability | Pasa el diseño | Filtro y orden en una sola pasada sobre 1000 tickets, claves derivadas precalculadas por render y sin red. La instantánea atómica impide tickets a medio actualizar; la migración conserva respaldo y la versión anterior ante fallo. |
 | Quality Standards | Pendiente | `npm test -- --run`, `npm run lint`, `npm run format:check` y `npm run build` en cada incremento; resultados reales, fecha, navegador y equipo en `README.md`. |
-| Development Workflow | Pasa el diseño | Ocho historias verificables por separado, con dependencias explícitas: US-25 a US-30 (P1) y US-31 a US-32 (P2). Cada incremento actualiza su documentación y evidencia. |
+| Development Workflow | Pasa el diseño | Ocho historias funcionales verificables por separado, con dependencias explícitas: US-25 a US-30 (P1) y US-31 a US-32 (P2), más US-33 como herramienta de demostración opcional. Cada incremento actualiza su documentación y evidencia. |
 
 **Desviaciones**:
 
@@ -88,7 +89,8 @@ src/
   storage-recovery.js          # registrar la clave de respaldo de migración (modificar)
   crm-timeline.js              # folio, asunto y estados nuevos (modificar)
   app.js                       # vista tickets, ruta, filtros, orden y acciones (modificar)
-  styles.css                   # bandeja, semáforo, detalle y badges (modificar)
+  demo-seed.js                 # NUEVO: conjunto sintético y acceso con clave
+  styles.css                   # bandeja, semáforo, detalle, badges y acceso discreto (modificar)
   components/
     ticket-form.js             # campos nuevos, resolución y satisfacción (modificar)
     ticket-list.js             # fila global y modo embebido (modificar)
@@ -111,6 +113,7 @@ tests/
     ticket-satisfaction.test.js        # NUEVO
     ticket-rules.test.js               # ampliar y actualizar ciclo
     ticket-resolution.test.js          # ampliar y actualizar ciclo
+    demo-seed.test.js                  # NUEVO: dataset, clave e idempotencia
     storage.test.js                    # ampliar operaciones nuevas
     storage-migration.test.js          # ampliar v3 → v4
     integrity.test.js                  # ampliar estados y referencias opcionales
@@ -120,6 +123,7 @@ tests/
     ticket-migration-v4.test.js        # NUEVO
     ticket-satisfaction.test.js        # NUEVO
     dashboard-tickets.test.js          # NUEVO
+    demo-boot.test.js                  # NUEVO: arranque vacío, clave y panel
     tickets.test.js                    # ampliar y actualizar ciclo
     ticket-resolution.test.js          # ampliar y actualizar ciclo
     accessibility.test.js              # ampliar bandeja y detalle
@@ -136,6 +140,7 @@ tests/
 - `data-table.js` no cambia de contrato: recibe columnas con `render(row)` y filas; la bandeja solo aporta columnas, orden y estado vacío.
 - `ui-overlay.js` añade una confirmación reutilizable sobre `openOverlay` para eliminación, cierre y migración. No se usa `window.confirm()` en las acciones nuevas.
 - `storage.js` concentra folio, transiciones, historial, satisfacción, SLA materializado y migración. `crm-rules.js` permanece puro; no lee `localStorage` ni el DOM.
+- `demo-seed.js` es un módulo auxiliar sin estado persistente propio: usa la API pública de `storage.js`, valida la clave y siembra la muestra de control. `main.js` no lo invoca al arrancar; solo se activa desde el diálogo de `app.js`.
 - La migración se resuelve con un pipeline por versión: `1 → 2` conserva la incorporación de contactos, actividades, papelera y recuperación; `2 → 3` conserva la resolución de tickets; `3 → 4` agrega la ampliación de post-venta. La versión 4 se escribe solo después de verificar la instantánea transformada.
 - Los datos v3 se leen con tolerancia (campos nuevos ausentes) para poder mostrar el aviso de migración; las escrituras se bloquean hasta completarla. Esto evita una migración silenciosa al primer guardado.
 - El respaldo de migración se registra en `storage-recovery.js` para que el mecanismo existente no lo trate como una clave ajena.
@@ -150,6 +155,7 @@ tests/
 6. **US-28 a US-30**: ciclo de vida y cierre, SLA visible, historial en el detalle, reasignación y eliminación individual con confirmación.
 7. **US-31 y US-32**: indicadores de soporte en el panel, promedio CSAT en panel y ficha del cliente, registro y validación de satisfacción.
 8. **Accesibilidad, rendimiento y regresión**: recorrido por teclado, semáforo con texto e icono, caso de 1000 tickets, actualización de pruebas acopladas al ciclo anterior y documentación de `001`, `README.md` y evidencias.
+9. **US-33 (demostración)**: `demo-seed.js` con la muestra de control, acceso oculto con clave en `app.js`/`index.html`, retiro del auto-seed de `main.js`, pruebas de arranque vacío, clave y panel, y documentación en `quickstart.md` y `README.md`.
 
 ## Validación prevista
 
@@ -162,6 +168,7 @@ tests/
 | Integridad | Un fallo simulado durante un cambio no modifica el ticket ni deja una entrada parcial; la escritura obsoleta no muestra éxito; la migración cancelada conserva v3; la restauración devuelve el respaldo. |
 | Migración | Respaldo con metadatos y JSON íntegro; folio determinista por año; asunto copiado de la descripción; campos ausentes vacíos; sin solución, cierre, técnico, canal ni CSAT inventados; entrada `migracion`; clientes, oportunidades, contactos, actividades y papelera intactos. |
 | Regresión | Las 57 archivos y 461 pruebas vigentes pasan; las pruebas del ciclo anterior se actualizan de forma justificada y no se elimina cobertura de US-01 a US-16. |
+| Demostración | Arranque vacío; apertura por `Alt+Shift+D` y `v0.1.0`; clave incorrecta sin escrituras; carga con `admin123` que reproduce 3/4/3/4/6 y el panel de control; idempotencia; esquema v3 pendiente y datos preexistentes intactos; borrado del sitio sin auto-seed. |
 | Documental | Coherencia entre `spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/ticket-storage.md`, `contracts/ticket-ui.md`, `quickstart.md`, `001-crm-module/data-model.md`, `001-crm-module/contracts/entity-storage.md` y `README.md`. |
 
 ## Riesgos y mitigaciones
@@ -176,6 +183,7 @@ tests/
 - **Contacto o documento eliminado**: el ticket conserva `contactId`/`documentId` y su respaldo; un valor nuevo inválido se rechaza, pero un valor ya persistido no se reescribe en silencio. Se muestra “Solicitante no registrado” o “Venta de origen no disponible”.
 - **CSAT fuera de rango o posterior al cierre**: la validación es pura y compartida; `Cerrado` es de solo lectura. Se prueba con 0, 6, decimales, texto y comentario de 501 caracteres.
 - **Panel con división por cero**: todas las métricas devuelven `null` o cero según corresponda y la presentación muestra “Sin datos”. Se prueba con almacenamiento vacío.
+- **Clave de demostración visible en el cliente**: no se presenta como seguridad. Se documenta como barrera de conveniencia, no se persiste, no viaja en la URL y no otorga permisos; el acceso solo carga datos sintéticos.
 - **Rendimiento de la bandeja**: 1000 filas con historial y semáforo pueden degradar el render. Se precalculan claves de orden por render, se evita reconstruir el historial completo en la fila y se mide el presupuesto. Si no se cumple, se reduce el trabajo de la fila antes de considerar virtualización, que queda fuera de alcance.
 - **Pruebas acopladas al ciclo anterior**: `ticket-rules`, `ticket-resolution`, `tickets`, `integrity` y el fixture de rendimiento fijan `En proceso` como estado inicial. Se actualizan en la misma tarea que el cambio de ciclo, conservando sus asertos de validación y resolución.
 - **`window.confirm()` bloqueante**: se sustituye por el modal de `ui-overlay` en migración y acciones destructivas; se prueba el foco atrapado y la devolución del foco.
