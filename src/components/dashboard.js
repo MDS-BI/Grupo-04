@@ -1,5 +1,6 @@
 import { renderCommercialBoard } from './commercial-board.js';
 import { renderStageDistribution } from './stage-distribution.js';
+import { renderPriorityBadge } from './ui.js';
 import { getConfig, isCrmProfile } from '../module-config.js';
 import { loadEntities, loadDocuments, loadActivities, loadTickets } from '../storage.js';
 import {
@@ -19,6 +20,8 @@ import {
   slaCompliance,
   averageSatisfaction,
   formatOneDecimal,
+  formatHours,
+  formatSatisfaction,
   formatClp,
   stageDistribution,
   OPEN_STATUSES
@@ -44,26 +47,21 @@ function setKpiValue(id, value, missing = false) {
   element.classList.toggle('kpi__value--missing', Boolean(missing));
 }
 
+/** Alterna la franja de alerta de un KPI según si su valor supera cero. */
+function setCritical(id, value) {
+  const card = document.getElementById(id);
+  if (!card) return;
+  if (Number(value) > 0) card.dataset.critical = 'true';
+  else delete card.dataset.critical;
+}
+
 /** Pinta las prioridades como tres badges independientes con su conteo. */
 function renderPriorityBadges(tickets) {
   const container = document.getElementById('stat-priority-distribution');
   if (!container) return;
   container.replaceChildren();
   ticketPriorityDistribution(tickets).forEach((bucket) => {
-    const badge = document.createElement('span');
-    badge.className = `priority-badge priority-badge--${bucket.priority.toLowerCase()}`;
-    badge.dataset.priority = bucket.priority;
-
-    const label = document.createElement('span');
-    label.className = 'priority-badge__label';
-    label.textContent = bucket.priority;
-
-    const count = document.createElement('span');
-    count.className = 'priority-badge__count';
-    count.textContent = String(bucket.count);
-
-    badge.append(label, count);
-    container.appendChild(badge);
+    container.appendChild(renderPriorityBadge(bucket.priority, bucket.count));
   });
 }
 
@@ -114,6 +112,8 @@ export function renderDashboard(options = {}) {
   if (crmGrid) crmGrid.hidden = !crm || isEmpty;
   const distribution = document.getElementById('stage-distribution');
   if (distribution) distribution.hidden = !crm || isEmpty;
+  const distributionHeading = document.getElementById('stage-distribution-heading');
+  if (distributionHeading) distributionHeading.hidden = !crm || isEmpty;
   const emptyState = document.getElementById('dashboard-empty-state');
   if (emptyState) emptyState.hidden = !crm || !isEmpty;
   const hint = document.getElementById('dashboard-empty-hint');
@@ -145,22 +145,27 @@ export function renderDashboard(options = {}) {
   setText('stat-overdue-followups', overdue);
   setText('stat-today-contacts', today);
   setKpiValue('stat-close-rate', formatCloseRate(rate), rate === null);
+  const overdueActivityCount = overdueActivities(activities);
   setText('stat-activities-today', activitiesToday(activities));
-  setText('stat-activities-overdue', overdueActivities(activities));
+  setText('stat-activities-overdue', overdueActivityCount);
+  setCritical('stat-overdue-followups-card', overdue);
+  setCritical('stat-activities-overdue-card', overdueActivityCount);
 
   const resolution = averageResolutionHours(tickets);
   const compliance = slaCompliance(tickets);
   const satisfaction = averageSatisfaction(tickets);
+  const overdueTicketCount = countOverdueTickets(tickets);
   setText('stat-open-tickets', countOpenTickets(tickets));
-  setText('stat-overdue-tickets', countOverdueTickets(tickets));
+  setText('stat-overdue-tickets', overdueTicketCount);
+  setCritical('stat-overdue-tickets-card', overdueTicketCount);
   renderPriorityBadges(tickets);
-  setKpiValue('stat-avg-resolution', formatOneDecimal(resolution), resolution === null);
+  setKpiValue('stat-avg-resolution', formatHours(resolution), resolution === null);
   setKpiValue(
     'stat-sla-compliance',
-    compliance === null ? 'Sin datos' : `${formatOneDecimal(compliance)} %`,
+    compliance === null ? 'Sin datos' : `${formatOneDecimal(compliance)}%`,
     compliance === null
   );
-  setKpiValue('stat-avg-satisfaction', formatOneDecimal(satisfaction), satisfaction === null);
+  setKpiValue('stat-avg-satisfaction', formatSatisfaction(satisfaction), satisfaction === null);
 
   setText('stat-clients-label', `${labels.entities} registrados`);
   setText('stat-open-opportunities-label', `${labels.documents} abiertas`);

@@ -4,6 +4,21 @@ import path from 'node:path';
 import { JSDOM } from 'jsdom';
 
 const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+const css = fs.readFileSync(path.resolve(process.cwd(), 'src/styles.css'), 'utf8');
+
+/** Declaraciones de todas las reglas cuyo selector incluye `selector`. */
+function cssRule(selector) {
+  const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const blocks = [];
+  const pattern = /([^{}]+)\{([^}]*)\}/g;
+  let match = pattern.exec(source);
+  while (match) {
+    const selectors = match[1].split(',').map((item) => item.trim());
+    if (selectors.includes(selector)) blocks.push(match[2]);
+    match = pattern.exec(source);
+  }
+  return blocks.join('\n');
+}
 
 let dom;
 let storage;
@@ -240,5 +255,79 @@ describe('US-25 — bandeja global de tickets', () => {
     row = rowTickets()[0];
     row.dispatchEvent(new window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
     expect(qs('ticket-detail')).not.toBeNull();
+  });
+});
+
+describe('US-UI-04 — cabecera, filtros y tabla legible (005)', () => {
+  it('coloca Nuevo ticket junto al título dentro de .view-header', () => {
+    openInbox();
+
+    const header = qs('view-tickets').querySelector('.view-header');
+    expect(header).not.toBeNull();
+    expect(header.contains(qs('tickets-heading'))).toBe(true);
+    expect(header.contains(qs('new-ticket-inbox'))).toBe(true);
+    expect(qs('tickets-heading').tagName).toBe('H1');
+    expect(cssRule('.view-header')).toMatch(/justify-content:\s*space-between/);
+  });
+
+  it('ordena Estado, Prioridad, Técnico y Orden con Limpiar filtros al final', () => {
+    openInbox();
+
+    const toolbar = qs('view-tickets').querySelector('.ticket-inbox-toolbar');
+    const fields = [...toolbar.querySelectorAll('.filter-field')];
+    expect(fields).toHaveLength(4);
+    expect(fields.map((field) => field.querySelector('label').textContent)).toEqual([
+      'Estado',
+      'Prioridad',
+      'Técnico',
+      'Orden'
+    ]);
+    expect(fields.map((field) => field.querySelector('select').id)).toEqual([
+      'ticket-filter-status',
+      'ticket-filter-priority',
+      'ticket-filter-assignee',
+      'ticket-sort'
+    ]);
+    expect([...toolbar.children].at(-1)).toBe(qs('ticket-clear-filters'));
+    expect(qs('view-tickets').querySelector('.toolbar #new-ticket-inbox')).toBeNull();
+  });
+
+  it('pinta la prioridad con la pill compartida y asigna las clases de columna', () => {
+    const client = seedClient('Cliente Prioridad', 'CLI-P');
+    seedTicket(client, { subject: 'Alta', priority: 'Alta', assignee: 'Técnico A' });
+    seedTicket(client, { subject: 'Media', priority: 'Media', assignee: 'Técnico B' });
+    seedTicket(client, { subject: 'Baja', priority: 'Baja', assignee: null });
+    openInbox();
+
+    const rows = rowTickets();
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row.querySelector('td.col-folio')).not.toBeNull();
+      expect(row.querySelector('td.col-subject')).not.toBeNull();
+      expect(row.querySelector('td.col-assignee')).not.toBeNull();
+      expect(row.querySelector('td.col-priority')).not.toBeNull();
+      expect(row.querySelector('td.col-status')).not.toBeNull();
+    }
+
+    const badges = rows.map((row) => row.querySelector('.col-priority .priority-badge'));
+    badges.forEach((badge) => expect(badge).not.toBeNull());
+    expect(badges[0].classList.contains('priority-badge--alta')).toBe(true);
+    expect(badges[1].classList.contains('priority-badge--media')).toBe(true);
+    expect(badges[2].classList.contains('priority-badge--baja')).toBe(true);
+    expect(badges[0].querySelector('.priority-badge__label').textContent).toBe('Alta');
+
+    const headers = [...qs('tickets-table').querySelectorAll('thead th')];
+    const priorityHeader = headers.find((header) => header.textContent.includes('Prioridad'));
+    expect(priorityHeader.classList.contains('col-priority')).toBe(true);
+  });
+
+  it('declara scroll propio en la tabla, ancho mínimo del asunto y columnas sin cortes', () => {
+    expect(cssRule('.table-wrap')).toMatch(/overflow-x:\s*auto/);
+    expect(cssRule('.table-wrap')).toMatch(/max-width:\s*100%/);
+    expect(cssRule('.col-subject')).toMatch(/min-width:\s*220px/);
+    ['col-folio', 'col-assignee', 'col-priority', 'col-status'].forEach((name) => {
+      expect(cssRule(`.${name}`)).toMatch(/white-space:\s*nowrap/);
+    });
+    expect(cssRule('.status-badge')).toMatch(/white-space:\s*nowrap/);
   });
 });

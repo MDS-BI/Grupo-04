@@ -111,6 +111,13 @@ function buildHeaderCell(column, sortKey, sortDirection, onSort) {
   button.className = 'sort-button';
   button.setAttribute('data-sort', column.key);
   button.textContent = column.label;
+  if (active) {
+    const indicator = document.createElement('span');
+    indicator.className = 'sort-indicator';
+    indicator.setAttribute('aria-hidden', 'true');
+    indicator.textContent = sortDirection === 'desc' ? '↓' : '↑';
+    button.appendChild(indicator);
+  }
   if (typeof onSort === 'function') {
     button.addEventListener('click', () => onSort(column.key));
   }

@@ -102,7 +102,7 @@ describe('User Story 7 - declare custom fields for records', () => {
     const select = qs('cf-metodoEnvio');
     expect(select).not.toBeNull();
     expect(select.tagName).toBe('SELECT');
-    expect([...select.options].map((o) => o.textContent)).toEqual(['--', 'estándar', 'exprés']);
+    expect([...select.options].map((o) => o.textContent)).toEqual(['Seleccionar…', 'estándar', 'exprés']);
   });
 
   it('behaves identically to the unmodified base when no fields are declared', async () => {

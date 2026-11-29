@@ -600,7 +600,7 @@ function populateEditEntitySelect() {
   select.innerHTML = '';
   const none = document.createElement('option');
   none.value = '';
-  none.textContent = `-- Selecciona ${articulo(labelFor('entity'))} ${labelFor('entity').toLowerCase()} --`;
+  none.textContent = `Seleccionar ${labelFor('entity').toLowerCase()}…`;
   select.appendChild(none);
   try {
     loadEntities().forEach((e) => {
@@ -622,7 +622,7 @@ function populateEditDocumentSelect() {
   select.innerHTML = '';
   const none = document.createElement('option');
   none.value = '';
-  none.textContent = `-- Selecciona ${articulo(labelFor('document'))} ${labelFor('document').toLowerCase()} --`;
+  none.textContent = `Seleccionar ${labelFor('document').toLowerCase()}…`;
   select.appendChild(none);
   try {
     const entities = loadEntities();
@@ -962,7 +962,7 @@ function openChangeStatusDialog(ticket) {
   if (targets.length === 0) return;
   const content = document.createElement('div');
   content.className = 'overlay__form';
-  const select = dialogSelect('ticket-status-target', targets, '', '-- Selecciona --');
+  const select = dialogSelect('ticket-status-target', targets, '', 'Seleccionar…');
   content.appendChild(fieldWrap('Nuevo estado', select));
   const note = document.createElement('textarea');
   note.id = 'ticket-status-note';
@@ -2052,7 +2052,7 @@ function ensureCategoryControl() {
     control = document.createElement('select');
     const blank = document.createElement('option');
     blank.value = '';
-    blank.textContent = '--';
+    blank.textContent = 'Seleccionar tipo…';
     control.appendChild(blank);
     options.forEach((value) => {
       const opt = document.createElement('option');
@@ -2067,6 +2067,8 @@ function ensureCategoryControl() {
   control.id = 'category';
   control.name = 'category';
   control.setAttribute('aria-describedby', 'error-category');
+  control.setAttribute('aria-required', 'true');
+  if (control.tagName === 'INPUT') control.placeholder = 'Seleccionar tipo…';
   holder.appendChild(control);
 }
 

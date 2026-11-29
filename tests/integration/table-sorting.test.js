@@ -114,7 +114,7 @@ describe('US-UX-03 — tablas ordenables de clientes y oportunidades', () => {
 
     const table = qs('client-list-items').querySelector('table.data-table');
     expect(table).not.toBeNull();
-    const labels = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    const labels = [...table.querySelectorAll('thead th')].map((th) => th.textContent.replace(/[↑↓]/g, '').trim());
     expect(labels).toEqual(['Cliente', 'Tipo', 'Responsable', 'Origen', 'Próximo contacto', 'Acciones']);
 
     expect(clientRows().map((row) => row.querySelector('td').textContent)).toEqual([
@@ -208,7 +208,7 @@ describe('US-UX-03 — tablas ordenables de clientes y oportunidades', () => {
 
     const table = qs('opportunity-list-items').querySelector('table.data-table');
     expect(table).not.toBeNull();
-    const labels = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    const labels = [...table.querySelectorAll('thead th')].map((th) => th.textContent.replace(/[↑↓]/g, '').trim());
     expect(labels).toEqual(['Cliente', 'Folio', 'Asunto', 'Estado', 'Monto', 'Acciones']);
     expect(opportunityRows().map((row) => row.dataset.key)).toEqual(
       storage
@@ -270,7 +270,9 @@ describe('US-UX-03 — tablas ordenables de clientes y oportunidades', () => {
     expect(clientCaption).not.toBeNull();
     expect(clientCaption.textContent.trim()).not.toBe('');
 
-    const headers = [...clientWrap.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    const headers = [...clientWrap.querySelectorAll('thead th')].map((th) =>
+      th.textContent.replace(/[↑↓]/g, '').trim()
+    );
     const firstRow = clientWrap.querySelector('tbody tr');
     expect(firstRow).not.toBeNull();
     const cells = [...firstRow.querySelectorAll('td')];

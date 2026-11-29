@@ -89,14 +89,14 @@ describe('US-31 — indicadores de soporte en el panel', () => {
         (badge) => `${badge.dataset.priority} ${badge.querySelector('.priority-badge__count').textContent}`
       )
     ).toEqual(['Alta 2', 'Media 1', 'Baja 0']);
-    expect(qs('stat-avg-resolution').textContent).toBe('80.0');
-    expect(qs('stat-sla-compliance').textContent).toBe('66.7 %');
-    expect(qs('stat-avg-satisfaction').textContent).toBe('4.0');
+    expect(qs('stat-avg-resolution').textContent).toBe('80.0 h');
+    expect(qs('stat-sla-compliance').textContent).toBe('66.7%');
+    expect(qs('stat-avg-satisfaction').textContent).toBe('4.0 / 5');
 
     storage.resolveTicket(first.id, 'Resuelto B', { satisfactionScore: 5 });
     qs('nav-dashboard').click();
     expect(qs('stat-open-tickets').textContent).toBe('2');
-    expect(qs('stat-avg-satisfaction').textContent).toBe('4.3');
+    expect(qs('stat-avg-satisfaction').textContent).toBe('4.3 / 5');
     expect(qs('stat-clients').textContent).toBe('1');
     expect(client).toBeTruthy();
   });

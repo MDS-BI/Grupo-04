@@ -117,7 +117,7 @@ describe('T062 â€” accesibilidad (jsdom; validaciÃ³n manual en navegadore
 
   it('keeps a logical tab order starting with the client identification', () => {
     qs('nav-entities').click();
-    const order = ['name', 'code', 'category', 'email', 'phone', 'targetDate', 'submit-button'];
+    const order = ['name', 'code', 'category', 'targetDate', 'email', 'phone', 'submit-button'];
     const positions = order.map((id) =>
       [...document.querySelectorAll('#entity-form input, #entity-form select, #entity-form button')].indexOf(qs(id))
     );
@@ -392,5 +392,18 @@ describe('T034/T050 — accesibilidad de la bandeja y el detalle', () => {
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     expect(qs('ticket-detail')).toBeNull();
     expect(document.activeElement).toBe(row);
+  });
+});
+
+describe('T041 — disciplina de tokens (005)', () => {
+  it('no deja hexadecimales fuera de los bloques :root', () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:root\s*\{[^}]*\}/g, '');
+    const literals = rules.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
+    expect(literals).toEqual([]);
+  });
+
+  it('elimina las mayúsculas forzadas de la navegación y los cortes por anywhere', () => {
+    expect(css).not.toMatch(/text-transform:\s*uppercase/);
+    expect(css).not.toMatch(/overflow-wrap:\s*anywhere/);
   });
 });

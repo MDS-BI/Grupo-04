@@ -208,6 +208,47 @@ export function formatOneDecimal(value) {
   return Number(value).toFixed(1);
 }
 
+/** Horas con una decimal y unidad; `Sin datos` cuando la cifra no existe. */
+export function formatHours(value) {
+  const formatted = formatOneDecimal(value);
+  return formatted === 'Sin datos' ? formatted : `${formatted} h`;
+}
+
+/** Satisfacción sobre la escala de 5 con separador espaciado; `Sin datos` si no existe. */
+export function formatSatisfaction(value) {
+  const formatted = formatOneDecimal(value);
+  return formatted === 'Sin datos' ? formatted : `${formatted} / 5`;
+}
+
+const STAGE_RESULTS = Object.freeze({ Ganada: 'won', Perdida: 'lost' });
+
+/**
+ * Vista derivada del resumen del embudo: una barra por etapa con su monto
+ * normalizado y el resultado del ciclo de vida que decide el color.
+ *
+ * `ratio = amount / maxAmount` acotado a `[0, 1]`; si todos los montos son
+ * cero el ratio es `0` y nunca aparece `NaN` ni `Infinity`. Los montos no
+ * numéricos o negativos se normalizan a `0`.
+ */
+export function stageSummaryBars(buckets = []) {
+  const list = Array.isArray(buckets) ? buckets : [];
+  const normalized = list.map((bucket) => {
+    const amount = Number(bucket && bucket.amount);
+    return {
+      status: String((bucket && bucket.status) || ''),
+      amount: Number.isFinite(amount) && amount >= 0 ? amount : 0
+    };
+  });
+  const maxAmount = normalized.reduce((max, bucket) => Math.max(max, bucket.amount), 0);
+
+  return normalized.map((bucket) => ({
+    status: bucket.status,
+    amount: bucket.amount,
+    ratio: maxAmount > 0 ? Math.min(1, bucket.amount / maxAmount) : 0,
+    result: STAGE_RESULTS[bucket.status] || 'open'
+  }));
+}
+
 const CLP_FORMATTER = new Intl.NumberFormat('es-CL', {
   style: 'currency',
   currency: 'CLP',

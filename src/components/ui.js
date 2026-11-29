@@ -187,6 +187,41 @@ export function renderMonogram(name = '') {
   return avatar;
 }
 
+const PRIORITY_VARIANTS = Object.freeze({
+  alta: 'alta',
+  media: 'media',
+  baja: 'baja'
+});
+
+/**
+ * Pill de prioridad compartida por el Panel y la bandeja de Tickets.
+ *
+ * `priority` es la etiqueta visible (`Alta`, `Media`, `Baja`). `count` es
+ * opcional: el Panel lo muestra y la tabla lo omite. Una prioridad
+ * desconocida conserva su texto con la variante neutra, nunca inventa un color.
+ */
+export function renderPriorityBadge(priority = '', count = null) {
+  const raw = String(priority ?? '').trim();
+  const variant = PRIORITY_VARIANTS[raw.toLowerCase()] || 'none';
+
+  const badge = document.createElement('span');
+  badge.className = `priority-badge priority-badge--${variant}`;
+  badge.dataset.priority = raw;
+
+  const label = document.createElement('span');
+  label.className = 'priority-badge__label';
+  label.textContent = raw || 'Sin prioridad';
+
+  const counter = document.createElement('span');
+  counter.className = 'priority-badge__count';
+  const hasCount = count !== null && count !== undefined;
+  counter.textContent = hasCount ? String(count) : '';
+  counter.hidden = !hasCount;
+
+  badge.append(label, counter);
+  return badge;
+}
+
 const TICKET_STATUS_CLASSES = {
   Nuevo: 'status-new',
   'En proceso': 'status-in-progress',

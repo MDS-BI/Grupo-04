@@ -1,6 +1,6 @@
 import { computeSlaDueAt, getSlaStatus, isValidCalendarDate, todayLocal } from '../crm-rules.js';
 import { renderDataTable } from './data-table.js';
-import { renderSlaIndicator, renderTicketStatus } from './ui.js';
+import { renderPriorityBadge, renderSlaIndicator, renderTicketStatus } from './ui.js';
 
 const PRIORITY_RANK = { Alta: 0, Media: 1, Baja: 2 };
 
@@ -211,12 +211,22 @@ export function ticketInboxColumns({ entitiesById = new Map(), contactsById = ne
     {
       key: 'priority',
       label: 'Prioridad',
-      render: (ticket) => ticket.priority || 'Sin prioridad'
+      className: 'col-priority',
+      render: (ticket) => {
+        if (!ticket.priority) {
+          const missing = document.createElement('span');
+          missing.className = 'muted';
+          missing.textContent = 'Sin prioridad';
+          return missing;
+        }
+        return renderPriorityBadge(ticket.priority);
+      }
     },
     {
       key: 'status',
       label: 'Estado',
       sortable: false,
+      className: 'col-status',
       render: (ticket) => renderTicketStatus(ticket.status)
     },
     {

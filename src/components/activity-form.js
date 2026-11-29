@@ -1,4 +1,5 @@
 import { getConfig } from '../module-config.js';
+import { activityTypeLabel } from '../crm-rules.js';
 
 /**
  * Formulario de actividad (US-13). Tipos desde `ModuleConfig.activityTypes`;
@@ -9,7 +10,7 @@ function qs(id) {
   return document.getElementById(id);
 }
 
-function fillSelect(select, options, blankLabel = '--') {
+function fillSelect(select, options, blankLabel = 'Seleccionar…', labelForOption = null) {
   if (!select) return;
   select.innerHTML = '';
   const blank = document.createElement('option');
@@ -19,7 +20,7 @@ function fillSelect(select, options, blankLabel = '--') {
   for (const option of options || []) {
     const node = document.createElement('option');
     node.value = option;
-    node.textContent = option;
+    node.textContent = typeof labelForOption === 'function' ? labelForOption(option) : option;
     select.appendChild(node);
   }
 }
@@ -32,8 +33,13 @@ function ownerOptions() {
 
 export function prepareActivityForm() {
   const catalogs = (getConfig() && getConfig().catalogs) || {};
-  fillSelect(qs('activity-type'), catalogs.activityTypes || ['llamada', 'correo', 'reunion', 'nota', 'tarea']);
-  fillSelect(qs('activity-owner'), ownerOptions());
+  fillSelect(
+    qs('activity-type'),
+    catalogs.activityTypes || ['llamada', 'correo', 'reunion', 'nota', 'tarea'],
+    'Seleccionar tipo…',
+    activityTypeLabel
+  );
+  fillSelect(qs('activity-owner'), ownerOptions(), 'Seleccionar responsable…');
 }
 
 /** Rellena contactos y oportunidades del cliente seleccionado. */

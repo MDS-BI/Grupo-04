@@ -7,7 +7,10 @@ import {
   todayContacts,
   closeRate,
   formatCloseRate,
-  formatClp
+  formatClp,
+  stageSummaryBars,
+  formatHours,
+  formatSatisfaction
 } from '../../src/crm-metrics.js';
 
 const TODAY = '2026-11-15';
@@ -140,5 +143,88 @@ describe('formatClp', () => {
   it('accepts numeric strings and rounds to whole pesos', () => {
     expect(formatClp('2500000')).toBe('$2.500.000');
     expect(formatClp(999.6)).toBe('$1.000');
+  });
+});
+
+describe('stageSummaryBars', () => {
+  const buckets = [
+    { status: 'Nueva', count: 1, amount: 3200000 },
+    { status: 'Contactada', count: 0, amount: 0 },
+    { status: 'Negociación', count: 1, amount: 8500000 },
+    { status: 'Ganada', count: 1, amount: 12400000 },
+    { status: 'Perdida', count: 1, amount: 1200000 }
+  ];
+
+  it('escala cada barra contra el monto máximo y la mayor mide 1', () => {
+    const bars = stageSummaryBars(buckets);
+
+    expect(bars).toHaveLength(buckets.length);
+    const won = bars.find((bar) => bar.status === 'Ganada');
+    expect(won.amount).toBe(12400000);
+    expect(won.ratio).toBe(1);
+    expect(bars.find((bar) => bar.status === 'Nueva').ratio).toBeCloseTo(3200000 / 12400000, 5);
+    expect(bars.find((bar) => bar.status === 'Negociación').ratio).toBeCloseTo(8500000 / 12400000, 5);
+    expect(bars.find((bar) => bar.status === 'Contactada').ratio).toBe(0);
+    bars.forEach((bar) => expect(bar.ratio).toBeGreaterThanOrEqual(0));
+  });
+
+  it('clasifica el resultado por etapa', () => {
+    const results = Object.fromEntries(stageSummaryBars(buckets).map((bar) => [bar.status, bar.result]));
+
+    expect(results.Nueva).toBe('open');
+    expect(results.Contactada).toBe('open');
+    expect(results.Negociación).toBe('open');
+    expect(results.Ganada).toBe('won');
+    expect(results.Perdida).toBe('lost');
+  });
+
+  it('con todos los montos en cero deja todas las barras en 0 sin NaN ni Infinity', () => {
+    const bars = stageSummaryBars([
+      { status: 'Nueva', count: 2, amount: 0 },
+      { status: 'Ganada', count: 1, amount: 0 }
+    ]);
+
+    bars.forEach((bar) => {
+      expect(bar.ratio).toBe(0);
+      expect(Number.isFinite(bar.ratio)).toBe(true);
+    });
+  });
+
+  it('normaliza montos no numéricos o negativos a 0', () => {
+    const bars = stageSummaryBars([
+      { status: 'Nueva', amount: -500 },
+      { status: 'Ganada', amount: 'no-es-un-monto' },
+      { status: 'Perdida', amount: null }
+    ]);
+
+    bars.forEach((bar) => {
+      expect(bar.amount).toBe(0);
+      expect(bar.ratio).toBe(0);
+    });
+  });
+
+  it('tolera una entrada vacía o inválida', () => {
+    expect(stageSummaryBars([])).toEqual([]);
+    expect(stageSummaryBars(null)).toEqual([]);
+  });
+});
+
+describe('formatHours y formatSatisfaction', () => {
+  it('muestra las horas con una decimal y unidad', () => {
+    expect(formatHours(80)).toBe('80.0 h');
+    expect(formatHours(7.25)).toBe('7.3 h');
+    expect(formatHours(0)).toBe('0.0 h');
+  });
+
+  it('usa Sin datos cuando la cifra no existe', () => {
+    expect(formatHours(null)).toBe('Sin datos');
+    expect(formatHours(undefined)).toBe('Sin datos');
+    expect(formatHours(Number.NaN)).toBe('Sin datos');
+    expect(formatSatisfaction(null)).toBe('Sin datos');
+  });
+
+  it('muestra la satisfacción sobre la escala de 5 con separador espaciado', () => {
+    expect(formatSatisfaction(4)).toBe('4.0 / 5');
+    expect(formatSatisfaction(3.5)).toBe('3.5 / 5');
   });
 });

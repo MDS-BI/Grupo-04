@@ -4,6 +4,21 @@ import path from 'node:path';
 import { JSDOM } from 'jsdom';
 
 const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+const css = fs.readFileSync(path.resolve(process.cwd(), 'src/styles.css'), 'utf8');
+
+/** Declaraciones de todas las reglas cuyo selector incluye `selector`. */
+function cssRule(selector) {
+  const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const blocks = [];
+  const pattern = /([^{}]+)\{([^}]*)\}/g;
+  let match = pattern.exec(source);
+  while (match) {
+    const selectors = match[1].split(',').map((item) => item.trim());
+    if (selectors.includes(selector)) blocks.push(match[2]);
+    match = pattern.exec(source);
+  }
+  return blocks.join('\n');
+}
 
 let dom;
 let storage;
@@ -257,5 +272,82 @@ describe('US-UX-01 — navegación y búsqueda global', () => {
     expect(qs('view-dashboard').hidden).toBe(false);
     expect(drawer()).toBeNull();
     expect(globalThis.confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('US-UI-01 — contraste, buscador, menú y contenedores (005)', () => {
+  it('mantiene texto blanco con peso 600 en la acción primaria y en el ítem activo', () => {
+    const onAccent = [...css.matchAll(/--on-accent:\s*(#[0-9a-fA-F]{3,6})/g)].map((match) => match[1].toLowerCase());
+    expect(onAccent.length).toBeGreaterThanOrEqual(2);
+    onAccent.forEach((value) => expect(value).toBe('#ffffff'));
+
+    const primary = cssRule('.btn-primary');
+    expect(primary).toMatch(/color:\s*var\(--on-accent\)/);
+    expect(primary).toMatch(/font-weight:\s*var\(--weight-semibold\)/);
+
+    const active = cssRule('.nav-module.active');
+    expect(active).toMatch(/background:\s*var\(--accent\)/);
+    expect(active).toMatch(/color:\s*var\(--on-accent\)/);
+    expect(active).toMatch(/font-weight:\s*(600|var\(--weight-semibold\))/);
+
+    expect(cssRule('.btn-primary:hover')).toMatch(/background:\s*var\(--accent-dark\)/);
+    expect(cssRule('.nav-module.active:hover')).toMatch(/background:\s*var\(--accent-dark\)/);
+    expect(cssRule('.nav-module.active:focus-visible')).toMatch(/background:\s*var\(--accent-dark\)/);
+    expect(cssRule('.btn:disabled')).toMatch(/opacity/);
+  });
+
+  it('homogeneiza el menú lateral en 14 px, peso 500 y formato oración', () => {
+    const module = cssRule('.nav-module');
+    expect(module).toMatch(/font-size:\s*var\(--text-sm\)/);
+    expect(module).toMatch(/font-weight:\s*(500|var\(--weight-medium\))/);
+    expect(module).toMatch(/text-transform:\s*none/);
+    expect(module).toMatch(/letter-spacing:\s*normal/);
+
+    const label = cssRule('.nav-section .nav-label');
+    expect(label).toMatch(/font-size:\s*var\(--text-sm\)/);
+    expect(label).toMatch(/font-weight:\s*(500|var\(--weight-medium\))/);
+    expect(label).toMatch(/text-transform:\s*none/);
+    expect(label).toMatch(/letter-spacing:\s*normal/);
+    expect(label).not.toMatch(/text-transform:\s*uppercase/);
+  });
+
+  it('integra el buscador en la cabecera oscura con texto claro y placeholder atenuado', () => {
+    expect(css).toMatch(/--field-on-dark:\s*#111827/i);
+    expect(css).toMatch(/--field-on-dark-border:\s*#334155/i);
+    expect(css).toMatch(/--field-on-dark-text:\s*#f8fafc/i);
+    expect(css).toMatch(/--field-on-dark-muted:\s*#94a3b8/i);
+
+    const search = cssRule('.global-search');
+    expect(search).toMatch(/background:\s*var\(--field-on-dark\)/);
+    expect(search).toMatch(/border:\s*1px solid var\(--field-on-dark-border\)/);
+    expect(search).toMatch(/height:\s*var\(--control-md\)/);
+
+    const input = cssRule('#global-search-input');
+    expect(input).toMatch(/background:\s*var\(--field-on-dark\)/);
+    expect(input).toMatch(/color:\s*var\(--field-on-dark-text\)/);
+    expect(input).toMatch(/height:\s*100%/);
+
+    expect(cssRule('#global-search-input::placeholder')).toMatch(/color:\s*var\(--field-on-dark-muted\)/);
+    expect(cssRule('.topbar :focus-visible')).toMatch(/outline:\s*2px solid var\(--focus-on-dark\)/);
+  });
+
+  it('normaliza contenedores: 1200 px estándar, ancho completo en Tickets y sin 720 px', () => {
+    expect(css).toMatch(/--view-max:\s*1200px/);
+    const card = cssRule('.card');
+    expect(card).not.toMatch(/max-width:\s*720px/);
+
+    const standard = cssRule('.view--standard');
+    expect(standard).toMatch(/width:\s*100%/);
+    expect(standard).toMatch(/max-width:\s*var\(--view-max\)/);
+    expect(standard).toMatch(/margin-inline:\s*auto/);
+
+    const full = cssRule('.view--full');
+    expect(full).toMatch(/width:\s*100%/);
+    expect(full).toMatch(/max-width:\s*none/);
+
+    expect(qs('view-entities').classList.contains('view--standard')).toBe(true);
+    expect(qs('view-activities').classList.contains('view--standard')).toBe(true);
+    expect(qs('view-tickets').classList.contains('view--full')).toBe(true);
+    expect(qs('view-tickets').classList.contains('view--standard')).toBe(false);
   });
 });

@@ -81,9 +81,9 @@ describe('acceso oculto a los datos de demostración', () => {
     expect(qs('stat-open-opportunities').textContent).toBe('1');
     expect(qs('stat-open-tickets').textContent).toBe('3');
     expect(qs('stat-overdue-tickets').textContent).toBe('1');
-    expect(qs('stat-avg-resolution').textContent).toBe('80.0');
-    expect(qs('stat-sla-compliance').textContent).toBe('66.7 %');
-    expect(qs('stat-avg-satisfaction').textContent).toBe('4.0');
+    expect(qs('stat-avg-resolution').textContent).toBe('80.0 h');
+    expect(qs('stat-sla-compliance').textContent).toBe('66.7%');
+    expect(qs('stat-avg-satisfaction').textContent).toBe('4.0 / 5');
   });
 
   it('también abre el diálogo desde la versión del pie de la barra lateral', async () => {

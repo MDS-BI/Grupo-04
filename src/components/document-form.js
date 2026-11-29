@@ -71,7 +71,7 @@ export function renderStatusControl(currentStatus) {
       if (currentStatus === undefined || currentStatus === null || currentStatus === '') {
         const blank = document.createElement('option');
         blank.value = '';
-        blank.textContent = '--';
+        blank.textContent = 'Seleccionar…';
         control.appendChild(blank);
       }
       for (const s of allowed) {

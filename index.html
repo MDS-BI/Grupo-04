@@ -294,7 +294,7 @@
               <span class="kpi__value" id="stat-open-amount">0</span>
               <span class="kpi__label" id="stat-open-amount-label">Monto abierto (CLP)</span>
             </div>
-            <div class="kpi">
+            <div class="kpi" id="stat-overdue-followups-card">
               <span class="kpi__value" id="stat-overdue-followups">0</span>
               <span class="kpi__label" id="stat-overdue-followups-label">Seguimientos vencidos</span>
             </div>
@@ -323,7 +323,7 @@
                 <span class="kpi__value" id="stat-open-tickets">0</span>
                 <span class="kpi__label" id="stat-open-tickets-label">Tickets abiertos</span>
               </div>
-              <div class="kpi">
+              <div class="kpi" id="stat-overdue-tickets-card">
                 <span class="kpi__value" id="stat-overdue-tickets">0</span>
                 <span class="kpi__label" id="stat-overdue-tickets-label">Tickets vencidos de SLA</span>
               </div>
@@ -373,11 +373,12 @@
             </button>
           </div>
 
+          <h2 id="stage-distribution-heading">Resumen del embudo</h2>
           <section
             id="stage-distribution"
             class="stage-distribution"
             hidden
-            aria-label="Distribución por etapa"
+            aria-labelledby="stage-distribution-heading"
           ></section>
 
           <section id="commercial-board" hidden aria-labelledby="commercial-board-heading">
@@ -474,45 +475,47 @@
           </div>
         </section>
 
-        <section id="view-entities" class="view" aria-labelledby="entities-view-heading" hidden>
+        <section id="view-entities" class="view view--standard" aria-labelledby="entities-view-heading" hidden>
           <h1 id="entities-view-heading">Entidades</h1>
 
           <section class="card" aria-labelledby="entity-form-heading">
             <h2 id="entity-form-heading">Agregar / Editar Entidad</h2>
             <form id="entity-form" novalidate>
               <input type="hidden" id="entity-id" />
-              <div>
-                <label for="name">Nombre *</label>
-                <input id="name" name="name" aria-describedby="error-name" aria-required="true" />
-                <div class="error" id="error-name" aria-live="polite"></div>
-              </div>
-              <div>
-                <label for="code">Código *</label>
-                <input id="code" name="code" aria-describedby="error-code" aria-required="true" />
-                <div class="error" id="error-code" aria-live="polite"></div>
-              </div>
-              <div>
-                <label for="category">Tipo *</label>
-                <span id="category-control"></span>
-                <div class="error" id="error-category" aria-live="polite"></div>
-              </div>
-              <div>
-                <label for="email">Correo electrónico</label>
-                <input id="email" name="email" type="email" aria-describedby="error-email" />
-                <div class="error" id="error-email" aria-live="polite"></div>
-              </div>
-              <div>
-                <label for="phone">Teléfono</label>
-                <input id="phone" name="phone" />
-              </div>
-              <div>
-                <label for="description">Descripción</label>
-                <textarea id="description" name="description" rows="3"></textarea>
-              </div>
-              <div>
-                <label for="targetDate">Próximo contacto</label>
-                <input id="targetDate" name="targetDate" type="date" aria-describedby="error-targetDate" />
-                <div class="error" id="error-targetDate" aria-live="polite"></div>
+              <div class="form-grid">
+                <div>
+                  <label for="name">Nombre <span class="required-mark" aria-hidden="true">*</span></label>
+                  <input id="name" name="name" aria-describedby="error-name" aria-required="true" />
+                  <div class="error" id="error-name" aria-live="polite"></div>
+                </div>
+                <div>
+                  <label for="code">Código <span class="required-mark" aria-hidden="true">*</span></label>
+                  <input id="code" name="code" aria-describedby="error-code" aria-required="true" />
+                  <div class="error" id="error-code" aria-live="polite"></div>
+                </div>
+                <div>
+                  <label for="category">Tipo <span class="required-mark" aria-hidden="true">*</span></label>
+                  <span id="category-control"></span>
+                  <div class="error" id="error-category" aria-live="polite"></div>
+                </div>
+                <div>
+                  <label for="targetDate">Próximo contacto</label>
+                  <input id="targetDate" name="targetDate" type="date" aria-describedby="error-targetDate" />
+                  <div class="error" id="error-targetDate" aria-live="polite"></div>
+                </div>
+                <div>
+                  <label for="email">Correo electrónico</label>
+                  <input id="email" name="email" type="email" aria-describedby="error-email" />
+                  <div class="error" id="error-email" aria-live="polite"></div>
+                </div>
+                <div>
+                  <label for="phone">Teléfono</label>
+                  <input id="phone" name="phone" />
+                </div>
+                <div class="form-grid__full">
+                  <label for="description">Descripción</label>
+                  <textarea id="description" name="description" rows="3"></textarea>
+                </div>
               </div>
               <div id="entity-base-commercial">
                 <div class="field-row">
@@ -707,40 +710,50 @@
           </section>
         </section>
 
-        <section id="view-tickets" class="view" aria-labelledby="tickets-heading" hidden>
-          <h1 id="tickets-heading">Tickets</h1>
+        <section id="view-tickets" class="view view--full" aria-labelledby="tickets-heading" hidden>
+          <div class="view-header">
+            <h1 id="tickets-heading">Tickets</h1>
+            <button type="button" id="new-ticket-inbox" class="btn btn-primary">Nuevo ticket</button>
+          </div>
           <div class="message" id="ticket-inbox-message" role="status" aria-live="polite"></div>
           <section class="card" aria-labelledby="tickets-table-heading">
             <h2 id="tickets-table-heading" class="sr-only">Bandeja de tickets</h2>
             <div class="toolbar ticket-inbox-toolbar" role="group" aria-label="Filtros y orden de la bandeja">
-              <button type="button" id="new-ticket-inbox" class="btn btn-primary">Nuevo ticket</button>
-              <label for="ticket-filter-status">Estado</label>
-              <select id="ticket-filter-status">
-                <option value="">Todos</option>
-                <option value="Nuevo">Nuevo</option>
-                <option value="En proceso">En proceso</option>
-                <option value="En espera">En espera</option>
-                <option value="Resuelto">Resuelto</option>
-                <option value="Cerrado">Cerrado</option>
-              </select>
-              <label for="ticket-filter-priority">Prioridad</label>
-              <select id="ticket-filter-priority">
-                <option value="">Todos</option>
-                <option value="Alta">Alta</option>
-                <option value="Media">Media</option>
-                <option value="Baja">Baja</option>
-              </select>
-              <label for="ticket-filter-assignee">Técnico</label>
-              <select id="ticket-filter-assignee">
-                <option value="">Todos</option>
-              </select>
+              <div class="filter-field">
+                <label for="ticket-filter-status">Estado</label>
+                <select id="ticket-filter-status">
+                  <option value="">Todos</option>
+                  <option value="Nuevo">Nuevo</option>
+                  <option value="En proceso">En proceso</option>
+                  <option value="En espera">En espera</option>
+                  <option value="Resuelto">Resuelto</option>
+                  <option value="Cerrado">Cerrado</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="ticket-filter-priority">Prioridad</label>
+                <select id="ticket-filter-priority">
+                  <option value="">Todos</option>
+                  <option value="Alta">Alta</option>
+                  <option value="Media">Media</option>
+                  <option value="Baja">Baja</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="ticket-filter-assignee">Técnico</label>
+                <select id="ticket-filter-assignee">
+                  <option value="">Todos</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="ticket-sort">Orden</label>
+                <select id="ticket-sort">
+                  <option value="priority-sla">Prioridad y SLA</option>
+                  <option value="sla">Vencimiento SLA</option>
+                  <option value="recent">Más reciente</option>
+                </select>
+              </div>
               <button type="button" id="ticket-clear-filters" class="btn btn-secondary">Limpiar filtros</button>
-              <label for="ticket-sort">Orden</label>
-              <select id="ticket-sort">
-                <option value="priority-sla">Prioridad y SLA</option>
-                <option value="sla">Vencimiento SLA</option>
-                <option value="recent">Más reciente</option>
-              </select>
             </div>
             <p class="sr-only" id="ticket-filter-announcer" aria-live="polite"></p>
             <div id="tickets-table"></div>
@@ -982,7 +995,7 @@
           </section>
         </section>
 
-        <section id="view-activities" class="view" aria-labelledby="activities-view-heading" hidden>
+        <section id="view-activities" class="view view--standard" aria-labelledby="activities-view-heading" hidden>
           <h1 id="activities-view-heading">Actividades</h1>
 
           <section class="card" aria-labelledby="activity-form-heading">
@@ -991,24 +1004,26 @@
               <input type="hidden" id="activity-id" />
               <input type="hidden" id="activity-entity-id" />
               <div>
-                <label for="activity-entity">Cliente *</label>
+                <label for="activity-entity">Cliente <span class="required-mark" aria-hidden="true">*</span></label>
                 <select id="activity-entity" aria-describedby="error-activity-entity" aria-required="true"></select>
                 <div class="error" id="error-activity-entity" aria-live="polite"></div>
               </div>
               <div class="field-row">
                 <div>
-                  <label for="activity-type">Tipo *</label>
+                  <label for="activity-type">Tipo <span class="required-mark" aria-hidden="true">*</span></label>
                   <select id="activity-type" aria-describedby="error-activity-type" aria-required="true"></select>
                   <div class="error" id="error-activity-type" aria-live="polite"></div>
                 </div>
                 <div>
-                  <label for="activity-owner">Responsable *</label>
+                  <label for="activity-owner"
+                    >Responsable <span class="required-mark" aria-hidden="true">*</span></label
+                  >
                   <select id="activity-owner" aria-describedby="error-activity-owner" aria-required="true"></select>
                   <div class="error" id="error-activity-owner" aria-live="polite"></div>
                 </div>
               </div>
               <div>
-                <label for="activity-subject">Asunto *</label>
+                <label for="activity-subject">Asunto <span class="required-mark" aria-hidden="true">*</span></label>
                 <input id="activity-subject" aria-describedby="error-activity-subject" aria-required="true" />
                 <div class="error" id="error-activity-subject" aria-live="polite"></div>
               </div>

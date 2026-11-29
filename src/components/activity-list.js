@@ -1,9 +1,16 @@
-import { isActivityOverdue, todayLocal } from '../crm-rules.js';
+import { activityTypeLabel, isActivityOverdue, todayLocal } from '../crm-rules.js';
 
 /**
  * Lista de actividades (US-13): pendientes, para hoy, vencidas y completadas.
  * Orden cronológico ascendente por vencimiento.
  */
+
+const BUCKET_LABELS = Object.freeze({
+  completada: 'Completada',
+  pendiente: 'Pendiente',
+  'para-hoy': 'Para hoy',
+  vencida: 'Vencida'
+});
 
 function localDate(iso) {
   if (!iso) return '';
@@ -40,15 +47,8 @@ export function createActivityItem(activity, today = todayLocal(), entityName = 
   title.textContent = activity.subject || 'Actividad sin asunto';
   headline.appendChild(title);
   const badge = document.createElement('span');
-  badge.className = `status-badge${bucket === 'vencida' ? ' status-overdue' : ''}`;
-  badge.textContent =
-    bucket === 'completada'
-      ? 'Completada'
-      : bucket === 'vencida'
-        ? 'Vencida'
-        : bucket === 'para-hoy'
-          ? 'Para hoy'
-          : 'Pendiente';
+  badge.className = `status-badge status-badge--${bucket}`;
+  badge.textContent = BUCKET_LABELS[bucket] || 'Pendiente';
   headline.appendChild(badge);
   li.appendChild(headline);
 
@@ -56,7 +56,7 @@ export function createActivityItem(activity, today = todayLocal(), entityName = 
   meta.className = 'client-summary-meta';
   meta.textContent = [
     entityName,
-    activity.type || 'sin tipo',
+    activityTypeLabel(activity.type) || 'sin tipo',
     activity.dueDate ? `Vence: ${activity.dueDate}` : 'Sin vencimiento',
     activity.owner || 'sin responsable'
   ]
@@ -76,19 +76,19 @@ export function createActivityItem(activity, today = todayLocal(), entityName = 
   if (activity.status !== 'completada') {
     const complete = document.createElement('button');
     complete.type = 'button';
-    complete.className = 'link-button';
+    complete.className = 'btn btn-compact btn-compact--complete';
     complete.dataset.completeActivity = activity.id || '';
     complete.textContent = 'Marcar como completada';
     actions.appendChild(complete);
   }
   const edit = document.createElement('button');
   edit.type = 'button';
-  edit.className = 'link-button';
+  edit.className = 'btn btn-compact btn-compact--neutral';
   edit.dataset.editActivity = activity.id || '';
   edit.textContent = 'Editar';
   const remove = document.createElement('button');
   remove.type = 'button';
-  remove.className = 'link-button';
+  remove.className = 'btn btn-compact btn-compact--danger';
   remove.dataset.deleteActivity = activity.id || '';
   remove.textContent = 'Eliminar';
   actions.append(edit, remove);

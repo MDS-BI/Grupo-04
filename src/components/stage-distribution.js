@@ -1,4 +1,4 @@
-import { formatClp } from '../crm-metrics.js';
+import { formatClp, stageSummaryBars } from '../crm-metrics.js';
 
 /**
  * Banda compacta de distribución por etapa.
@@ -74,10 +74,11 @@ export function renderStageDistribution({ container, buckets = [], hasOpen = fal
     return;
   }
 
-  const total = list.reduce((sum, bucket) => sum + (Number(bucket.count) || 0), 0);
+  const bars = stageSummaryBars(list);
 
-  for (const bucket of list) {
+  for (const [index, bucket] of list.entries()) {
     const count = Number(bucket.count) || 0;
+    const bar = bars[index];
     const row = document.createElement('div');
     row.className = 'stage-row';
     row.dataset.status = bucket.status;
@@ -86,12 +87,17 @@ export function renderStageDistribution({ container, buckets = [], hasOpen = fal
     row.appendChild(span(String(count), 'stage-row__count'));
     row.appendChild(span(formatClp(bucket.amount), 'stage-row__amount'));
 
-    const bar = document.createElement('span');
-    bar.className = 'stage-bar';
-    bar.setAttribute('aria-hidden', 'true');
-    bar.style.width = total > 0 ? `${(count / total) * 100}%` : '0%';
-    row.appendChild(bar);
+    const track = document.createElement('span');
+    track.className = 'stage-bar-track';
 
+    const barNode = document.createElement('span');
+    barNode.className = 'stage-bar';
+    barNode.dataset.result = bar ? bar.result : 'open';
+    barNode.setAttribute('aria-hidden', 'true');
+    barNode.style.width = bar ? `${bar.ratio * 100}%` : '0%';
+    track.appendChild(barNode);
+
+    row.appendChild(track);
     container.appendChild(row);
   }
 }

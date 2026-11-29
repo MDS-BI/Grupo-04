@@ -5,6 +5,21 @@ import { JSDOM } from 'jsdom';
 import { loadEntities } from '../../src/storage.js';
 
 const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+const css = fs.readFileSync(path.resolve(process.cwd(), 'src/styles.css'), 'utf8');
+
+/** Declaraciones de todas las reglas cuyo selector incluye `selector`. */
+function cssRule(selector) {
+  const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const blocks = [];
+  const pattern = /([^{}]+)\{([^}]*)\}/g;
+  let match = pattern.exec(source);
+  while (match) {
+    const selectors = match[1].split(',').map((item) => item.trim());
+    if (selectors.includes(selector)) blocks.push(match[2]);
+    match = pattern.exec(source);
+  }
+  return blocks.join('\n');
+}
 
 let dom;
 
@@ -86,5 +101,76 @@ describe('User Story 1 - create and organize entities', () => {
     expect(loadEntities().length).toBe(0);
     expect(qs('error-name').textContent).toContain('obligatorio');
     expect(qs('error-code').textContent).toContain('obligatorio');
+  });
+});
+
+describe('US-UI-05 — formulario de clientes en dos columnas (005)', () => {
+  it('agrupa los siete campos en .form-grid con Descripción a todo el ancho', () => {
+    qs('nav-entities').click();
+
+    const grid = qs('entity-form').querySelector('.form-grid');
+    expect(grid).not.toBeNull();
+    const fields = [...grid.children].filter((child) => child.querySelector('input, select, textarea'));
+    expect(fields.map((field) => field.querySelector('input, select, textarea').id)).toEqual([
+      'name',
+      'code',
+      'category',
+      'targetDate',
+      'email',
+      'phone',
+      'description'
+    ]);
+    expect(fields.at(-1).classList.contains('form-grid__full')).toBe(true);
+    expect(qs('entity-base-commercial').closest('.form-grid')).toBeNull();
+    expect(qs('entity-custom-fields').closest('.form-grid')).toBeNull();
+  });
+
+  it('marca los obligatorios con .required-mark decorativo y conserva aria-required', () => {
+    qs('nav-entities').click();
+
+    for (const id of ['name', 'code', 'category']) {
+      const label = document.querySelector(`label[for="${id}"]`);
+      const mark = label.querySelector('.required-mark');
+      expect(mark).not.toBeNull();
+      expect(mark.textContent).toBe('*');
+      expect(mark.getAttribute('aria-hidden')).toBe('true');
+      expect(qs(id).getAttribute('aria-required')).toBe('true');
+    }
+  });
+
+  it('la primera opción de Tipo es descriptiva y conserva el valor vacío en el perfil CRM', async () => {
+    dom.window.close();
+    dom = new JSDOM(html, { url: 'http://localhost/' });
+    const w = dom.window;
+    globalThis.window = w;
+    globalThis.document = w.document;
+    globalThis.localStorage = w.localStorage;
+    globalThis.alert = vi.fn();
+    globalThis.confirm = vi.fn(() => true);
+    w.scrollTo = vi.fn();
+    w.localStorage.clear();
+    vi.resetModules();
+    const { initApp } = await import('../../src/app.js');
+    const { normalizeConfig, userConfig } = await import('../../src/module-config.js');
+    await initApp(normalizeConfig(userConfig));
+    qs('nav-entities').click();
+
+    const select = qs('category');
+    expect(select.tagName).toBe('SELECT');
+    expect(select.options[0].textContent).toBe('Seleccionar tipo…');
+    expect(select.options[0].value).toBe('');
+    expect(select.getAttribute('aria-required')).toBe('true');
+  });
+
+  it('declara la grilla de dos columnas, el ancho completo y el asterisco en CSS', () => {
+    expect(cssRule('.form-grid')).toMatch(/display:\s*grid/);
+    expect(cssRule('.form-grid')).toMatch(/grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(cssRule('.form-grid')).toMatch(/gap:\s*var\(--space-4\)/);
+    expect(cssRule('.form-grid__full')).toMatch(/grid-column:\s*1 \/ -1/);
+    expect(cssRule('.required-mark')).toMatch(/color:\s*var\(--required-mark\)/);
+    expect(css).toMatch(/--required-mark:\s*#f87171/i);
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*\.form-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/
+    );
   });
 });

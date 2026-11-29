@@ -31,7 +31,7 @@ export function renderCustomFields(container, target, values = {}) {
     let input;
     if (f.type === 'select') {
       input = el('select', { id: inputId, name: inputId });
-      const blank = el('option', { value: '', text: '--' });
+      const blank = el('option', { value: '', text: 'Seleccionar…' });
       input.appendChild(blank);
       for (const opt of f.options) input.appendChild(el('option', { value: opt, text: opt }));
     } else {

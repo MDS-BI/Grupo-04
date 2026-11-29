@@ -3,6 +3,8 @@
  * ordenados y normalizados por `crm-timeline.js`; es de solo lectura.
  */
 
+import { activityTypeLabel } from '../crm-rules.js';
+
 function detailRow(dl, label, value) {
   const dt = document.createElement('dt');
   dt.textContent = label;
@@ -24,7 +26,7 @@ export function renderTimelineEventDetail(container, event) {
   detail.tabIndex = -1;
   detail.dataset.timelineDetail = event.id;
   const dl = document.createElement('dl');
-  detailRow(dl, 'Tipo', event.type);
+  detailRow(dl, 'Tipo', activityTypeLabel(event.type) || 'sin información');
   detailRow(dl, 'Fecha', event.date);
   detailRow(dl, 'Responsable', event.owner || 'sin responsable');
   detailRow(dl, 'Resumen', event.summary || 'sin detalle');
@@ -134,7 +136,9 @@ export function renderTimeline(
     title.textContent = event.title;
     const meta = document.createElement('span');
     meta.className = 'muted';
-    meta.textContent = [event.type, event.owner || 'sin responsable', event.status].filter(Boolean).join(' · ');
+    meta.textContent = [activityTypeLabel(event.type) || event.type, event.owner || 'sin responsable', event.status]
+      .filter(Boolean)
+      .join(' · ');
     button.append(date, title, meta);
     item.appendChild(button);
 

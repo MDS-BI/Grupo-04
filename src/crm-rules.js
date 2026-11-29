@@ -606,6 +606,25 @@ export function validateTicket(ticket, context = {}) {
 export const ACTIVITY_TYPES = Object.freeze(['llamada', 'correo', 'reunion', 'nota', 'tarea']);
 export const ACTIVITY_STATUSES = Object.freeze(['pendiente', 'completada']);
 
+const ACTIVITY_TYPE_LABELS = Object.freeze({
+  llamada: 'Llamada',
+  correo: 'Correo',
+  reunion: 'Reunión',
+  nota: 'Nota',
+  tarea: 'Tarea'
+});
+
+/**
+ * Etiqueta de presentación del tipo de actividad. El valor almacenado sigue en
+ * minúsculas; un tipo desconocido conserva su texto con la primera letra en
+ * mayúscula.
+ */
+export function activityTypeLabel(type) {
+  const value = String(type ?? '').trim();
+  if (!value) return '';
+  return ACTIVITY_TYPE_LABELS[value.toLowerCase()] || `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
+}
+
 function catalogOrFallback(name, fallback, config) {
   const declared = catalog(name, config);
   return declared.length > 0 ? declared : [...fallback];

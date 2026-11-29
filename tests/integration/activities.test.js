@@ -4,6 +4,21 @@ import path from 'node:path';
 import { JSDOM } from 'jsdom';
 
 const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+const css = fs.readFileSync(path.resolve(process.cwd(), 'src/styles.css'), 'utf8');
+
+/** Declaraciones de todas las reglas cuyo selector incluye `selector`. */
+function cssRule(selector) {
+  const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const blocks = [];
+  const pattern = /([^{}]+)\{([^}]*)\}/g;
+  let match = pattern.exec(source);
+  while (match) {
+    const selectors = match[1].split(',').map((item) => item.trim());
+    if (selectors.includes(selector)) blocks.push(match[2]);
+    match = pattern.exec(source);
+  }
+  return blocks.join('\n');
+}
 
 let dom;
 let storage;
@@ -26,6 +41,15 @@ function fill(id, value) {
 function yesterday() {
   const date = new Date();
   date.setDate(date.getDate() - 1);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function relativeDay(offset) {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
@@ -150,5 +174,131 @@ describe('US13 — actividades y tareas', () => {
     expect(trash).toHaveLength(1);
     expect(trash[0].activities).toHaveLength(1);
     expect(storage.loadActivities()).toHaveLength(0);
+  });
+});
+
+describe('US-UI-05 — badges, acciones y tipos de actividad (005)', () => {
+  function seedActivities(client) {
+    const completed = storage.addActivity({
+      entityId: client.entity_id,
+      type: 'reunion',
+      subject: 'Reunión anual',
+      owner: 'Ejecutivo A',
+      dueDate: relativeDay(1)
+    });
+    storage.completeActivityById(completed.id);
+    storage.addActivity({
+      entityId: client.entity_id,
+      type: 'llamada',
+      subject: 'Llamada pendiente',
+      owner: 'Ejecutivo A',
+      dueDate: relativeDay(1)
+    });
+    storage.addActivity({
+      entityId: client.entity_id,
+      type: 'nota',
+      subject: 'Nota de hoy',
+      owner: 'Ejecutivo A',
+      dueDate: relativeDay(0)
+    });
+    storage.addActivity({
+      entityId: client.entity_id,
+      type: 'correo',
+      subject: 'Correo vencido',
+      owner: 'Ejecutivo A',
+      dueDate: relativeDay(-1)
+    });
+    qs('nav-activities').click();
+  }
+
+  function itemFor(subject) {
+    return [...qs('activity-list-items').children].find((item) => item.textContent.includes(subject));
+  }
+
+  it('pinta cada bucket con su variante textual y el badge al final del encabezado', () => {
+    seedActivities(seedClient());
+
+    const expectations = [
+      ['Reunión anual', 'completada', 'Completada'],
+      ['Llamada pendiente', 'pendiente', 'Pendiente'],
+      ['Nota de hoy', 'para-hoy', 'Para hoy'],
+      ['Correo vencido', 'vencida', 'Vencida']
+    ];
+
+    for (const [subject, bucket, label] of expectations) {
+      const item = itemFor(subject);
+      expect(item).not.toBeUndefined();
+      expect(item.dataset.bucket).toBe(bucket);
+
+      const headline = item.querySelector('.client-summary-headline');
+      const badge = headline.querySelector('.status-badge');
+      expect(badge.classList.contains(`status-badge--${bucket}`)).toBe(true);
+      expect(badge.textContent).toBe(label);
+      expect(headline.lastElementChild).toBe(badge);
+      expect(item.textContent).not.toMatch(/Pendiente.*Vencida|Vencida.*Pendiente/);
+      if (bucket === 'vencida') expect(badge.textContent).not.toBe('Pendiente');
+    }
+  });
+
+  it('jerarquiza las acciones como botones compactos conservando sus data-*', () => {
+    seedActivities(seedClient());
+
+    const overdue = itemFor('Correo vencido');
+    const complete = overdue.querySelector('[data-complete-activity]');
+    const edit = overdue.querySelector('[data-edit-activity]');
+    const remove = overdue.querySelector('[data-delete-activity]');
+
+    for (const button of [complete, edit, remove]) {
+      expect(button.tagName).toBe('BUTTON');
+      expect(button.classList.contains('btn')).toBe(true);
+      expect(button.classList.contains('btn-compact')).toBe(true);
+    }
+    expect(complete.classList.contains('btn-compact--complete')).toBe(true);
+    expect(edit.classList.contains('btn-compact--neutral')).toBe(true);
+    expect(remove.classList.contains('btn-compact--danger')).toBe(true);
+
+    const completed = itemFor('Reunión anual');
+    expect(completed.querySelector('[data-complete-activity]')).toBeNull();
+    expect(completed.querySelector('[data-edit-activity]')).not.toBeNull();
+    expect(completed.querySelector('[data-delete-activity]')).not.toBeNull();
+  });
+
+  it('muestra el tipo capitalizado sin alterar los datos guardados', () => {
+    const client = seedClient();
+    seedActivities(client);
+
+    expect(itemFor('Reunión anual').textContent).toContain('Reunión');
+    expect(itemFor('Llamada pendiente').textContent).toContain('Llamada');
+    expect(itemFor('Nota de hoy').textContent).toContain('Nota');
+    expect(itemFor('Correo vencido').textContent).toContain('Correo');
+    expect(storage.loadActivities().map((activity) => activity.type)).toEqual(['reunion', 'llamada', 'nota', 'correo']);
+  });
+
+  it('declara los colores de cada badge y la jerarquía de acciones en CSS', () => {
+    expect(cssRule('.client-summary-headline')).toMatch(/justify-content:\s*space-between/);
+    expect(cssRule('.client-summary-headline')).toMatch(/align-items:\s*center/);
+    expect(cssRule('.inline-actions')).toMatch(/gap:\s*var\(--space-2\)/);
+
+    expect(cssRule('.status-badge--completada')).toMatch(/background:\s*var\(--success-soft\)/);
+    expect(cssRule('.status-badge--completada')).toMatch(/color:\s*var\(--success\)/);
+    expect(cssRule('.status-badge--completada')).toMatch(/border-color:\s*var\(--success-border\)/);
+
+    for (const variant of ['pendiente', 'para-hoy']) {
+      expect(cssRule(`.status-badge--${variant}`)).toMatch(/background:\s*var\(--warning-soft\)/);
+      expect(cssRule(`.status-badge--${variant}`)).toMatch(/color:\s*var\(--warning-text\)/);
+    }
+
+    expect(cssRule('.status-badge--vencida')).toMatch(/background:\s*var\(--overdue-soft\)/);
+    expect(cssRule('.status-badge--vencida')).toMatch(/color:\s*var\(--overdue-text\)/);
+
+    const compact = cssRule('.btn.btn-compact');
+    expect(compact).toMatch(/padding:\s*4px 10px/);
+    expect(compact).toMatch(/border-radius:\s*6px/);
+    expect(compact).toMatch(/font-size:\s*13px/);
+    expect(compact).toMatch(/text-decoration:\s*none/);
+
+    expect(cssRule('.btn-compact--complete')).toMatch(/background:\s*var\(--accent-soft\)/);
+    expect(cssRule('.btn-compact--neutral')).toMatch(/border-color:\s*var\(--neutral-strong-border\)/);
+    expect(cssRule('.btn-compact--danger')).toMatch(/color:\s*var\(--danger\)/);
   });
 });

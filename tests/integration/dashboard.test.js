@@ -306,3 +306,98 @@ describe('US7 — panel CRM con indicadores descriptivos', () => {
     expect(keys.join(' ')).not.toMatch(/metric|total|dashboard/i);
   });
 });
+
+function seedRawCollection(name, rows) {
+  localStorage.setItem(`erp_base_module:${name}`, JSON.stringify(rows));
+}
+
+function resolvedTicket(id, createdAt, resolvedAt, priority, score) {
+  return {
+    id,
+    folio: `TKT-2026-${id.slice(-4).padStart(4, '0')}`,
+    entityId: 'cli_001',
+    status: 'Resuelto',
+    priority,
+    createdAt,
+    resolvedAt,
+    satisfactionScore: score
+  };
+}
+
+describe('US-UI-03 — resumen del embudo, KPIs críticos y formatos (005)', () => {
+  it('titula el resumen del embudo y lo enlaza con aria-labelledby', async () => {
+    await bootCrmDashboard();
+
+    const heading = qs('stage-distribution-heading');
+    expect(heading).not.toBeNull();
+    expect(heading.tagName).toBe('H2');
+    expect(heading.textContent).toBe('Resumen del embudo');
+    expect(qs('stage-distribution').getAttribute('aria-labelledby')).toBe('stage-distribution-heading');
+  });
+
+  it('marca los tres KPIs de vencimientos solo cuando el valor supera cero', async () => {
+    await bootCrmDashboard();
+    seedPanelFixture();
+
+    expect(qs('stat-overdue-followups-card').dataset.critical).toBe('true');
+    expect(qs('stat-activities-overdue-card').dataset.critical).toBeUndefined();
+    expect(qs('stat-overdue-tickets-card').dataset.critical).toBeUndefined();
+
+    seedRawCollection('crmActivities', [
+      {
+        id: 'act_1',
+        entityId: 'cli_001',
+        type: 'llamada',
+        subject: 'Seguimiento vencido',
+        owner: 'Ejecutivo A',
+        status: 'pendiente',
+        dueDate: localDay(-1)
+      }
+    ]);
+    seedRawCollection('tickets', [
+      {
+        id: 'tkt_1',
+        folio: 'TKT-2026-0001',
+        entityId: 'cli_001',
+        status: 'Nuevo',
+        priority: 'Alta',
+        createdAt: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString()
+      }
+    ]);
+    qs('nav-dashboard').click();
+
+    expect(qs('stat-overdue-followups-card').dataset.critical).toBe('true');
+    expect(qs('stat-activities-overdue-card').dataset.critical).toBe('true');
+    expect(qs('stat-overdue-tickets-card').dataset.critical).toBe('true');
+
+    const entities = JSON.parse(localStorage.getItem('erp_base_module:entities')).map((entity) => ({
+      ...entity,
+      targetDate: ''
+    }));
+    localStorage.setItem('erp_base_module:entities', JSON.stringify(entities));
+    seedRawCollection('crmActivities', []);
+    seedRawCollection('tickets', []);
+    qs('nav-dashboard').click();
+
+    expect(qs('stat-overdue-followups-card').dataset.critical).toBeUndefined();
+    expect(qs('stat-activities-overdue-card').dataset.critical).toBeUndefined();
+    expect(qs('stat-overdue-tickets-card').dataset.critical).toBeUndefined();
+  });
+
+  it('unifica los formatos de porcentaje, horas y satisfacción', async () => {
+    await bootCrmDashboard();
+    seedPanelFixture();
+    const created = '2026-01-01T00:00:00.000Z';
+    seedRawCollection('tickets', [
+      resolvedTicket('tkt_1', created, '2026-01-01T20:00:00.000Z', 'Alta', 5),
+      resolvedTicket('tkt_2', created, '2026-01-01T20:00:00.000Z', 'Media', 3),
+      resolvedTicket('tkt_3', created, '2026-01-09T08:00:00.000Z', 'Baja', 4)
+    ]);
+    qs('nav-dashboard').click();
+
+    expect(qs('stat-sla-compliance').textContent).toBe('66.7%');
+    expect(qs('stat-avg-resolution').textContent).toBe('80.0 h');
+    expect(qs('stat-avg-satisfaction').textContent).toBe('4.0 / 5');
+    expect(qs('stat-sla-compliance').textContent).not.toMatch(/\d\s+%/);
+  });
+});

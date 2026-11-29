@@ -169,4 +169,33 @@ describe('data-table — tabla ordenable accesible', () => {
     sortRows(rows, columns, 'name', 'asc');
     expect(rows.map((row) => row.id)).toEqual(original);
   });
+
+  it('muestra ↑ en ascendente dentro del encabezado activo y ninguna flecha en el resto', () => {
+    const container = render({ sortKey: 'name', sortDirection: 'asc' });
+    const headers = [...container.querySelectorAll('thead th')];
+    const active = headers[0];
+
+    expect(active.getAttribute('aria-sort')).toBe('ascending');
+    const button = active.querySelector('button[data-sort="name"]');
+    const indicator = button.querySelector('.sort-indicator');
+    expect(indicator).not.toBeNull();
+    expect(indicator.textContent).toBe('↑');
+    expect(indicator.getAttribute('aria-hidden')).toBe('true');
+    expect(button.textContent).toBe('Cliente↑');
+
+    headers.slice(1).forEach((header) => {
+      expect(header.querySelector('.sort-indicator')).toBeNull();
+    });
+  });
+
+  it('invierte la flecha a ↓ en el mismo render sin mover ni alterar aria-sort', () => {
+    const container = render({ sortKey: 'name', sortDirection: 'desc' });
+    const headers = [...container.querySelectorAll('thead th')];
+
+    expect(headers[0].getAttribute('aria-sort')).toBe('descending');
+    expect(headers[0].querySelector('.sort-indicator').textContent).toBe('↓');
+    expect(headers[0].querySelector('button[data-sort="name"] .sort-indicator')).not.toBeNull();
+    expect(headers[1].querySelector('.sort-indicator')).toBeNull();
+    expect(headers[1].getAttribute('aria-sort')).toBe('none');
+  });
 });
