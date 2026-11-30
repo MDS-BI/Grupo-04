@@ -53,7 +53,23 @@ import {
   applyMigration,
   loadMigrationBackup,
   restoreMigrationBackup,
-  SCHEMA_VERSION
+  SCHEMA_VERSION,
+  loadCampaigns,
+  loadBenefits,
+  loadUsages,
+  loadParticipations,
+  loadLines,
+  loadDiscounts,
+  saveCampaign,
+  setCampaignEnabled,
+  redeemBenefitCode,
+  participateDynamic,
+  saveOpportunityCommercial,
+  closeOpportunity,
+  requestMigrationV5,
+  applyMigrationV5,
+  readCommercialSnapshot,
+  getCurrentRevision
 } from './storage.js';
 import {
   validateClient,
@@ -64,8 +80,11 @@ import {
   migrateLegacyContactName,
   searchClients,
   searchOpportunities,
-  nextTicketStatuses
+  nextTicketStatuses,
+  todayLocal
 } from './crm-rules.js';
+import { validateCampaign, validateBenefit, evaluarCondiciones, benefitAvailability } from './campaign-rules.js';
+import { calcularOferta } from './opportunity-pricing.js';
 import { buildTimeline } from './crm-timeline.js';
 import { clearEntityForm, startEntityEdit, collectEntityPayload, showEntityErrors } from './components/entity-form.js';
 import { createEntityItem, renderClientTable } from './components/entity-list.js';
@@ -124,6 +143,47 @@ import {
 } from './components/activity-form.js';
 import { renderActivityList } from './components/activity-list.js';
 import { renderTrashList } from './components/trash-list.js';
+import { renderCampaignList } from './components/campaign-list.js';
+import {
+  renderBenefitRows,
+  addOutcome,
+  syncBenefitMechanism,
+  collectCampaignPayload,
+  collectBenefitPayload,
+  showCampaignErrors,
+  showBenefitErrors,
+  clearCampaignForm,
+  startCampaignEdit,
+  startBenefitEdit,
+  resetBenefitForm
+} from './components/campaign-form.js';
+import { renderBenefitAvailability } from './components/benefit-availability.js';
+import {
+  renderDynamicBenefitOptions,
+  syncRedeemMechanism,
+  collectRedeemPayload,
+  showRedeemResult,
+  showRedeemError,
+  clearRedeemMessages,
+  setRedeemBusy,
+  renderLastParticipation
+} from './components/benefit-redemption.js';
+import {
+  renderLineList,
+  readLineDraft,
+  clearLineDraft,
+  showLineErrors,
+  validateLineDraft,
+  renderOfferTotals,
+  renderLineEmpty
+} from './components/opportunity-lines.js';
+import {
+  renderOfferBenefits,
+  renderOfferConflicts,
+  collectOfferSelection,
+  renderOfferPreview
+} from './components/opportunity-offer.js';
+import { renderOfferBreakdown } from './components/offer-breakdown.js';
 import { seedDemo, isDemoKeyValid } from './demo-seed.js';
 
 function qs(id) {
@@ -173,6 +233,7 @@ const VIEW_IDS = {
   dashboard: 'view-dashboard',
   entities: 'view-entities',
   documents: 'view-documents',
+  campaigns: 'view-campaigns',
   tickets: 'view-tickets',
   search: 'view-search',
   activities: 'view-activities',
@@ -195,6 +256,11 @@ let clientTimelineState = { filters: {} };
 let opportunityTimelineState = { filters: {} };
 let ticketInboxState = { status: '', priority: '', assignee: '', sort: 'priority-sla' };
 let openTicketDetailId = null;
+let campaignDraftBenefits = [];
+let opportunityLineDraft = [];
+let offerState = { evaluation: null, selection: [] };
+let documentOperationId = null;
+let redeemOperationId = null;
 
 function nextSortState(state, key) {
   if (state.key === key) {
@@ -210,7 +276,7 @@ function focusSortHeader(container, key) {
 }
 
 function availableViews() {
-  return ['dashboard', 'entities', 'documents', 'tickets', 'search', 'activities', 'trash'];
+  return ['dashboard', 'entities', 'documents', 'campaigns', 'tickets', 'search', 'activities', 'trash'];
 }
 
 function fallbackView() {
@@ -393,8 +459,10 @@ function openFormDrawer(module, mode = 'new') {
 
   if (mode === 'new') {
     if (module === 'entities') clearEntityForm();
-    else if (module === 'documents') clearDocumentForm();
-    else clearTicketForm();
+    else if (module === 'documents') {
+      clearDocumentForm();
+      startCommercialOpportunity(null);
+    } else clearTicketForm();
   }
   dirty = false;
 
@@ -529,6 +597,9 @@ function showModule(name, opts = {}) {
   }
   if (name === 'tickets') {
     renderTicketInbox();
+  }
+  if (name === 'campaigns') {
+    renderCampaignsView();
   }
   if (name === 'activities') {
     renderActivityView(opts);
@@ -1498,7 +1569,7 @@ function showOpportunityDetail(documentId, timelineFilters = opportunityTimeline
     return;
   }
   opportunityTimelineState = { filters: timelineFilters };
-  renderOpportunityDetail(qs('opportunity-detail-body'), document_, client, {
+  const detailOptions = {
     contacts,
     timeline: {
       events: timelineEvents,
@@ -1508,7 +1579,23 @@ function showOpportunityDetail(documentId, timelineFilters = opportunityTimeline
         if (detail && typeof detail.focus === 'function') detail.focus();
       }
     }
-  });
+  };
+  if (isCrmProfile(getConfig())) {
+    try {
+      detailOptions.offer = {
+        document: document_,
+        baseAmount:
+          document_.baseAmount !== undefined && document_.baseAmount !== null
+            ? document_.baseAmount
+            : document_.totalAmount,
+        totalAmount: document_.totalAmount,
+        discounts: loadDiscounts(documentId)
+      };
+    } catch (error) {
+      reportDataError(error);
+    }
+  }
+  renderOpportunityDetail(qs('opportunity-detail-body'), document_, client, detailOptions);
   qs('opportunity-detail').hidden = false;
   qs('entity-detail').hidden = true;
 }
@@ -1837,7 +1924,40 @@ function deleteActivityById(activityId) {
   }
 }
 
-function applyOpportunityMove(id, to, lossReason) {
+async function applyOpportunityMove(id, to, lossReason) {
+  const crm = isCrmProfile(getConfig());
+  let commercial = false;
+  if (crm) {
+    try {
+      commercial = readCommercialSnapshot().source === 'v5';
+    } catch {
+      commercial = false;
+    }
+  }
+  if (commercial && (to === 'Ganada' || to === 'Perdida')) {
+    const result = await closeOpportunity(
+      { documentId: id, to, lossReason },
+      {
+        expectedRevision: getCurrentRevision(),
+        operationId: generateOperationId('close'),
+        today: todayLocal()
+      }
+    );
+    if (result.ok) {
+      const announcement = document.getElementById('board-announcement');
+      if (announcement) announcement.textContent = `Oportunidad movida a ${to}.`;
+      showFormMessage('opportunity-message', `Oportunidad movida a ${to}.`);
+      renderDashboard({ onMove: moveOpportunity });
+      if (currentView === 'documents') renderOpportunityPanel();
+      if (currentView === 'search') refreshSearch();
+      return;
+    }
+    if (result.error.code !== 'MIGRATION_REQUIRED') {
+      showFormMessage('opportunity-message', result.error.message, 'error');
+      renderDashboard({ onMove: moveOpportunity });
+      return;
+    }
+  }
   try {
     updateDocument(id, lossReason ? { status: to, lossReason } : { status: to });
     const announcement = document.getElementById('board-announcement');
@@ -1930,8 +2050,12 @@ function offerMigrationIfNeeded() {
     showStorageWarning(error.message);
     return;
   }
+  if (stored >= 4) {
+    offerCommercialMigrationIfNeeded();
+    return;
+  }
   if (stored >= SCHEMA_VERSION) return;
-  const plan = requestMigration(stored, SCHEMA_VERSION);
+  const plan = requestMigration(stored, 4);
   const banner = qs('migration-banner');
   if (!banner) return;
   banner.innerHTML = '';
@@ -1942,7 +2066,7 @@ function offerMigrationIfNeeded() {
   action.className = 'btn btn-secondary';
   action.textContent = 'Revisar y migrar';
   action.addEventListener('click', () => {
-    const current = requestMigration(stored, SCHEMA_VERSION);
+    const current = requestMigration(stored, 4);
     openConfirmDialog({
       id: 'migration-confirm',
       title: 'Migrar datos al esquema 4',
@@ -1974,6 +2098,474 @@ function offerMigrationIfNeeded() {
   banner.hidden = false;
 }
 
+function generateOperationId(prefix) {
+  const random =
+    typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  return `${prefix}_${random}`;
+}
+
+function loadCampaignContext() {
+  let campaigns = [];
+  let benefits = [];
+  let usages = [];
+  let participations = [];
+  let entities = [];
+  try {
+    campaigns = loadCampaigns();
+    benefits = loadBenefits();
+    usages = loadUsages();
+    participations = loadParticipations();
+    entities = loadEntities();
+  } catch (error) {
+    reportDataError(error);
+  }
+  return { campaigns, benefits, usages, participations, entities };
+}
+
+function availabilityForBenefit(context, benefitId) {
+  const benefit = context.benefits.find((item) => item && item.id === benefitId);
+  if (!benefit) return null;
+  return benefitAvailability({
+    benefit,
+    entityId: null,
+    usages: context.usages,
+    participations: context.participations
+  });
+}
+
+function populateRedeemEntitySelect() {
+  const select = qs('redeem-entity');
+  if (!select) return;
+  const previous = select.value;
+  select.innerHTML = '';
+  let entities = [];
+  try {
+    entities = loadEntities();
+  } catch (error) {
+    reportDataError(error);
+  }
+  for (const entity of entities) {
+    const option = document.createElement('option');
+    option.value = entity.entity_id;
+    option.textContent = entity.code ? `${entity.name} — ${entity.code}` : entity.name;
+    select.appendChild(option);
+  }
+  if (previous && [...select.options].some((option) => option.value === previous)) select.value = previous;
+}
+
+function renderCampaignAvailability(context) {
+  renderBenefitAvailability(qs('benefit-availability'), {
+    campaigns: context.campaigns,
+    benefits: context.benefits,
+    usages: context.usages,
+    participations: context.participations,
+    entities: context.entities,
+    documents: loadDocuments(),
+    lines: loadLines(),
+    entityId: qs('redeem-entity') ? qs('redeem-entity').value : null
+  });
+}
+
+function renderCampaignsView() {
+  const context = loadCampaignContext();
+  const today = todayLocal();
+  const rendered = renderCampaignList(qs('campaign-list-items'), context.campaigns, {
+    today,
+    benefits: context.benefits,
+    availabilityFor: (benefitId) => availabilityForBenefit(context, benefitId),
+    onEdit: (id) => editCampaignById(id),
+    onToggle: (id) => toggleCampaignById(id)
+  });
+  const empty = qs('campaign-empty');
+  if (empty) empty.hidden = rendered;
+  renderBenefitRows(qs('benefit-list-items'), campaignDraftBenefits, {
+    onEdit: (id) => {
+      const benefit = campaignDraftBenefits.find((item) => item && item.id === id);
+      if (benefit) startBenefitEdit(benefit);
+    }
+  });
+  renderDynamicBenefitOptions(qs('redeem-benefit'), context.benefits);
+  populateRedeemEntitySelect();
+  const selectedEntity = qs('redeem-entity') ? qs('redeem-entity').value : '';
+  const latest = context.participations
+    .filter((participation) => participation && participation.entityId === selectedEntity)
+    .sort((left, right) => String(left.createdAt || '').localeCompare(String(right.createdAt || '')))
+    .pop();
+  if (latest) renderLastParticipation(latest);
+  renderCampaignAvailability(context);
+  syncBenefitMechanism();
+  syncRedeemMechanism();
+}
+
+function editCampaignById(id) {
+  const context = loadCampaignContext();
+  const campaign = context.campaigns.find((item) => item && item.id === id);
+  if (!campaign) return;
+  campaignDraftBenefits = context.benefits.filter((benefit) => benefit.campaignId === campaign.id);
+  startCampaignEdit(campaign, campaignDraftBenefits, context.campaigns);
+  if (qs('campaign-code')) qs('campaign-code').focus();
+}
+
+async function toggleCampaignById(id) {
+  const context = loadCampaignContext();
+  const campaign = context.campaigns.find((item) => item && item.id === id);
+  if (!campaign) return;
+  const result = await setCampaignEnabled(id, campaign.enabled === false, {
+    expectedRevision: getCurrentRevision(),
+    operationId: generateOperationId('campaign-toggle'),
+    today: todayLocal()
+  });
+  if (!result.ok) {
+    showFormMessage('campaign-message', result.error.message, 'error');
+    return;
+  }
+  renderCampaignsView();
+  showFormMessage(
+    'campaign-message',
+    campaign.enabled === false ? 'Campaña habilitada correctamente.' : 'Campaña deshabilitada correctamente.'
+  );
+}
+
+async function handleCampaignSubmit(event) {
+  event.preventDefault();
+  if (!writesAllowed('campaign-message')) return;
+  const payload = collectCampaignPayload();
+  const context = loadCampaignContext();
+  const validation = validateCampaign(payload, {
+    campaigns: context.campaigns,
+    currentId: payload.id || null,
+    today: todayLocal()
+  });
+  const firstError = showCampaignErrors(validation.errors);
+  if (!validation.valid) {
+    showFormMessage('campaign-message', `${validation.errors[0].message} Revisa los campos marcados.`, 'error');
+    if (firstError && typeof firstError.focus === 'function') firstError.focus();
+    return;
+  }
+  const result = await saveCampaign(
+    {
+      ...payload,
+      benefits: campaignDraftBenefits.map((benefit) => {
+        const copy = { ...benefit };
+        const persisted = copy.id && context.benefits.some((item) => item.id === copy.id);
+        if (!persisted) delete copy.id;
+        delete copy.createdAt;
+        delete copy.updatedAt;
+        delete copy.version;
+        return copy;
+      })
+    },
+    {
+      expectedRevision: getCurrentRevision(),
+      operationId: generateOperationId('campaign'),
+      today: todayLocal()
+    }
+  );
+  if (!result.ok) {
+    showFormMessage('campaign-message', result.error.message, 'error');
+    if (result.error.errors) showCampaignErrors(result.error.errors);
+    return;
+  }
+  campaignDraftBenefits = [];
+  clearCampaignForm();
+  renderCampaignsView();
+  showFormMessage('campaign-message', 'Campaña guardada correctamente.');
+}
+
+function handleBenefitSubmit() {
+  const campaignId = qs('campaign-id') && qs('campaign-id').value ? qs('campaign-id').value : 'cmp_draft';
+  const context = loadCampaignContext();
+  const campaigns = context.campaigns.some((campaign) => campaign.id === campaignId)
+    ? context.campaigns
+    : [
+        ...context.campaigns,
+        {
+          id: campaignId,
+          code: qs('campaign-code') ? qs('campaign-code').value || 'BORRADOR' : 'BORRADOR',
+          name: qs('campaign-name') ? qs('campaign-name').value || 'Borrador' : 'Borrador',
+          startsAt: qs('campaign-starts-at') ? qs('campaign-starts-at').value : '2026-01-01',
+          endsAt: qs('campaign-ends-at') ? qs('campaign-ends-at').value : '2026-12-31',
+          enabled: true,
+          compatibleCampaignIds: []
+        }
+      ];
+  const payload = collectBenefitPayload(campaignId);
+  const currentId = payload.id || null;
+  const validation = validateBenefit(payload, {
+    campaigns,
+    benefits: campaignDraftBenefits,
+    currentId
+  });
+  const firstError = showBenefitErrors(validation.errors);
+  if (!validation.valid) {
+    if (firstError && typeof firstError.focus === 'function') firstError.focus();
+    return;
+  }
+  const benefit = {
+    ...payload,
+    id: currentId || generateOperationId('ben_local'),
+    campaignId,
+    version: currentId ? (campaignDraftBenefits.find((item) => item.id === currentId).version || 1) + 1 : 1,
+    outcomes: payload.outcomes || []
+  };
+  campaignDraftBenefits = currentId
+    ? campaignDraftBenefits.map((item) => (item.id === currentId ? benefit : item))
+    : [...campaignDraftBenefits, benefit];
+  resetBenefitForm();
+  renderBenefitRows(qs('benefit-list-items'), campaignDraftBenefits, {
+    onEdit: (id) => {
+      const selected = campaignDraftBenefits.find((item) => item && item.id === id);
+      if (selected) startBenefitEdit(selected);
+    }
+  });
+  showFormMessage('campaign-message', 'Beneficio agregado al borrador de la campaña.');
+}
+
+async function handleRedeemSubmit(event) {
+  event.preventDefault();
+  if (!writesAllowed('redeem-message')) return;
+  const payload = collectRedeemPayload();
+  if (!payload.entityId) {
+    showRedeemError('Selecciona un cliente para obtener el beneficio.');
+    return;
+  }
+  clearRedeemMessages();
+  setRedeemBusy(true);
+  if (!redeemOperationId) redeemOperationId = generateOperationId('redeem');
+  try {
+    const options = { expectedRevision: getCurrentRevision(), operationId: redeemOperationId, today: todayLocal() };
+    const result =
+      payload.mechanism === 'dinamica'
+        ? await participateDynamic(
+            { entityId: payload.entityId, benefitId: payload.benefitId, random: Math.random() },
+            options
+          )
+        : await redeemBenefitCode({ entityId: payload.entityId, code: payload.code }, options);
+    if (!result.ok) {
+      showRedeemError(result.error.message);
+      return;
+    }
+    showRedeemResult(result.result);
+    redeemOperationId = null;
+    renderCampaignsView();
+    showRedeemResult(result.result);
+  } catch (error) {
+    showRedeemError(error && error.message ? error.message : 'No se pudo obtener el beneficio.');
+  } finally {
+    setRedeemBusy(false);
+  }
+}
+
+function offerCommercialMigrationIfNeeded() {
+  let read;
+  try {
+    read = readCommercialSnapshot();
+  } catch (error) {
+    showStorageWarning(error.message);
+    return;
+  }
+  if (read.source === 'v5') return;
+  const plan = requestMigrationV5();
+  const banner = qs('migration-banner');
+  if (!banner) return;
+  banner.innerHTML = '';
+  const text = document.createElement('span');
+  text.textContent = `Los datos comerciales aún usan el formato v4. ${plan.steps.join(' ')} Respaldo: crmBackup:v4. `;
+  const action = document.createElement('button');
+  action.type = 'button';
+  action.className = 'btn btn-secondary';
+  action.textContent = 'Revisar y migrar';
+  action.addEventListener('click', () => {
+    openConfirmDialog({
+      id: 'migration-v5-confirm',
+      title: 'Migrar datos al esquema 5',
+      message: [
+        'Se copiarán clientes, oportunidades, tickets, contactos, actividades y papelera sin cambios.',
+        'Se crearán las colecciones comerciales y una partida histórica por oportunidad sin partidas.',
+        'Se guardará un respaldo en crmBackup:v4 antes de escribir.',
+        'Cancelar no modifica ni incrementa la revisión.'
+      ],
+      confirmLabel: 'Migrar ahora',
+      returnFocus: action,
+      onConfirm: () => {
+        applyMigrationV5({ expectedRevision: getCurrentRevision() }).then((result) => {
+          if (!result.ok) {
+            showStorageWarning(result.error.message);
+            return;
+          }
+          banner.innerHTML = '';
+          const done = document.createElement('span');
+          done.textContent = `Migración aplicada al esquema 5 (revisión ${result.revision}). Respaldo: crmBackup:v4.`;
+          banner.appendChild(done);
+          banner.hidden = false;
+          refreshAll();
+        });
+        return true;
+      }
+    });
+  });
+  banner.append(text, action);
+  banner.hidden = false;
+}
+
+function resetCampaignView() {
+  campaignDraftBenefits = [];
+  clearCampaignForm();
+}
+
+// ============================================================================
+// Oportunidades: partidas, selección de beneficios y desglose
+// ============================================================================
+
+function commercialContext() {
+  let campaigns = [];
+  let benefits = [];
+  let usages = [];
+  let participations = [];
+  let lines = [];
+  let discounts = [];
+  try {
+    campaigns = loadCampaigns();
+    benefits = loadBenefits();
+    usages = loadUsages();
+    participations = loadParticipations();
+    lines = loadLines();
+    discounts = loadDiscounts();
+  } catch (error) {
+    reportDataError(error);
+  }
+  return { campaigns, benefits, usages, participations, lines, discounts };
+}
+
+function renderLineEditor() {
+  const rendered = renderLineList(qs('line-list'), opportunityLineDraft, {
+    onRemove: (lineId) => {
+      opportunityLineDraft = opportunityLineDraft.filter((line) => line.id !== lineId);
+      renderLineEditor();
+    }
+  });
+  renderLineEmpty(!rendered);
+}
+
+function currentEntityForOffer() {
+  const entityId =
+    (qs('document-entity-id') && qs('document-entity-id').value) ||
+    (qs('document-entity') ? qs('document-entity').value : '');
+  if (!entityId) return {};
+  try {
+    return loadEntities().find((entity) => entity.entity_id === entityId) || {};
+  } catch {
+    return {};
+  }
+}
+
+function buildOfferInput() {
+  const context = commercialContext();
+  const entity = currentEntityForOffer();
+  const selection = offerState.selection || [];
+  const offer = calcularOferta({
+    lines: opportunityLineDraft,
+    discounts: selection,
+    benefits: context.benefits,
+    campaigns: context.campaigns,
+    entity,
+    today: todayLocal()
+  });
+  const evaluation = evaluarCondiciones({
+    today: todayLocal(),
+    entity,
+    document: null,
+    lines: opportunityLineDraft,
+    selection: { discounts: selection },
+    campaigns: context.campaigns,
+    benefits: context.benefits,
+    usages: context.usages,
+    participations: context.participations
+  });
+  return { context, entity, selection, offer, evaluation };
+}
+
+function refreshOfferPreview({ renderList = true } = {}) {
+  if (!isCrmProfile(getConfig())) return;
+  const built = buildOfferInput();
+  offerState.evaluation = built.evaluation;
+  if (renderList) {
+    renderOfferBenefits(qs('offer-benefit-list'), built.evaluation, {
+      benefits: built.context.benefits,
+      campaigns: built.context.campaigns,
+      lines: opportunityLineDraft,
+      selected: (offerState.selection || []).map((item) => item.benefitId)
+    });
+  }
+  renderOfferConflicts(qs('offer-conflicts'), built.evaluation.conflicts);
+  renderOfferTotals({ baseAmount: built.offer.baseAmount, totalAmount: built.offer.totalAmount });
+  renderOfferPreview(qs('offer-preview'), built.offer);
+  renderOfferBreakdown(qs('offer-breakdown'), built.offer);
+  return built;
+}
+
+function startCommercialOpportunity(documentId) {
+  opportunityLineDraft = documentId ? loadLines(documentId).map((line) => ({ ...line })) : [];
+  offerState = { evaluation: null, selection: [] };
+  documentOperationId = generateOperationId('opportunity');
+  renderLineEditor();
+  refreshOfferPreview();
+}
+
+function handleLineAdd() {
+  const draft = readLineDraft();
+  const validation = validateLineDraft(draft);
+  const firstError = showLineErrors(validation.errors);
+  if (!validation.valid) {
+    if (firstError && typeof firstError.focus === 'function') firstError.focus();
+    return;
+  }
+  opportunityLineDraft = [
+    ...opportunityLineDraft,
+    {
+      id: generateOperationId('lin_local'),
+      description: String(draft.description).trim(),
+      productId: draft.productId ? String(draft.productId).trim() : null,
+      quantity: Number(draft.quantity),
+      unitPrice: Number(draft.unitPrice)
+    }
+  ];
+  clearLineDraft();
+  showLineErrors([]);
+  renderLineEditor();
+  refreshOfferPreview();
+}
+
+function handleOfferApply() {
+  if (!isCrmProfile(getConfig())) return;
+  const selection = collectOfferSelection(opportunityLineDraft).discounts.map((item, index) => ({
+    ...item,
+    priority: item.priority || index
+  }));
+  for (const discount of selection) {
+    if (discount.source === 'manual') continue;
+    const benefit = loadBenefits().find((item) => item && item.id === discount.benefitId);
+    if (benefit && benefit.scope === 'partida' && !discount.lineId) {
+      showFormMessage('opportunity-message', 'Selecciona la partida destino para el beneficio.', 'error');
+      return;
+    }
+  }
+  offerState.selection = selection;
+  if (qs('manual-discount-value')) qs('manual-discount-value').value = '';
+  if (qs('manual-discount-reason')) qs('manual-discount-reason').value = '';
+  const built = refreshOfferPreview();
+  if (built.evaluation.conflicts.length > 0) {
+    showFormMessage('opportunity-message', 'Estos beneficios no pueden combinarse. Elige cuál mantener.', 'error');
+    return;
+  }
+  showFormMessage(
+    'opportunity-message',
+    `Selección aplicada: total ${built.offer.totalAmount === 0 ? '$0' : `$${built.offer.totalAmount}`}.`
+  );
+}
+
 function editEntityById(entityId) {
   if (!entityId) return;
   const entity = loadEntities().find((e) => e.entity_id === entityId || e.id === entityId);
@@ -1992,6 +2584,7 @@ function editOpportunityById(documentId) {
   if (select) select.value = documentId;
   startDocumentEdit(document_);
   populateDocumentContactSelect(document_.entity_id, document_.contactId);
+  startCommercialOpportunity(document_.id);
   openFormDrawer('documents', 'edit');
   if (qs('folio')) qs('folio').focus();
 }
@@ -2137,6 +2730,10 @@ function applyProfileVisibility() {
   }
   const documentContact = qs('document-contact-field');
   if (documentContact) documentContact.hidden = !crm;
+  const opportunityCommercial = qs('opportunity-commercial');
+  if (opportunityCommercial) opportunityCommercial.hidden = !crm;
+  const totalAmount = qs('totalAmount');
+  if (totalAmount) totalAmount.readOnly = crm;
 }
 
 function applyLabels(config) {
@@ -2371,6 +2968,7 @@ function refreshAll() {
     populateActivityLinkOptions(entityId);
   }
   if (currentView === 'trash') renderTrashView();
+  if (currentView === 'campaigns') renderCampaignsView();
 }
 
 function handleEntitySubmit(ev) {
@@ -2412,11 +3010,20 @@ function handleEntitySubmit(ev) {
   refreshAll();
 }
 
-function handleDocumentSubmit(ev) {
+async function handleDocumentSubmit(ev) {
   ev.preventDefault();
   if (!writesAllowed('opportunity-message')) return;
   const id = qs('document-id').value;
   const payload = collectDocumentPayload();
+  const crm = isCrmProfile(getConfig());
+  let commercialActive = false;
+  if (crm) {
+    try {
+      commercialActive = readCommercialSnapshot().source === 'v5';
+    } catch {
+      commercialActive = false;
+    }
+  }
   let existing;
   let entities = [];
   let documents = [];
@@ -2430,8 +3037,27 @@ function handleDocumentSubmit(ev) {
     showFormMessage('opportunity-message', error.message, 'error');
     return;
   }
+
+  let offer = null;
+  if (commercialActive) {
+    renderLineEditor();
+    if (opportunityLineDraft.length === 0) {
+      showFormMessage('opportunity-message', 'Agrega al menos una partida antes de guardar.', 'error');
+      return;
+    }
+    const built = buildOfferInput();
+    offer = built.offer;
+    if (!offer.valid) {
+      showLineErrors(offer.errors);
+      showFormMessage('opportunity-message', `${offer.errors[0].message} Revisa las partidas.`, 'error');
+      focusFirstInvalid(qs('document-form'));
+      return;
+    }
+    payload.totalAmount = String(offer.totalAmount);
+  }
+
   const errors = { ...validateDocument(payload, existing ? existing.status : undefined).errors };
-  if (isCrmProfile(getConfig())) {
+  if (crm) {
     Object.assign(
       errors,
       validateOpportunity(
@@ -2462,6 +3088,51 @@ function handleDocumentSubmit(ev) {
     focusFirstInvalid(qs('document-form'));
     return;
   }
+
+  if (commercialActive) {
+    const submit = qs('document-submit-button');
+    if (submit) submit.disabled = true;
+    try {
+      const result = await saveOpportunityCommercial(
+        {
+          document: {
+            ...payload,
+            id: id || undefined,
+            entity_id: payload.entityId,
+            series: 'OPP',
+            currency: 'CLP',
+            status: id ? payload.status : 'Nueva',
+            baseAmount: offer.baseAmount,
+            totalAmount: offer.totalAmount
+          },
+          lines: opportunityLineDraft,
+          selection: { discounts: offerState.selection || [] }
+        },
+        {
+          operationId: documentOperationId || generateOperationId('opportunity'),
+          expectedRevision: getCurrentRevision(),
+          today: todayLocal()
+        }
+      );
+      if (!result.ok) {
+        showFormMessage('opportunity-message', result.error.message, 'error');
+        if (result.error.errors) showLineErrors(result.error.errors);
+        return;
+      }
+      dirty = false;
+      clearDocumentForm();
+      startCommercialOpportunity(null);
+      finishFormDrawer('documents');
+      showFormMessage('opportunity-message', 'Oportunidad guardada con sus partidas y beneficios.');
+      refreshAll();
+    } catch (error) {
+      showFormMessage('opportunity-message', error.message, 'error');
+    } finally {
+      if (submit) submit.disabled = false;
+    }
+    return;
+  }
+
   try {
     if (id) updateDocument(id, payload);
     else addDocument(payload);
@@ -2691,6 +3362,45 @@ function wireEvents() {
   qs('cancel-edit').addEventListener('click', () => cancelFormEdition('entities'));
   qs('document-form').addEventListener('submit', handleDocumentSubmit);
   qs('document-cancel-edit').addEventListener('click', () => cancelFormEdition('documents'));
+  qs('campaign-form').addEventListener('submit', handleCampaignSubmit);
+  qs('campaign-cancel-edit').addEventListener('click', () => {
+    resetCampaignView();
+    renderCampaignsView();
+    showFormMessage('campaign-message', 'Edición cancelada. No se modificó ninguna campaña.');
+  });
+  if (qs('campaign-empty-create')) {
+    qs('campaign-empty-create').addEventListener('click', () => {
+      resetCampaignView();
+      if (qs('campaign-code')) qs('campaign-code').focus();
+    });
+  }
+  if (qs('benefit-submit')) qs('benefit-submit').addEventListener('click', handleBenefitSubmit);
+  if (qs('benefit-mechanism')) qs('benefit-mechanism').addEventListener('change', syncBenefitMechanism);
+  if (qs('benefit-add-outcome')) qs('benefit-add-outcome').addEventListener('click', addOutcome);
+  if (qs('redeem-form')) qs('redeem-form').addEventListener('submit', handleRedeemSubmit);
+  if (qs('redeem-mechanism')) qs('redeem-mechanism').addEventListener('change', syncRedeemMechanism);
+  if (qs('redeem-entity')) {
+    qs('redeem-entity').addEventListener('change', () => {
+      const context = loadCampaignContext();
+      renderCampaignAvailability(context);
+    });
+  }
+  if (qs('line-add')) qs('line-add').addEventListener('click', handleLineAdd);
+  if (qs('offer-apply')) qs('offer-apply').addEventListener('click', handleOfferApply);
+  if (qs('offer-benefit-list')) {
+    qs('offer-benefit-list').addEventListener('change', () => {
+      offerState.selection = collectOfferSelection(opportunityLineDraft).discounts;
+      refreshOfferPreview({ renderList: false });
+    });
+  }
+  for (const id of ['manual-discount-value', 'manual-discount-reason', 'manual-discount-type']) {
+    if (qs(id)) {
+      qs(id).addEventListener('input', () => refreshOfferPreview({ renderList: false }));
+    }
+  }
+  if (qs('document-entity')) {
+    qs('document-entity').addEventListener('change', () => refreshOfferPreview());
+  }
   qs('ticket-form').addEventListener('submit', handleTicketSubmit);
   qs('ticket-cancel-edit').addEventListener('click', () => cancelFormEdition('tickets'));
   qs('ticket-list-items').addEventListener('click', (event) => {
@@ -2944,6 +3654,7 @@ export function initApp(resolved) {
   prepareActivityForm();
   clearEntityForm();
   clearDocumentForm();
+  startCommercialOpportunity(null);
   clearTicketForm();
   clearContactForm();
   clearActivityForm();

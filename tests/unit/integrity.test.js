@@ -288,3 +288,211 @@ describe('US9 — integridad del conjunto', () => {
     expect(results.issues.some((issue) => issue.field === 'warrantyEndsAt')).toBe(true);
   });
 });
+
+describe('US21 — integridad de las colecciones comerciales', () => {
+  const baseCommercial = (overrides = {}) => ({
+    ...empty,
+    entities: [entity()],
+    documents: [document_()],
+    campaigns: [],
+    benefits: [],
+    participations: [],
+    usages: [],
+    lines: [],
+    discounts: [],
+    lastOperations: {},
+    revision: 1,
+    ...overrides
+  });
+
+  const campaign = (overrides = {}) => ({
+    id: 'cmp_1',
+    code: 'FERIA',
+    name: 'Feria',
+    startsAt: '2026-11-01',
+    endsAt: '2026-12-31',
+    enabled: true,
+    compatibleCampaignIds: [],
+    allowsManualDiscount: false,
+    version: 1,
+    ...overrides
+  });
+
+  const benefit = (overrides = {}) => ({
+    id: 'ben_1',
+    campaignId: 'cmp_1',
+    name: '10 %',
+    mechanism: 'directo',
+    redemptionCode: null,
+    scope: 'oportunidad',
+    type: 'porcentaje',
+    value: 10,
+    priority: 0,
+    eligibility: { productIds: [], allowUnreferenced: true, clientCategories: [] },
+    limits: { total: null, perClient: null, maxParticipationsPerClient: null },
+    outcomes: [],
+    version: 1,
+    ...overrides
+  });
+
+  it('acepta una instantánea comercial coherente', () => {
+    const result = validateIntegrity(
+      baseCommercial({
+        campaigns: [campaign()],
+        benefits: [benefit()],
+        lines: [{ id: 'lin_1', documentId: 'doc_1', description: 'Equipo', quantity: 1, unitPrice: 1000, position: 0 }]
+      }),
+      userConfig,
+      { version: 5 }
+    );
+    expect(result.valid).toBe(true);
+  });
+
+  it('detecta código de campaña duplicado y compatibilidad no recíproca o inexistente', () => {
+    const duplicate = validateIntegrity(
+      baseCommercial({ campaigns: [campaign(), campaign({ id: 'cmp_2', code: ' feria ' })] }),
+      userConfig,
+      { version: 5 }
+    );
+    expect(duplicate.valid).toBe(false);
+    expect(duplicate.issues.some((issue) => issue.field === 'code')).toBe(true);
+
+    const asymmetric = validateIntegrity(
+      baseCommercial({
+        campaigns: [campaign({ compatibleCampaignIds: ['cmp_2'] }), campaign({ id: 'cmp_2', code: 'B' })]
+      }),
+      userConfig,
+      { version: 5 }
+    );
+    expect(asymmetric.issues.some((issue) => issue.field === 'compatibleCampaignIds')).toBe(true);
+
+    const unknown = validateIntegrity(
+      baseCommercial({ campaigns: [campaign({ compatibleCampaignIds: ['cmp_x'] })] }),
+      userConfig,
+      { version: 5 }
+    );
+    expect(unknown.issues.some((issue) => issue.field === 'compatibleCampaignIds')).toBe(true);
+  });
+
+  it('detecta beneficio sin campaña y código de canje duplicado', () => {
+    const orphan = validateIntegrity(
+      baseCommercial({ campaigns: [campaign()], benefits: [benefit({ campaignId: 'cmp_x' })] }),
+      userConfig,
+      { version: 5 }
+    );
+    expect(orphan.issues.some((issue) => issue.field === 'campaignId')).toBe(true);
+
+    const duplicateCode = validateIntegrity(
+      baseCommercial({
+        campaigns: [campaign()],
+        benefits: [
+          benefit({ id: 'ben_1', mechanism: 'codigo', redemptionCode: 'X-1' }),
+          benefit({ id: 'ben_2', mechanism: 'codigo', redemptionCode: ' x-1 ' })
+        ]
+      }),
+      userConfig,
+      { version: 5 }
+    );
+    expect(duplicateCode.issues.some((issue) => issue.field === 'redemptionCode')).toBe(true);
+  });
+
+  it('detecta partidas inválidas y descuentos sin condiciones congeladas', () => {
+    const lines = validateIntegrity(
+      baseCommercial({
+        campaigns: [campaign()],
+        lines: [{ id: 'lin_1', documentId: 'doc_1', description: '', quantity: 0, unitPrice: -1 }]
+      }),
+      userConfig,
+      { version: 5 }
+    );
+    const fields = lines.issues.map((issue) => issue.field);
+    expect(fields).toContain('description');
+    expect(fields).toContain('quantity');
+    expect(fields).toContain('unitPrice');
+
+    const discounts = validateIntegrity(
+      baseCommercial({
+        campaigns: [campaign()],
+        benefits: [benefit()],
+        discounts: [
+          {
+            id: 'dsc_1',
+            documentId: 'doc_1',
+            lineId: null,
+            source: 'campana',
+            campaignId: 'cmp_1',
+            benefitId: 'ben_1',
+            scope: 'oportunidad',
+            type: 'porcentaje',
+            value: 10,
+            baseAmount: 1000,
+            amount: 100,
+            order: 0
+          }
+        ]
+      }),
+      userConfig,
+      { version: 5 }
+    );
+    expect(discounts.issues.some((issue) => issue.field === 'conditionsSnapshot')).toBe(true);
+  });
+
+  it('rechaza dos reservas activas y participaciones de otro cliente o beneficio', () => {
+    const usage = {
+      id: 'use_1',
+      operationId: 'op-1',
+      entityId: 'cli_1',
+      benefitId: 'ben_1',
+      participationId: 'par_1',
+      documentId: 'doc_1',
+      lineId: 'lin_1',
+      state: 'reservado',
+      amount: 100
+    };
+    const participation = {
+      id: 'par_1',
+      operationId: 'op-p',
+      entityId: 'cli_2',
+      campaignId: 'cmp_1',
+      benefitId: 'ben_1',
+      mechanism: 'codigo',
+      resultLabel: 'Bono'
+    };
+    const result = validateIntegrity(
+      baseCommercial({
+        campaigns: [campaign()],
+        benefits: [benefit()],
+        lines: [{ id: 'lin_1', documentId: 'doc_1', description: 'X', quantity: 1, unitPrice: 1000 }],
+        participations: [participation],
+        usages: [usage, { ...usage, id: 'use_2' }]
+      }),
+      userConfig,
+      { version: 5 }
+    );
+    expect(result.issues.some((issue) => issue.field === 'participationId')).toBe(true);
+    expect(result.issues.some((issue) => issue.message.includes('más de una reserva'))).toBe(true);
+  });
+
+  it('valida lastOperations: clave vacía, revisión mayor y ventana de 200', () => {
+    const emptyKey = validateIntegrity(
+      baseCommercial({ lastOperations: { '': { type: 'x', revision: 1 } } }),
+      userConfig,
+      { version: 5 }
+    );
+    expect(emptyKey.issues.some((issue) => issue.collection === 'lastOperations')).toBe(true);
+
+    const future = validateIntegrity(
+      baseCommercial({ revision: 1, lastOperations: { op: { type: 'x', revision: 5 } } }),
+      userConfig,
+      { version: 5 }
+    );
+    expect(future.issues.some((issue) => issue.collection === 'lastOperations')).toBe(true);
+
+    const operations = {};
+    for (let index = 0; index < 201; index += 1) {
+      operations[`op-${index}`] = { type: 'x', revision: 1 };
+    }
+    const tooMany = validateIntegrity(baseCommercial({ lastOperations: operations }), userConfig, { version: 5 });
+    expect(tooMany.issues.some((issue) => issue.collection === 'lastOperations')).toBe(true);
+  });
+});

@@ -1,6 +1,7 @@
 import { getTargetDateStatus, todayLocal } from '../crm-rules.js';
 import { averageSatisfaction, formatOneDecimal } from '../crm-metrics.js';
 import { renderTimeline } from './timeline.js';
+import { renderOfferBreakdown } from './offer-breakdown.js';
 import { createContactItem } from './contact-list.js';
 import { createActivityItem } from './activity-list.js';
 
@@ -245,6 +246,14 @@ export function renderOpportunityDetail(container, opportunity, client, options 
   row(dl, 'Contacto', contactLabel(opportunity.contactId, options.contacts));
   row(dl, 'Notas', opportunity.notes);
   container.appendChild(dl);
+
+  if (options.offer) {
+    container.appendChild(sectionHeading('Desglose de la oferta'));
+    const breakdown = document.createElement('div');
+    breakdown.id = 'opportunity-offer-breakdown';
+    container.appendChild(breakdown);
+    renderOfferBreakdown(breakdown, options.offer);
+  }
 
   if (options.timeline) {
     container.appendChild(sectionHeading('Timeline de la oportunidad'));

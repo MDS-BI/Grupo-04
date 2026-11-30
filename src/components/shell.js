@@ -121,6 +121,7 @@ export function applyShellLabels() {
     'nav-documents-label': config.labels.documents,
     'nav-tickets-label': 'Tickets',
     'nav-activities-label': config.labels.activities || 'Actividades',
+    'nav-campaigns-label': 'Campañas',
     'nav-trash-label': config.labels.trash || 'Papelera'
   };
   Object.entries(labels).forEach(([id, text]) => {
@@ -145,6 +146,11 @@ export function applyShellLabels() {
     tickets.setAttribute('aria-label', 'Tickets');
     tickets.setAttribute('title', 'Tickets');
   }
+  const campaigns = document.getElementById('nav-campaigns');
+  if (campaigns) {
+    campaigns.setAttribute('aria-label', 'Campañas');
+    campaigns.setAttribute('title', 'Campañas');
+  }
   const trash = document.getElementById('nav-trash');
   if (trash) {
     const text = config.labels.trash || 'Papelera';
@@ -160,6 +166,7 @@ function clearActiveNavigation() {
     'nav-dashboard',
     'nav-tickets',
     'nav-activities',
+    'nav-campaigns',
     'nav-trash',
     'global-search-input',
     ...NAV_MODULES.flatMap(({ module }) => [`nav-section-${module}`, `nav-${module}`, `nav-${module}-new`])

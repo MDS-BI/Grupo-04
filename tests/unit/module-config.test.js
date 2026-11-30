@@ -271,4 +271,25 @@ describe('module-config', () => {
       }
     });
   });
+
+  describe('catálogos de campañas (003)', () => {
+    it('declara mecanismos, alcances, tipos, estados y usos sin duplicados', async () => {
+      const { config } = await loadModuleConfig();
+      expect(config.catalogs.mechanism).toEqual(['directo', 'codigo', 'dinamica']);
+      expect(config.catalogs.scope).toEqual(['partida', 'oportunidad']);
+      expect(config.catalogs.discountType).toEqual(['porcentaje', 'fijo']);
+      expect(config.catalogs.campaignStatus).toEqual(['futura', 'vigente', 'finalizada', 'deshabilitada']);
+      expect(config.catalogs.usageState).toEqual(['reservado', 'consumido', 'liberado']);
+      for (const name of ['mechanism', 'scope', 'discountType', 'campaignStatus', 'usageState']) {
+        const options = config.catalogs[name];
+        expect(options.every((option) => String(option).trim() !== '')).toBe(true);
+        expect(new Set(options).size).toBe(options.length);
+      }
+    });
+
+    it('reutiliza CRM_CATEGORIES para la elegibilidad de clientes', async () => {
+      const { config } = await loadModuleConfig();
+      expect(config.catalogs.category).toEqual(['Prospecto', 'Activo', 'Inactivo']);
+    });
+  });
 });

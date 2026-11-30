@@ -1134,3 +1134,19 @@ La oportunidad conserva sus campos actuales; `lossReason` sigue siendo texto lib
 - [ ] La suite existente sigue pasando y se agregan pruebas para contactos, actividades, timeline, Kanban y papelera.
 - [ ] `npm test` y `npm run build` se ejecutan y sus resultados quedan registrados.
 
+
+
+## Estado de la ampliación comercial (003)
+
+La ampliación US-17 a US-22 está **implementada** en la iteración `003-crm-campanas` con esquema `v5`:
+
+| Historia | Estado | Evidencia automatizada |
+|---|---|---|
+| US-17 — configurar y consultar campañas | Implementada | `campaign-catalog.test.js`, `campaign-rules.test.js` |
+| US-18 — obtener un beneficio una sola vez | Implementada | `benefit-redemption.test.js`, `storage-v5.test.js` |
+| US-19 — preparar el monto por partidas | Implementada | `opportunity-lines.test.js`, `opportunity-pricing.test.js`, `campaign-migration.test.js` |
+| US-20 — aplicar y explicar descuentos | Implementada | `opportunity-pricing.test.js`, `opportunity-lines.test.js` |
+| US-21 — reservar y consumir el beneficio | Implementada | `storage-v5.test.js`, `benefit-availability.test.js` |
+| US-22 — conciliar la cartera y posventa | Implementada | `commercial-consistency.test.js` |
+
+La validación manual en navegadores reales permanece pendiente y se registra como desviación en `specs/003-crm-campanas/` y en el `README.md` raíz.

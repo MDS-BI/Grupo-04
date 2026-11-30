@@ -27,6 +27,11 @@ export const CRM_TICKET_CHANNELS = Object.freeze(['Teléfono', 'Correo', 'WhatsA
 export const CRM_TICKET_ASSIGNEES = Object.freeze(['Técnico A', 'Técnico B', 'Técnico C']);
 export const CRM_TICKET_TEAMS = Object.freeze(['Soporte técnico', 'Terreno', 'Repuestos']);
 export const CRM_ACTIVITY_TYPES = Object.freeze(['llamada', 'correo', 'reunion', 'nota', 'tarea']);
+export const CAMPAIGN_MECHANISMS = Object.freeze(['directo', 'codigo', 'dinamica']);
+export const CAMPAIGN_SCOPES = Object.freeze(['partida', 'oportunidad']);
+export const CAMPAIGN_DISCOUNT_TYPES = Object.freeze(['porcentaje', 'fijo']);
+export const CAMPAIGN_STATUSES = Object.freeze(['futura', 'vigente', 'finalizada', 'deshabilitada']);
+export const BENEFIT_USAGE_STATES = Object.freeze(['reservado', 'consumido', 'liberado']);
 
 // Perfil CRM — Clientes y Oportunidades (MVP P1).
 export const userConfig = {
@@ -81,7 +86,12 @@ export const userConfig = {
     channel: [...CRM_TICKET_CHANNELS],
     assignee: [...CRM_TICKET_ASSIGNEES],
     team: [...CRM_TICKET_TEAMS],
-    activityTypes: [...CRM_ACTIVITY_TYPES]
+    activityTypes: [...CRM_ACTIVITY_TYPES],
+    mechanism: [...CAMPAIGN_MECHANISMS],
+    scope: [...CAMPAIGN_SCOPES],
+    discountType: [...CAMPAIGN_DISCOUNT_TYPES],
+    campaignStatus: [...CAMPAIGN_STATUSES],
+    usageState: [...BENEFIT_USAGE_STATES]
   },
   statusLifecycle: {
     statuses: ['Nueva', 'Contactada', 'Propuesta', 'Negociación', 'Ganada', 'Perdida'],

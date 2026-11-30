@@ -76,8 +76,9 @@ describe('User Story 13 - branded ERP workspace shell', () => {
     expect(qs('nav-entities-label').textContent).toBe('Entidades');
     expect(qs('nav-documents-label').textContent).toBe('Documentos');
     expect(qs('nav-tickets-label').textContent).toBe('Tickets');
+    expect(qs('nav-campaigns-label').textContent).toBe('Campañas');
     expect(qs('nav-search-label')).toBeNull();
-    expect(document.querySelectorAll('.nav-module').length).toBe(4);
+    expect(document.querySelectorAll('.nav-module').length).toBe(5);
     expect([...document.querySelectorAll('.nav-section')].map((section) => section.dataset.module)).toEqual([
       'entities',
       'documents'

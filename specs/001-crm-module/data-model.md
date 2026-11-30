@@ -408,3 +408,24 @@ Agregar la tabla `Usuario` cuando exista backend, con autenticación, autorizaci
 | `quickstart.md` | Escenarios ejecutables de validación de punta a punta |
 | `contracts/entity-storage.md` | Contrato de almacenamiento y perfil CRM |
 | `README.md` | Integrantes, ejecución, pruebas y evidencias |
+
+
+## Ampliación comercial `v5` (003)
+
+```mermaid
+erDiagram
+    CLIENTE ||--o{ OPORTUNIDAD : negocia
+    CAMPANA ||--|{ BENEFICIO : define
+    OPORTUNIDAD ||--|{ PARTIDA : incluye
+    OPORTUNIDAD ||--o{ DESCUENTO : recibe
+    PARTIDA o|--o{ DESCUENTO : delimita
+    BENEFICIO o|--o{ DESCUENTO : origina
+    CLIENTE ||--o{ PARTICIPACION : registra
+    CAMPANA ||--o{ PARTICIPACION : ofrece
+    BENEFICIO ||--o{ PARTICIPACION : resulta
+    BENEFICIO ||--o{ USO : controla
+    PARTICIPACION o|--o{ USO : habilita
+    DESCUENTO o|--o| USO : aplica
+```
+
+Se agregan las colecciones `campaigns`, `benefits`, `participations`, `usages`, `lines` y `discounts` dentro de la instantánea `erp_base_module:crmSnapshot:v5`. `Document` incorpora `baseAmount` derivado y conserva `totalAmount` como importe canónico. El detalle completo vive en [../../003-crm-campanas/data-model.md](../../003-crm-campanas/data-model.md).

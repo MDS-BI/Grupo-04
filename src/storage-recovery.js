@@ -14,6 +14,13 @@ export const RECOVERY_KEY = 'erp_base_module:crmRecovery';
 export const SCHEMA_KEY = 'erp_base_module:schemaVersion';
 export const MIGRATION_BACKUP_KEY = 'erp_base_module:crmBackup:v3';
 
+/** Clave autoritativa del esquema comercial `v5`. */
+export const SNAPSHOT_KEY = 'erp_base_module:crmSnapshot:v5';
+/** Respaldo explícito previo a la migración comercial. */
+export const BACKUP_V4_KEY = 'erp_base_module:crmBackup:v4';
+export const SCHEMA_VERSION_V5 = 5;
+export const COMMERCIAL_LOCK_NAME = 'erp_base_module:crm';
+
 export const COLLECTION_KEYS = Object.freeze({
   entities: 'erp_base_module:entities',
   documents: 'erp_base_module:documents',
@@ -23,11 +30,25 @@ export const COLLECTION_KEYS = Object.freeze({
   trash: 'erp_base_module:crmTrash'
 });
 
+const V4_COLLECTION_KEYS = Object.keys(COLLECTION_KEYS);
+const COMMERCIAL_COLLECTION_KEYS = Object.freeze([
+  ...V4_COLLECTION_KEYS,
+  'campaigns',
+  'benefits',
+  'participations',
+  'usages',
+  'lines',
+  'discounts'
+]);
+const SNAPSHOT_META_KEYS = Object.freeze(['schemaVersion', 'revision', 'committedAt', 'lastOperations']);
+
 export const CRM_STORAGE_KEYS = Object.freeze([
   ...Object.values(COLLECTION_KEYS),
   RECOVERY_KEY,
   SCHEMA_KEY,
-  MIGRATION_BACKUP_KEY
+  MIGRATION_BACKUP_KEY,
+  SNAPSHOT_KEY,
+  BACKUP_V4_KEY
 ]);
 
 const QUOTA_MESSAGE =
@@ -36,19 +57,22 @@ const QUOTA_MESSAGE =
 const RECOVERY_MESSAGE =
   'No se pudo completar la recuperación de la operación interrumpida. Los datos no se modificaron; recarga la aplicación e inténtalo de nuevo.';
 
-const SNAPSHOT_KEYS = Object.keys(COLLECTION_KEYS);
-
 /** Indica si una clave pertenece al CRM (o es el borrado total del almacenamiento). */
 export function isCrmStorageKey(key) {
   if (key === null || key === undefined) return true;
   return CRM_STORAGE_KEYS.includes(String(key));
 }
 
-/** Normaliza una instantánea a arreglos serializables. */
+/** Normaliza una instantánea a arreglos serializables (v4 y v5). */
 export function serializeSnapshot(snapshot = {}) {
   const out = {};
-  for (const key of SNAPSHOT_KEYS) {
-    out[key] = Array.isArray(snapshot[key]) ? snapshot[key] : [];
+  for (const key of COMMERCIAL_COLLECTION_KEYS) {
+    if (snapshot[key] !== undefined || SNAPSHOT_META_KEYS.includes(key)) {
+      out[key] = Array.isArray(snapshot[key]) ? snapshot[key] : [];
+    }
+  }
+  for (const key of SNAPSHOT_META_KEYS) {
+    if (snapshot[key] !== undefined) out[key] = snapshot[key];
   }
   return out;
 }
@@ -171,4 +195,55 @@ export function clearRecovery() {
   } catch {
     // Sin almacenamiento no hay nada más que limpiar.
   }
+}
+
+let degradedTail = Promise.resolve();
+
+function lockError(message) {
+  const error = new Error(
+    message || 'Este navegador no permite coordinar pestañas. Abre la demo en Chrome o Firefox actuales para guardar.'
+  );
+  error.code = 'LOCK_UNAVAILABLE';
+  return error;
+}
+
+function runWithDegradedLock(callback) {
+  const previous = degradedTail;
+  let release;
+  degradedTail = new Promise((resolve) => {
+    release = resolve;
+  });
+  return previous.then(async () => {
+    try {
+      return await callback();
+    } finally {
+      release();
+    }
+  });
+}
+
+/**
+ * Ejecuta `callback` dentro del bloqueo exclusivo entre pestañas.
+ *
+ * Orden de preferencia: adaptador inyectado, Web Locks nativo y, solo cuando
+ * el entorno lo habilita explícitamente (`__CRM_DEGRADED_LOCK__`), una cola en
+ * memoria para una sola pestaña.
+ */
+export async function withCommercialLock(callback, { lockAdapter } = {}) {
+  if (lockAdapter) {
+    if (typeof lockAdapter === 'function') return lockAdapter(callback);
+    if (typeof lockAdapter.request === 'function') {
+      return lockAdapter.request(COMMERCIAL_LOCK_NAME, { mode: 'exclusive' }, callback);
+    }
+    if (typeof lockAdapter.run === 'function') return lockAdapter.run(callback);
+    throw lockError('El adaptador de bloqueo no es válido.');
+  }
+  const locks = typeof navigator !== 'undefined' && navigator ? navigator.locks : null;
+  if (locks && typeof locks.request === 'function') {
+    return locks.request(COMMERCIAL_LOCK_NAME, { mode: 'exclusive' }, callback);
+  }
+  if (typeof globalThis !== 'undefined' && globalThis.__CRM_DEGRADED_LOCK__ === true) {
+    return runWithDegradedLock(callback);
+  }
+  throw lockError();
 }

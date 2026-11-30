@@ -236,6 +236,24 @@
             <span class="nav-label" id="nav-activities-label">Actividades</span>
           </button>
 
+          <button type="button" class="nav-module" data-module="campaigns" id="nav-campaigns" aria-label="Campañas">
+            <svg
+              viewBox="0 0 20 20"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 5.5h14v9H3z"></path>
+              <path d="m3 8 7 4 7-4"></path>
+            </svg>
+            <span class="nav-label" id="nav-campaigns-label">Campañas</span>
+          </button>
+
           <div class="sidebar-footer">
             <button type="button" class="nav-module" data-module="trash" id="nav-trash">
               <svg
@@ -683,6 +701,89 @@
                 <label for="notes">Notas</label>
                 <textarea id="notes" name="notes" rows="2"></textarea>
               </div>
+              <div id="opportunity-commercial" hidden>
+                <h2 id="opportunity-commercial-heading">Partidas y beneficios</h2>
+                <div id="opportunity-lines">
+                  <ul id="line-list" class="line-list"></ul>
+                  <p id="line-empty" class="muted">Agrega al menos una partida</p>
+                  <div class="field-row">
+                    <div>
+                      <label for="line-description">Descripción</label>
+                      <input id="line-description" aria-describedby="error-line-description" />
+                      <div class="error" id="error-line-description" aria-live="polite"></div>
+                    </div>
+                    <div>
+                      <label for="line-product-id">Producto</label>
+                      <input id="line-product-id" />
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div>
+                      <label for="line-quantity">Cantidad</label>
+                      <input id="line-quantity" type="number" min="1" step="1" aria-describedby="error-line-quantity" />
+                      <div class="error" id="error-line-quantity" aria-live="polite"></div>
+                    </div>
+                    <div>
+                      <label for="line-unit-price">Precio unitario (CLP)</label>
+                      <input
+                        id="line-unit-price"
+                        type="number"
+                        min="0"
+                        step="1"
+                        aria-describedby="error-line-unit-price"
+                      />
+                      <div class="error" id="error-line-unit-price" aria-live="polite"></div>
+                    </div>
+                  </div>
+                  <button type="button" id="line-add" class="btn btn-secondary btn-sm">Agregar partida</button>
+                </div>
+
+                <dl class="offer-totals">
+                  <dt>Base</dt>
+                  <dd><output id="offer-base-amount">$0</output></dd>
+                  <dt>Descuentos</dt>
+                  <dd><output id="offer-discount-total">$0</output></dd>
+                  <dt>Total</dt>
+                  <dd><output id="offer-total-amount">$0</output></dd>
+                </dl>
+
+                <div id="opportunity-offer">
+                  <h3>Beneficios elegibles</h3>
+                  <div id="offer-benefit-list"></div>
+                  <p id="offer-empty" class="muted">No hay beneficios elegibles para esta oportunidad</p>
+                  <div id="offer-conflicts" role="alert" hidden></div>
+                  <div id="manual-discount-form">
+                    <div class="field-row">
+                      <div>
+                        <label for="manual-discount-reason">Motivo del descuento manual</label>
+                        <input id="manual-discount-reason" />
+                      </div>
+                      <div>
+                        <label for="manual-discount-value">Valor</label>
+                        <input
+                          id="manual-discount-value"
+                          type="number"
+                          min="0"
+                          step="1"
+                          aria-describedby="error-manual-discount-value"
+                        />
+                        <div class="error" id="error-manual-discount-value" aria-live="polite"></div>
+                      </div>
+                      <div>
+                        <label for="manual-discount-type">Tipo</label>
+                        <select id="manual-discount-type">
+                          <option value="fijo">Monto fijo</option>
+                          <option value="porcentaje">Porcentaje</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <button type="button" id="offer-apply" class="btn btn-secondary">Aplicar selección</button>
+                </div>
+
+                <div id="offer-preview"></div>
+                <div id="offer-breakdown"></div>
+              </div>
               <div id="document-status-control"></div>
               <div class="message" id="opportunity-message" role="status" aria-live="polite"></div>
               <div class="form-actions">
@@ -707,6 +808,224 @@
             <div class="error" id="error-edit-document" aria-live="polite"></div>
             <div id="opportunity-list-empty-state"></div>
             <div id="opportunity-list-items" aria-live="polite"></div>
+          </section>
+        </section>
+
+        <section id="view-campaigns" class="view view--standard" aria-labelledby="campaigns-heading" hidden>
+          <h1 id="campaigns-heading">Campañas</h1>
+
+          <section class="card" aria-labelledby="campaign-list-heading">
+            <h2 id="campaign-list-heading">Catálogo de campañas</h2>
+            <div id="campaign-list">
+              <div id="campaign-empty" hidden>
+                <h3>No hay campañas registradas</h3>
+                <p class="muted">Crea una campaña con sus beneficios, condiciones y cupos.</p>
+                <button type="button" id="campaign-empty-create" class="btn btn-primary">Crear campaña</button>
+              </div>
+              <div id="campaign-list-items" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="campaign-form-heading">
+            <h2 id="campaign-form-heading">Campaña</h2>
+            <form id="campaign-form" data-mode="create" novalidate>
+              <input type="hidden" id="campaign-id" />
+              <div>
+                <label for="campaign-code">Código *</label>
+                <input
+                  id="campaign-code"
+                  name="campaign-code"
+                  aria-describedby="error-campaign-code"
+                  aria-required="true"
+                />
+                <div class="error" id="error-campaign-code" aria-live="polite"></div>
+              </div>
+              <div>
+                <label for="campaign-name">Nombre *</label>
+                <input
+                  id="campaign-name"
+                  name="campaign-name"
+                  aria-describedby="error-campaign-name"
+                  aria-required="true"
+                />
+                <div class="error" id="error-campaign-name" aria-live="polite"></div>
+              </div>
+              <div>
+                <label for="campaign-description">Descripción</label>
+                <textarea id="campaign-description" name="campaign-description" rows="2"></textarea>
+              </div>
+              <div class="field-row">
+                <div>
+                  <label for="campaign-starts-at">Inicio *</label>
+                  <input
+                    id="campaign-starts-at"
+                    name="campaign-starts-at"
+                    type="date"
+                    aria-describedby="error-campaign-startsAt"
+                  />
+                  <div class="error" id="error-campaign-startsAt" aria-live="polite"></div>
+                </div>
+                <div>
+                  <label for="campaign-ends-at">Fin *</label>
+                  <input
+                    id="campaign-ends-at"
+                    name="campaign-ends-at"
+                    type="date"
+                    aria-describedby="error-campaign-endsAt"
+                  />
+                  <div class="error" id="error-campaign-endsAt" aria-live="polite"></div>
+                </div>
+              </div>
+              <label class="check-row"
+                ><input type="checkbox" id="campaign-enabled" checked /> Campaña habilitada</label
+              >
+              <label class="check-row">
+                <input type="checkbox" id="campaign-allows-manual" /> Permite combinarse con descuentos manuales
+              </label>
+              <fieldset>
+                <legend>Campañas compatibles</legend>
+                <div id="campaign-compatible"></div>
+                <div class="error" id="error-campaign-compatible" aria-live="polite"></div>
+              </fieldset>
+              <div class="message" id="campaign-message" role="status" aria-live="polite"></div>
+              <div class="form-actions">
+                <button type="submit" id="campaign-submit" class="btn btn-primary">Guardar campaña</button>
+                <button type="button" id="campaign-cancel-edit" class="btn btn-secondary" hidden>
+                  Cancelar edición
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section class="card" aria-labelledby="benefit-editor-heading">
+            <h2 id="benefit-editor-heading">Beneficios</h2>
+            <ul id="benefit-list-items" class="benefit-list"></ul>
+            <div id="benefit-editor">
+              <input type="hidden" id="benefit-benefit-id" />
+              <div class="field-row">
+                <div>
+                  <label for="benefit-name">Nombre del beneficio *</label>
+                  <input id="benefit-name" aria-describedby="error-benefit-name" />
+                  <div class="error" id="error-benefit-name" aria-live="polite"></div>
+                </div>
+                <div>
+                  <label for="benefit-mechanism">Mecanismo</label>
+                  <select id="benefit-mechanism">
+                    <option value="directo">Directo</option>
+                    <option value="codigo">Código</option>
+                    <option value="dinamica">Dinámica</option>
+                  </select>
+                </div>
+              </div>
+              <div id="benefit-code-field" hidden>
+                <label for="benefit-code">Código de canje</label>
+                <input id="benefit-code" aria-describedby="error-benefit-redemptionCode" />
+                <div class="error" id="error-benefit-redemptionCode" aria-live="polite"></div>
+              </div>
+              <div class="field-row">
+                <div>
+                  <label for="benefit-scope">Alcance</label>
+                  <select id="benefit-scope">
+                    <option value="oportunidad">Oportunidad</option>
+                    <option value="partida">Partida</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="benefit-type">Tipo</label>
+                  <select id="benefit-type">
+                    <option value="porcentaje">Porcentaje</option>
+                    <option value="fijo">Monto fijo</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div>
+                  <label for="benefit-value">Valor *</label>
+                  <input id="benefit-value" type="number" min="1" step="1" aria-describedby="error-benefit-value" />
+                  <div class="error" id="error-benefit-value" aria-live="polite"></div>
+                </div>
+                <div>
+                  <label for="benefit-priority">Prioridad</label>
+                  <input id="benefit-priority" type="number" min="0" step="1" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div>
+                  <label for="benefit-limit-total">Cupo total (vacío = sin límite)</label>
+                  <input id="benefit-limit-total" type="number" min="1" step="1" />
+                </div>
+                <div>
+                  <label for="benefit-limit-per-client">Cupo por cliente (vacío = sin límite)</label>
+                  <input id="benefit-limit-per-client" type="number" min="1" step="1" />
+                </div>
+              </div>
+              <div id="benefit-participation-limit-field" hidden>
+                <label for="benefit-participation-limit">Participaciones por cliente *</label>
+                <input id="benefit-participation-limit" type="number" min="1" step="1" />
+              </div>
+              <div>
+                <label for="benefit-product-ids">Productos elegibles (separados por coma)</label>
+                <input id="benefit-product-ids" />
+              </div>
+              <label class="check-row">
+                <input type="checkbox" id="benefit-allow-unreferenced" /> Permitir partidas sin referencia
+              </label>
+              <fieldset>
+                <legend>Categorías de cliente elegibles</legend>
+                <div id="benefit-client-categories">
+                  <label class="check-row"><input type="checkbox" value="Prospecto" /> Prospecto</label>
+                  <label class="check-row"><input type="checkbox" value="Activo" /> Activo</label>
+                  <label class="check-row"><input type="checkbox" value="Inactivo" /> Inactivo</label>
+                </div>
+              </fieldset>
+              <fieldset id="benefit-outcomes-field" hidden>
+                <legend>Resultados de la dinámica</legend>
+                <div id="benefit-outcomes"></div>
+                <p id="benefit-weight-total" class="muted"></p>
+                <button type="button" id="benefit-add-outcome" class="btn btn-secondary btn-sm">
+                  Añadir resultado
+                </button>
+              </fieldset>
+              <div class="form-actions">
+                <button type="button" id="benefit-submit" class="btn btn-secondary">Agregar beneficio</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="redeem-heading">
+            <h2 id="redeem-heading">Obtener beneficio</h2>
+            <form id="redeem-form" novalidate>
+              <div>
+                <label for="redeem-entity">Cliente</label>
+                <select id="redeem-entity"></select>
+                <div class="error" id="error-redeem-entity" aria-live="polite"></div>
+              </div>
+              <div>
+                <label for="redeem-mechanism">Mecanismo</label>
+                <select id="redeem-mechanism">
+                  <option value="codigo">Código</option>
+                  <option value="dinamica">Dinámica</option>
+                </select>
+              </div>
+              <div id="redeem-code-field">
+                <label for="redeem-code">Código de canje</label>
+                <input id="redeem-code" />
+              </div>
+              <div id="redeem-benefit-field" hidden>
+                <label for="redeem-benefit">Beneficio de dinámica</label>
+                <select id="redeem-benefit"></select>
+              </div>
+              <div class="form-actions">
+                <button type="submit" id="redeem-submit" class="btn btn-primary">Obtener beneficio</button>
+              </div>
+              <div id="redeem-result" role="status" aria-live="polite"></div>
+              <div class="error" id="redeem-message" role="alert"></div>
+            </form>
+          </section>
+
+          <section class="card" aria-labelledby="benefit-availability-heading">
+            <h2 id="benefit-availability-heading">Disponibilidad de beneficios</h2>
+            <div id="benefit-availability"></div>
           </section>
         </section>
 

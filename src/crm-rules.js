@@ -1162,6 +1162,358 @@ export function validateIntegrity(snapshot = {}, config = getConfig(), options =
     reportIssue(issues, 'activities', duplicated, 'id', `El identificador ${duplicated.id} está repetido`);
   }
 
+  // ==========================================================================
+  // Validaciones del esquema comercial v5 (aditivas; colecciones ausentes se
+  // ignoran para conservar la compatibilidad con instantáneas v1–v4).
+  // ==========================================================================
+  const hasCommercial = ['campaigns', 'benefits', 'participations', 'usages', 'lines', 'discounts'].some(
+    (name) => snapshot[name] !== undefined
+  );
+
+  if (hasCommercial) {
+    const campaigns = Array.isArray(snapshot.campaigns) ? snapshot.campaigns : [];
+    const benefits = Array.isArray(snapshot.benefits) ? snapshot.benefits : [];
+    const lines = Array.isArray(snapshot.lines) ? snapshot.lines : [];
+    const discounts = Array.isArray(snapshot.discounts) ? snapshot.discounts : [];
+    const participations = Array.isArray(snapshot.participations) ? snapshot.participations : [];
+    const usages = Array.isArray(snapshot.usages) ? snapshot.usages : [];
+    const campaignIds = new Set(campaigns.map((campaign) => campaign && campaign.id));
+    const benefitIds = new Set(benefits.map((benefit) => benefit && benefit.id));
+    const documentIds = new Set(documents.map((document) => document && document.id));
+    const lineById = new Map(lines.map((line) => [line && line.id, line]));
+    const media = ['porcentaje', 'fijo'];
+    const scopes = ['partida', 'oportunidad'];
+    const mechanisms = ['directo', 'codigo', 'dinamica'];
+    const usageStates = ['reservado', 'consumido', 'liberado'];
+    const categories = (config.catalogs && config.catalogs.category) || ['Prospecto', 'Activo', 'Inactivo'];
+
+    for (const campaign of campaigns) {
+      if (!campaign || typeof campaign !== 'object') {
+        reportIssue(issues, 'campaigns', null, 'campaign', 'Hay una campaña con estructura inválida');
+        continue;
+      }
+      if (isBlank(campaign.id)) reportIssue(issues, 'campaigns', campaign, 'id', 'La campaña no tiene identificador');
+      if (isBlank(campaign.code)) {
+        reportIssue(issues, 'campaigns', campaign, 'code', 'La campaña no tiene código');
+      } else if (isBlank(campaign.name)) {
+        reportIssue(issues, 'campaigns', campaign, 'name', 'La campaña no tiene nombre');
+      }
+      if (!isValidCalendarDate(String(campaign.startsAt ?? ''))) {
+        reportIssue(issues, 'campaigns', campaign, 'startsAt', 'La fecha de inicio de la campaña no es válida');
+      }
+      if (!isValidCalendarDate(String(campaign.endsAt ?? ''))) {
+        reportIssue(issues, 'campaigns', campaign, 'endsAt', 'La fecha final de la campaña no es válida');
+      }
+      if (
+        isValidCalendarDate(String(campaign.startsAt ?? '')) &&
+        isValidCalendarDate(String(campaign.endsAt ?? '')) &&
+        String(campaign.endsAt) < String(campaign.startsAt)
+      ) {
+        reportIssue(issues, 'campaigns', campaign, 'endsAt', 'La fecha final de la campaña es anterior al inicio');
+      }
+      const compatible = Array.isArray(campaign.compatibleCampaignIds) ? campaign.compatibleCampaignIds : [];
+      for (const compatibleId of compatible) {
+        if (compatibleId === campaign.id) {
+          reportIssue(
+            issues,
+            'campaigns',
+            campaign,
+            'compatibleCampaignIds',
+            'Una campaña no puede ser compatible consigo misma'
+          );
+        } else if (!campaignIds.has(compatibleId)) {
+          reportIssue(
+            issues,
+            'campaigns',
+            campaign,
+            'compatibleCampaignIds',
+            'La campaña referencia una compatibilidad inexistente'
+          );
+        } else {
+          const target = campaigns.find((item) => item && item.id === compatibleId);
+          const reciprocal = Array.isArray(target && target.compatibleCampaignIds)
+            ? target.compatibleCampaignIds.includes(campaign.id)
+            : false;
+          if (!reciprocal) {
+            reportIssue(
+              issues,
+              'campaigns',
+              campaign,
+              'compatibleCampaignIds',
+              'La compatibilidad entre campañas debe ser recíproca'
+            );
+          }
+        }
+      }
+    }
+    for (const duplicated of uniqueValues(campaigns, 'code', (value) => normalizeCode(value))) {
+      reportIssue(issues, 'campaigns', duplicated, 'code', `El código de campaña ${duplicated.code} está duplicado`);
+    }
+
+    const benefitCodes = [];
+    for (const benefit of benefits) {
+      if (!benefit || typeof benefit !== 'object') {
+        reportIssue(issues, 'benefits', null, 'benefit', 'Hay un beneficio con estructura inválida');
+        continue;
+      }
+      if (isBlank(benefit.id)) reportIssue(issues, 'benefits', benefit, 'id', 'El beneficio no tiene identificador');
+      if (!campaignIds.has(benefit.campaignId)) {
+        reportIssue(issues, 'benefits', benefit, 'campaignId', 'El beneficio referencia una campaña inexistente');
+      }
+      if (isBlank(benefit.name)) reportIssue(issues, 'benefits', benefit, 'name', 'El beneficio no tiene nombre');
+      if (!mechanisms.includes(String(benefit.mechanism))) {
+        reportIssue(issues, 'benefits', benefit, 'mechanism', 'El mecanismo del beneficio no es válido');
+      }
+      if (benefit.mechanism === 'codigo') {
+        if (isBlank(benefit.redemptionCode)) {
+          reportIssue(issues, 'benefits', benefit, 'redemptionCode', 'El beneficio por código no tiene código');
+        } else {
+          benefitCodes.push(benefit);
+        }
+      }
+      if (!scopes.includes(String(benefit.scope))) {
+        reportIssue(issues, 'benefits', benefit, 'scope', 'El alcance del beneficio no es válido');
+      }
+      if (!media.includes(String(benefit.type))) {
+        reportIssue(issues, 'benefits', benefit, 'type', 'El tipo de descuento no es válido');
+      } else if (benefit.type === 'porcentaje') {
+        if (!Number.isInteger(benefit.value) || benefit.value < 1 || benefit.value > 100) {
+          reportIssue(issues, 'benefits', benefit, 'value', 'El porcentaje del beneficio no es válido');
+        }
+      } else if (!Number.isInteger(benefit.value) || benefit.value <= 0) {
+        reportIssue(issues, 'benefits', benefit, 'value', 'El monto fijo del beneficio no es válido');
+      }
+      if (!Number.isInteger(benefit.priority) || benefit.priority < 0) {
+        reportIssue(issues, 'benefits', benefit, 'priority', 'La prioridad del beneficio no es válida');
+      }
+      const limits = benefit.limits || {};
+      for (const key of ['total', 'perClient', 'maxParticipationsPerClient']) {
+        const value = limits[key];
+        if (value !== null && value !== undefined && (!Number.isInteger(value) || value <= 0)) {
+          reportIssue(issues, 'benefits', benefit, 'limits', 'Un límite del beneficio no es válido');
+        }
+      }
+      const eligibility = benefit.eligibility || {};
+      if (Array.isArray(eligibility.clientCategories)) {
+        for (const category of eligibility.clientCategories) {
+          if (!categories.includes(category)) {
+            reportIssue(
+              issues,
+              'benefits',
+              benefit,
+              'eligibility',
+              'La categoría de cliente del beneficio no es válida'
+            );
+          }
+        }
+      }
+      if (benefit.mechanism === 'dinamica') {
+        const outcomes = Array.isArray(benefit.outcomes) ? benefit.outcomes : [];
+        if (outcomes.length === 0) {
+          reportIssue(issues, 'benefits', benefit, 'outcomes', 'La dinámica no tiene resultados');
+        }
+        const sum = outcomes.reduce((total, outcome) => total + (Number(outcome && outcome.weight) || 0), 0);
+        if (outcomes.length > 0 && Math.abs(sum - 100) > 0) {
+          reportIssue(issues, 'benefits', benefit, 'outcomes', 'Los pesos de la dinámica no suman 100');
+        }
+        if (!Number.isInteger(limits.maxParticipationsPerClient) || limits.maxParticipationsPerClient < 1) {
+          reportIssue(
+            issues,
+            'benefits',
+            benefit,
+            'limits',
+            'La dinámica no declara límite de participaciones por cliente'
+          );
+        }
+      }
+    }
+    for (const duplicated of uniqueValues(benefitCodes, 'redemptionCode', (value) => normalizeCode(value))) {
+      reportIssue(issues, 'benefits', duplicated, 'redemptionCode', 'El código de canje está duplicado');
+    }
+
+    for (const line of lines) {
+      if (!line || typeof line !== 'object') {
+        reportIssue(issues, 'lines', null, 'line', 'Hay una partida con estructura inválida');
+        continue;
+      }
+      if (isBlank(line.id)) reportIssue(issues, 'lines', line, 'id', 'La partida no tiene identificador');
+      if (!documentIds.has(line.documentId)) {
+        reportIssue(issues, 'lines', line, 'documentId', 'La partida referencia una oportunidad inexistente');
+      }
+      if (isBlank(line.description))
+        reportIssue(issues, 'lines', line, 'description', 'La partida no tiene descripción');
+      if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
+        reportIssue(issues, 'lines', line, 'quantity', 'La cantidad de la partida no es válida');
+      }
+      if (!Number.isSafeInteger(line.unitPrice) || line.unitPrice < 0) {
+        reportIssue(issues, 'lines', line, 'unitPrice', 'El precio de la partida no es válido');
+      }
+    }
+
+    for (const discount of discounts) {
+      if (!discount || typeof discount !== 'object') {
+        reportIssue(issues, 'discounts', null, 'discount', 'Hay un descuento con estructura inválida');
+        continue;
+      }
+      if (isBlank(discount.id)) reportIssue(issues, 'discounts', discount, 'id', 'El descuento no tiene identificador');
+      if (!documentIds.has(discount.documentId)) {
+        reportIssue(issues, 'discounts', discount, 'documentId', 'El descuento referencia una oportunidad inexistente');
+      }
+      if (discount.scope === 'partida') {
+        const line = lineById.get(discount.lineId);
+        if (!line || line.documentId !== discount.documentId) {
+          reportIssue(issues, 'discounts', discount, 'lineId', 'El descuento referencia una partida inexistente');
+        }
+      }
+      if (discount.source === 'campana') {
+        if (!campaignIds.has(discount.campaignId) || !benefitIds.has(discount.benefitId)) {
+          reportIssue(
+            issues,
+            'discounts',
+            discount,
+            'benefitId',
+            'El descuento referencia una campaña o beneficio inexistente'
+          );
+        }
+        if (!discount.conditionsSnapshot || typeof discount.conditionsSnapshot !== 'object') {
+          reportIssue(
+            issues,
+            'discounts',
+            discount,
+            'conditionsSnapshot',
+            'El descuento de campaña no conserva sus condiciones congeladas'
+          );
+        }
+      } else if (discount.source === 'manual') {
+        if (isBlank(discount.manualReason)) {
+          reportIssue(issues, 'discounts', discount, 'manualReason', 'El descuento manual no tiene motivo');
+        }
+      } else {
+        reportIssue(issues, 'discounts', discount, 'source', 'El origen del descuento no es válido');
+      }
+      if (!Number.isSafeInteger(discount.amount) || discount.amount < 0) {
+        reportIssue(issues, 'discounts', discount, 'amount', 'El monto del descuento no es válido');
+      }
+      if (Number.isFinite(Number(discount.baseAmount)) && Number(discount.amount) > Number(discount.baseAmount)) {
+        reportIssue(issues, 'discounts', discount, 'amount', 'El descuento supera su base');
+      }
+    }
+
+    for (const participation of participations) {
+      if (!participation || typeof participation !== 'object') {
+        reportIssue(issues, 'participations', null, 'participation', 'Hay una participación con estructura inválida');
+        continue;
+      }
+      if (isBlank(participation.id)) {
+        reportIssue(issues, 'participations', participation, 'id', 'La participación no tiene identificador');
+      }
+      if (isBlank(participation.operationId)) {
+        reportIssue(issues, 'participations', participation, 'operationId', 'La participación no tiene operación');
+      }
+      // Las participaciones se conservan anonimizadas tras eliminar al cliente,
+      // ligadas solo al entityId interno; no se bloquea el historial.
+      if (!campaignIds.has(participation.campaignId) || !benefitIds.has(participation.benefitId)) {
+        reportIssue(
+          issues,
+          'participations',
+          participation,
+          'benefitId',
+          'La participación referencia una campaña o beneficio inexistente'
+        );
+      }
+      if (!['codigo', 'dinamica'].includes(String(participation.mechanism))) {
+        reportIssue(
+          issues,
+          'participations',
+          participation,
+          'mechanism',
+          'El mecanismo de la participación no es válido'
+        );
+      }
+    }
+    for (const duplicated of uniqueValues(participations, 'operationId', (value) => String(value ?? '').trim())) {
+      reportIssue(
+        issues,
+        'participations',
+        duplicated,
+        'operationId',
+        'El identificador de operación de la participación está repetido'
+      );
+    }
+
+    const reservedKeys = new Set();
+    for (const usage of usages) {
+      if (!usage || typeof usage !== 'object') {
+        reportIssue(issues, 'usages', null, 'usage', 'Hay un uso con estructura inválida');
+        continue;
+      }
+      if (isBlank(usage.id)) reportIssue(issues, 'usages', usage, 'id', 'El uso no tiene identificador');
+      if (!usageStates.includes(String(usage.state))) {
+        reportIssue(issues, 'usages', usage, 'state', 'El estado del uso no es válido');
+      }
+      if (!benefitIds.has(usage.benefitId)) {
+        reportIssue(issues, 'usages', usage, 'benefitId', 'El uso referencia un beneficio inexistente');
+      }
+      if (!documentIds.has(usage.documentId) && usage.state === 'reservado') {
+        reportIssue(issues, 'usages', usage, 'documentId', 'El uso referencia una oportunidad inexistente');
+      }
+      if (!entityIds.has(usage.entityId) && usage.entityDeleted !== true) {
+        reportIssue(issues, 'usages', usage, 'entityId', 'El uso referencia un cliente inexistente');
+      }
+      if (usage.participationId) {
+        const participation = participations.find((item) => item && item.id === usage.participationId);
+        if (!participation) {
+          reportIssue(issues, 'usages', usage, 'participationId', 'El uso referencia una participación inexistente');
+        } else if (participation.entityId !== usage.entityId || participation.benefitId !== usage.benefitId) {
+          reportIssue(
+            issues,
+            'usages',
+            usage,
+            'participationId',
+            'La participación del uso pertenece a otro cliente o beneficio'
+          );
+        }
+      }
+      if (usage.state === 'reservado') {
+        const key = `${usage.documentId}|${usage.lineId || ''}|${usage.benefitId}`;
+        if (reservedKeys.has(key)) {
+          reportIssue(issues, 'usages', usage, 'state', 'Existe más de una reserva activa para la misma aplicación');
+        } else {
+          reservedKeys.add(key);
+        }
+      }
+    }
+
+    const lastOperations =
+      snapshot.lastOperations && typeof snapshot.lastOperations === 'object' && !Array.isArray(snapshot.lastOperations)
+        ? snapshot.lastOperations
+        : {};
+    const operations = Object.entries(lastOperations);
+    if (operations.length > 200) {
+      reportIssue(issues, 'lastOperations', null, 'lastOperations', 'La ventana de operaciones supera 200 entradas');
+    }
+    const snapshotRevision = Number.isInteger(snapshot.revision) ? snapshot.revision : 0;
+    for (const [key, entry] of operations) {
+      if (isBlank(key)) {
+        reportIssue(issues, 'lastOperations', null, 'lastOperations', 'Hay una operación con clave vacía');
+        continue;
+      }
+      if (!entry || typeof entry !== 'object' || isBlank(entry.type)) {
+        reportIssue(issues, 'lastOperations', entry, 'lastOperations', 'Hay una operación sin tipo válido');
+        continue;
+      }
+      if (!Number.isInteger(entry.revision) || entry.revision > snapshotRevision) {
+        reportIssue(
+          issues,
+          'lastOperations',
+          entry,
+          'lastOperations',
+          'La revisión de una operación supera la de la instantánea'
+        );
+      }
+    }
+  }
+
   return { valid: issues.length === 0, issues };
 }
 

@@ -264,8 +264,8 @@ Completa una fila por recorrido. Guarda las capturas o el registro de consola ju
 
 | Fecha | Navegador | Commit | Escenario | Resultado | Notas |
 |---|---|---|---|---|---|
-| | | | | | |
-| | | | | | |
-| | | | | | |
+| 2026-11-29 | jsdom (Vitest 4) | árbol de trabajo | A–J (equivalentes DOM) | Aprobado | `campaign-catalog`, `benefit-redemption`, `benefit-availability`, `opportunity-lines`, `migration-ui`, `storage-v5`, `commercial-consistency` y `campaign-migration` cubren los escenarios a nivel DOM y de almacenamiento. |
+| Pendiente | Chrome / Firefox actuales | — | A–J manuales | Pendiente declarada | El entorno del agente no dispone de navegador interactivo; no se registran capturas ni tiempos reales. Las comprobaciones automatizadas no reemplazan la verificación visual. |
+| 2026-11-29 | jsdom (Vitest 4) | árbol de trabajo | J — regresión y calidad | Aprobado | `npm test -- --run`, `npm run lint`, `npm run format:check` y `npm run build` se ejecutan en la verificación final; resultados en el `README.md` raíz. |
 
 **Criterio de cierre**: todos los escenarios de esta guía se ejecutan sin errores de consola, la suite completa pasa y el README registra comandos, fecha, commit y resultados.

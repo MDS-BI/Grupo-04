@@ -257,3 +257,20 @@ El almacenamiento genérico acepta los campos como opcionales para no romper el 
 - Las operaciones base anteriores permanecen estables para que los módulos personalizados puedan construir sobre ellas sin modificación.
 - `entity_id` es el contrato de vinculación con otros módulos; no se reemplaza por `code` ni por RUT.
 - La separación entre almacenamiento e interfaz permite sustituir `localStorage` por una API posteriormente.
+
+
+## Ampliación comercial — esquema `v5` (003)
+
+La iteración `003-crm-campanas` amplía el almacenamiento sin retirar las claves históricas:
+
+- **Clave autoritativa**: `erp_base_module:crmSnapshot:v5` con `schemaVersion: 5`, `revision`, `committedAt`, las seis colecciones de `001` y seis colecciones nuevas: `campaigns`, `benefits`, `participations`, `usages`, `lines` y `discounts`.
+- **Respaldo de migración**: `erp_base_module:crmBackup:v4`. Las claves `v4` (`entities`, `documents`, `tickets`, `crmContacts`, `crmActivities`, `crmTrash`) se conservan para lectura y rollback.
+- **Lectura compatible**: la app usa `v5` cuando existe una instantánea válida; si no, lee `v4` y ofrece migrar. Una operación comercial sobre datos `v4` exige migrar primero.
+- **Escritura atómica**: todas las mutaciones comerciales usan `commitOperation` dentro de un bloqueo (`navigator.locks` o adaptador inyectable) y confirman con **una sola** escritura en `crmSnapshot:v5`. `revision` se incrementa exactamente una vez por operación.
+- **Idempotencia**: `lastOperations` guarda `{ type, at, result, revision }` con una ventana FIFO de 200 entradas. Repetir un `operationId` confirmado devuelve el resultado sin volver a escribir ni a sortear.
+- **Migración explícita**: `requestMigrationV5()` / `applyMigrationV5()` / `cancelMigrationV5()`. Cada oportunidad sin partidas recibe una partida «Monto histórico de la oportunidad» con `quantity = 1` y `unitPrice = totalAmount` (incluido `0`); `baseAmount` conserva el importe y no se crean descuentos. Cancelar o fallar por cuota conserva `v4`.
+- **Integridad**: `validateIntegrity` valida referencias de campañas, beneficios, partidas, descuentos, participaciones y usos, además de `lastOperations` (clave no vacía, tipo conocido, revisión ≤ la instantánea y máximo 200 entradas).
+- **Privacidad y cascada**: al eliminar un cliente se liberan las reservas abiertas, los consumos se conservan con `entityDeleted = true` y las participaciones se mantienen con el `entityId` interno. El historial depurado se muestra como «Referencia histórica» sin nombre, correo ni teléfono.
+- **Compatibilidad**: `Document.totalAmount` sigue siendo el importe canónico; `baseAmount` es derivado y de solo lectura en el perfil CRM. El formulario genérico (perfil no CRM) conserva el comportamiento anterior.
+
+Contrato completo: [../../003-crm-campanas/contracts/storage-v5.md](../../003-crm-campanas/contracts/storage-v5.md).

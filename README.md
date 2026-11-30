@@ -29,7 +29,7 @@ La empresa vende equipos industriales a otras empresas de la Región del Biobío
 - **P2**: tickets de soporte y panel con indicadores.
 - **Iteración 4 (post-venta, esquema v4)**: bandeja global, folio y asunto, solicitante/canal/responsable, ciclo de vida y cierre, SLA, historial, satisfacción e indicadores de soporte; migración explícita v3 → v4.
 - **Fuera del MVP original**: correo real, campañas, facturación, cotizaciones con partidas, predicción y sincronización multiusuario.
-- **Ampliación especificada, pendiente de implementación**: [campañas y condiciones comerciales (US-17 a US-22)](specs/003-crm-campanas/spec.md). Incluye campañas locales, partidas de oportunidad, descuentos y control de usos.
+- **Iteración 6 (campañas y condiciones comerciales, esquema v5)**: [campañas y condiciones comerciales (US-17 a US-22)](specs/003-crm-campanas/spec.md), implementada. Incluye catálogo de campañas y beneficios, obtención por código o dinámica, partidas de oportunidad, descuentos de partida y generales, reserva/consumo de cupos y conciliación del `totalAmount` entre ficha, listado, tablero y panel.
 
 ## Cronograma y división del trabajo
 
@@ -358,3 +358,45 @@ No se adjuntan capturas de pantalla: el entorno de ejecución no permite un nave
 - **Borde del buscador**: el contorno de 1 px se pinta en `.global-search` (contenedor del icono y del campo) y no en `#global-search-input`, para que el control tenga un solo borde. Se conservan los tokens y valores exigidos (`--field-on-dark`, `--field-on-dark-border` `#334155`, alto 40 px) y el campo mantiene la misma superficie, texto, placeholder y anillo de foco.
 
 
+
+### Evidencias de la iteración 6 — campañas y condiciones comerciales (003)
+
+**Alcance implementado**: vista «Campañas» de primer nivel (`#/campaigns`) con catálogo, alta/edición de campaña y beneficios, compatibilidad recíproca, cupos y desactivación con historial; obtención por código y dinámica con resultado persistido; editor de partidas dentro del formulario de Oportunidades; descuentos de partida y generales con orden por prioridad y redondeo CLP; reserva, liberación y consumo de usos; desglose reutilizable en la ficha; esquema `v5` atómico con bloqueo entre pestañas, migración explícita y respaldo `crmBackup:v4`. Sin dependencias nuevas.
+
+**Esquema `v5`**:
+
+- Clave autoritativa: `erp_base_module:crmSnapshot:v5`. Contiene `schemaVersion`, `revision`, `committedAt`, las seis colecciones de `001` y las seis nuevas: `campaigns`, `benefits`, `participations`, `usages`, `lines`, `discounts`, más `lastOperations` (ventana FIFO de 200).
+- Lectura compatible: si existe `v5` válida se usa; si no, se leen las claves `v4` y la app ofrece migrar. Las claves `v4` no se borran.
+- Escritura: `commitOperation` relee, valida y confirma con una sola escritura; `revision` se incrementa una vez por operación. Los errores (`STALE_REVISION`, `STORAGE_QUOTA`, `LOCK_UNAVAILABLE`, `SCHEMA_INCOMPATIBLE`, `CLOSED_OPPORTUNITY`) conservan el estado anterior y el borrador.
+- Migración: `requestMigrationV5()`, `applyMigrationV5()` y `cancelMigrationV5()`. Respaldo `erp_base_module:crmBackup:v4`; cada oportunidad sin partidas recibe «Monto histórico de la oportunidad» con `quantity = 1` y `unitPrice = totalAmount` (incluido `0`). Es idempotente: repetirla detecta `v5` y no duplica partidas.
+- **Rollback explícito**: las claves `v4` y el respaldo se conservan. Para volver al formato anterior desde la consola:
+
+```js
+const storage = await import('/src/storage.js');
+storage.restoreMigrationBackup(); // respaldo v3 de la migración de tickets
+// o bien restaurar manualmente las claves v4 desde erp_base_module:crmBackup:v4
+location.reload();
+```
+
+**Demo de campañas**:
+
+1. Abrir `#/campaigns` y crear `FERIA` con «10 % equipos» (partida, porcentaje 10, cupo 5) y «Bono oportunidad» (código `FERIA-5000`, oportunidad, fijo 5000, cupo 3).
+2. Activar «Permite combinarse con descuentos manuales» si se probará el descuento manual y marcar la compatibilidad recíproca entre campañas.
+3. En «Obtener beneficio», canjear `FERIA-5000` para un cliente elegible o participar en la dinámica; el resultado solo aparece tras confirmar y se conserva al recargar.
+4. En Oportunidades, agregar 2 compresores × $50.000 y 1 servicio × $20.000. Aplicar 10 % a compresores y $5.000 general: total $105.000. Verificar el desglose paso a paso en el formulario y en la ficha.
+5. Cerrar como `Ganada` o `Perdida`: los cupos pasan a consumidos una sola vez. Retirar un beneficio antes de cerrar devuelve el cupo.
+
+**Límites conocidos**: la demo es local y de una sola pestaña lógica; la coordinación real entre pestañas depende de Web Locks (Chrome/Firefox actuales) y, sin él, se explica cómo abrir la demo. La validación manual en navegadores reales de `specs/003-crm-campanas/quickstart.md` §14 queda pendiente y se declara como desviación.
+
+**Verificación final (2026-11-29)**:
+
+| Comando | Salida real |
+|---|---|
+| `npm test -- --run` | **86 archivos y 759 pruebas aprobadas**; 136,53 s (transform 1,04 s, setup 1,05 s, import 2,86 s, tests 46,99 s, environment 72,19 s). Sin fallos. |
+| `npm run lint` | ESLint sin hallazgos. |
+| `npm run format:check` | `All matched files use Prettier code style!` |
+| `npm run build` | Vite correcto: `dist/index.html` 67,31 kB (gzip 9,14 kB), CSS 35,78 kB (gzip 7,51 kB), JS 303,73 kB (gzip 81,89 kB); 116 ms. |
+| `npx vitest run tests/performance/commercial-performance.test.js` | Aprobada: `evaluarCondiciones` con 300 beneficios × 100 partidas y `calcularOferta` con 30 descuentos por debajo de 16 ms por ejecución (mínimo de 5 corridas). |
+| `npx vitest run tests/performance/search-performance.test.js` | Sin cambios; se conserva el presupuesto de búsqueda y panel de las iteraciones anteriores. |
+
+**Desviación declarada — validación manual en navegadores (T072)**: no ejecutada. El entorno del agente no dispone de navegador interactivo, por lo que no se registran capturas, navegador, versión ni tiempos renderizados. Los escenarios A–J de `specs/003-crm-campanas/quickstart.md` se cubrieron a nivel DOM y de almacenamiento; la tabla §14 deja constancia de la ejecución automatizada y de la validación manual pendiente. No se declara cumplida la medición visual.

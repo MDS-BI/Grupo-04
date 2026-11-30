@@ -3,7 +3,6 @@
 // validaciones de catálogos, folios, SLA e historial.
 import { isCrmProfile } from './module-config.js';
 import {
-  SCHEMA_VERSION,
   getStoredSchemaVersion,
   isWriteBlocked,
   loadEntities,
@@ -379,7 +378,7 @@ export function seedDemoData() {
 export function seedDemoIfEmpty() {
   try {
     if (!isCrmProfile()) return false;
-    if (getStoredSchemaVersion() !== SCHEMA_VERSION) return false;
+    if (getStoredSchemaVersion() < 4) return false;
     if (isWriteBlocked()) return false;
     const hasData = [loadEntities(), loadDocuments(), loadTickets(), loadContacts(), loadActivities()].some(
       (rows) => rows.length > 0
@@ -398,7 +397,7 @@ export function seedDemo({ reset = false } = {}) {
   try {
     if (!reset) return seedDemoIfEmpty();
     if (!isCrmProfile()) return false;
-    if (getStoredSchemaVersion() !== SCHEMA_VERSION) return false;
+    if (getStoredSchemaVersion() < 4) return false;
     if (isWriteBlocked()) return false;
     clearAll();
     seedDemoData();

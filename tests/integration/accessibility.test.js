@@ -407,3 +407,45 @@ describe('T041 — disciplina de tokens (005)', () => {
     expect(css).not.toMatch(/overflow-wrap:\s*anywhere/);
   });
 });
+
+describe('Accesibilidad de campañas, obtención y partidas (003)', () => {
+  it('todo control de #view-campaigns y #opportunity-commercial tiene etiqueta accesible', () => {
+    const controls = [
+      ...document.querySelectorAll(
+        '#view-campaigns input, #view-campaigns select, #view-campaigns textarea, #opportunity-commercial input, #opportunity-commercial select, #opportunity-commercial textarea'
+      )
+    ];
+    for (const control of controls) {
+      if (control.type === 'hidden') continue;
+      const id = control.getAttribute('id');
+      const labelled =
+        (id && document.querySelector(`label[for="${id}"]`)) ||
+        control.closest('label') ||
+        control.getAttribute('aria-label');
+      expect(labelled, `control sin etiqueta: ${id || control.outerHTML.slice(0, 60)}`).toBeTruthy();
+    }
+  });
+
+  it('declara fieldset/legend y roles status/alert en el nuevo flujo', () => {
+    const fieldsets = [...document.querySelectorAll('#view-campaigns fieldset')];
+    expect(fieldsets.length).toBeGreaterThanOrEqual(3);
+    for (const fieldset of fieldsets) {
+      const legend = fieldset.querySelector('legend');
+      expect(legend).not.toBeNull();
+      expect(legend.textContent.trim().length).toBeGreaterThan(0);
+    }
+    expect(qs('campaign-message').getAttribute('role')).toBe('status');
+    expect(qs('redeem-result').getAttribute('role')).toBe('status');
+    expect(qs('redeem-message').getAttribute('role')).toBe('alert');
+    expect(qs('offer-conflicts').getAttribute('role')).toBe('alert');
+    expect(qs('error-campaign-code').getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('asocia el error al campo y mueve el foco al primer inválido', () => {
+    qs('nav-campaigns').click();
+    qs('campaign-form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+    expect(qs('error-campaign-code').textContent.length).toBeGreaterThan(0);
+    expect(qs('campaign-code').getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(qs('campaign-code'));
+  });
+});
