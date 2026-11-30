@@ -233,6 +233,8 @@ Reglas: ningún hexadecimal de color vive fuera de `:root` (o del bloque `@media
 
 ## 7. Pruebas que dependen de este contrato
 
+El inventario completo de ids y selectores que cada prueba consume, incluidos los que no aparecen en las tablas anteriores, está en [`ui-contract.md`](ui-contract.md).
+
 | Archivo | Depende de |
 |---|---|
 | `tests/integration/workspace-shell.test.js` | `#global-search-input`, `.nav-section`, `.nav-subitem` |

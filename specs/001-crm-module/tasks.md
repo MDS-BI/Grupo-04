@@ -5,6 +5,8 @@ description: "Lista de tareas ejecutables para el módulo CRM (Clientes y Oportu
 
 # Tareas: Módulo CRM (Clientes y Oportunidades)
 
+**Trazabilidad**: [trazabilidad.md](trazabilidad.md)
+
 **Entrada**: Documentos de diseño en `/specs/001-crm-module/`
 
 **Prerrequisitos**: `plan.md` (obligatorio), `spec.md` (obligatorio para las historias), `research.md`, `data-model.md`, `contracts/entity-storage.md`, `quickstart.md`, `.specify/memory/constitution.md`

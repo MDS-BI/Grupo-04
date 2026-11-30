@@ -5,6 +5,8 @@ description: "Lista de tareas para el pulido visual, la consistencia del CRM y e
 
 # Tareas: Pulido visual y consistencia del CRM
 
+**Trazabilidad**: [trazabilidad.md](trazabilidad.md)
+
 **Entrada**: Documentos de diseño en `specs/005-crm-ui-polish/`
 
 **Prerrequisitos**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/ui-polish.md](contracts/ui-polish.md), [quickstart.md](quickstart.md)

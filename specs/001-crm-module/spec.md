@@ -593,6 +593,8 @@ Esta sección satisface el requerimiento del curso de incluir la parte técnica 
 
 ### Almacenamiento
 
+Contrato completo de módulos, API pública, claves y cadena de versiones: [`contracts/module-api.md`](contracts/module-api.md).
+
 - Claves documentadas por el template base: `erp_base_module:entities` y `erp_base_module:documents`.
 - Clave de tickets: `erp_base_module:tickets`.
 - Clave de versión de esquema: `erp_base_module:schemaVersion`.

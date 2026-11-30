@@ -428,4 +428,4 @@ erDiagram
     DESCUENTO o|--o| USO : aplica
 ```
 
-Se agregan las colecciones `campaigns`, `benefits`, `participations`, `usages`, `lines` y `discounts` dentro de la instantánea `erp_base_module:crmSnapshot:v5`. `Document` incorpora `baseAmount` derivado y conserva `totalAmount` como importe canónico. El detalle completo vive en [../../003-crm-campanas/data-model.md](../../003-crm-campanas/data-model.md).
+Se agregan las colecciones `campaigns`, `benefits`, `participations`, `usages`, `lines` y `discounts` dentro de la instantánea `erp_base_module:crmSnapshot:v5`. `Document` incorpora `baseAmount` derivado y conserva `totalAmount` como importe canónico. El detalle completo vive en [../003-crm-campanas/data-model.md](../003-crm-campanas/data-model.md).

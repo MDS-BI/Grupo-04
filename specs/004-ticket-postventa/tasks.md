@@ -5,6 +5,8 @@ description: "Task list for feature implementation"
 
 # Tasks: Ticket de post-venta completo
 
+**Trazabilidad**: [trazabilidad.md](trazabilidad.md)
+
 **Input**: Documentos de diseño en `specs/004-ticket-postventa/`
 
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/ticket-storage.md](contracts/ticket-storage.md), [contracts/ticket-ui.md](contracts/ticket-ui.md), [quickstart.md](quickstart.md)

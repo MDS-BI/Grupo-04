@@ -1,5 +1,7 @@
 # Tasks: Campañas y condiciones comerciales del CRM
 
+**Trazabilidad**: [trazabilidad.md](trazabilidad.md)
+
 **Feature**: `003-crm-campanas` | **Rama**: `main` | **Plan**: [plan.md](plan.md) | **Especificación**: [spec.md](spec.md) | **Modelo**: [data-model.md](data-model.md) | **Contratos**: [domain-api.md](contracts/domain-api.md) · [storage-v5.md](contracts/storage-v5.md) · [ui-integration.md](contracts/ui-integration.md) | **Validación**: [quickstart.md](quickstart.md)
 
 **Input**: Documentos de diseño de `specs/003-crm-campanas/`.

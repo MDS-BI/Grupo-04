@@ -147,8 +147,13 @@ Catálogos: tipo de cliente (Prospecto, Activo, Inactivo), responsables (Ejecuti
 - `erp_base_module:crmActivities`: actividades.
 - `erp_base_module:crmTrash`: papelera de clientes.
 - `erp_base_module:crmRecovery`: versión recuperable de la última escritura.
-- `erp_base_module:schemaVersion`: versión de esquema; la vigente es **4**.
+- `erp_base_module:crmSnapshot:v5`: instantánea autoritativa del esquema comercial v5. Contiene las seis colecciones de v4 más `campaigns`, `benefits`, `participations`, `usages`, `lines` y `discounts`, con `schemaVersion`, `revision`, `committedAt` y `lastOperations`.
+- `erp_base_module:schemaVersion`: versión de esquema; la vigente es **5**.
+- `erp_base_module:crmBackup:v4`: respaldo previo a la migración v4 → v5.
 - `erp_base_module:crmBackup:v3`: respaldo previo a la migración v3 → v4 (metadato con la versión real de origen).
+- `crm:theme`: preferencia local de tema claro/oscuro; no forma parte del esquema de datos.
+
+Las claves de v4 se conservan y se leen mientras no exista una instantánea `v5` válida; la migración nunca las borra. La instantánea `v5` se escribe una sola vez por operación, con `revision` incremental y bloqueo entre pestañas (`erp_base_module:crm` como nombre de lock, no como clave de almacenamiento).
 
 Los datos viven en el `localStorage` del navegador. Borrar el perfil del navegador elimina la persistencia. No hay respaldo central ni acceso simultáneo. El panel no guarda totales derivados: se recalculan en cada render a partir de clientes, oportunidades, actividades y tickets. Las escrituras se bloquean mientras haya una migración pendiente; los datos v3 se pueden leer para mostrar el aviso, pero no escribir hasta confirmar la migración.
 

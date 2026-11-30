@@ -1,5 +1,7 @@
 # Tareas: Módulo Base de Software de Planificación de Recursos Empresariales (ERP)
 
+**Trazabilidad**: [trazabilidad.md](trazabilidad.md)
+
 **Entrada**: Documentos de diseño desde `/specs/001-erp-base-module/`
 **Prerrequisitos**: plan.md (obligatorio), spec.md (obligatorio para las historias de usuario), research.md, data-model.md, contracts/
 

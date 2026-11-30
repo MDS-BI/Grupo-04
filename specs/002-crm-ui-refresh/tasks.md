@@ -4,6 +4,8 @@ description: "Lista de tareas de implementación del rediseño de interfaz del C
 
 # Tareas: rediseño de interfaz del CRM
 
+**Trazabilidad**: [trazabilidad.md](trazabilidad.md)
+
 **Feature**: `002-crm-ui-refresh`
 **Entrada**: [`spec.md`](spec.md), [`plan.md`](plan.md), [`research.md`](research.md), [`data-model.md`](data-model.md), [`contracts/ui-shell.md`](contracts/ui-shell.md), [`quickstart.md`](quickstart.md)
 **Prerrequisitos**: `001-crm-module` implementado (29 archivos, 280 pruebas en verde) y revisión 2026-11-28 de esta feature.
