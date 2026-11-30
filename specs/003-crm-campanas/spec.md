@@ -22,7 +22,7 @@ Como ejecutivo comercial, quiero que el cupo quede reservado al guardar y que su
 | CA-21-02 | Retiro un beneficio y guardo, o elimino una oportunidad abierta. | Se libera la reserva. La obtención por código o dinámica vuelve a estar disponible según su vigencia y límites. La participación realizada sigue contada. |
 | CA-21-03 | Cierro una abierta como Ganada o Perdida. | Se conservan las reglas de transición y el motivo de pérdida existente. Se consumen todas sus reservas en la misma operación. Recargar, repetir el cierre o borrar después la oportunidad cerrada no repone el cupo. Un cierre rechazado conserva las reservas. |
 | CA-21-04 | Queda un uso y dos pestañas intentan guardarlo, o se interrumpe el guardado. | Como máximo una oportunidad recibe el uso. Al reiniciar existe el estado completo anterior o el nuevo. El rechazo conserva el borrador y no anuncia éxito. |
-| CA-21-05 | Elimino un cliente con tickets, oportunidades y usos. | La confirmación informa el efecto. Se aplica la cascada del CRM, se liberan reservas abiertas y se preserva el consumo con un identificador interno sin datos de contacto. Si se activa la papelera US-16, restaurar nunca duplica usos consumidos y las reservas liberadas requieren nueva validación de cupo. |
+| CA-21-05 | Elimino un cliente con tickets, oportunidades y usos. | La confirmación informa el efecto. Se aplica la cascada del CRM, se liberan reservas abiertas y se preserva el consumo con un identificador interno sin datos de contacto. Las participaciones se conservan anonimizadas con ese mismo identificador interno —sin nombre, correo ni teléfono— para no perder el conteo de participaciones. Si se activa la papelera US-16, restaurar nunca duplica usos consumidos y las reservas liberadas requieren nueva validación de cupo. |
 
 **Prueba independiente.** Dar un único uso a un beneficio, abrir dos oportunidades del mismo cliente e intentar reservarlo en ambas. Retirarlo de la primera y usarlo en la segunda. Cerrar la segunda como Perdida indicando motivo y comprobar que el cupo sigue consumido después de borrarla.
 
@@ -41,6 +41,8 @@ Como jefe comercial, quiero consultar el saldo promocional y los montos finales 
 
 ## Trazabilidad con la propuesta que recibió el equipo
 
+Los identificadores `FR-12-*` y `FR-13-*` provienen de la propuesta recibida, que es un documento externo y no está versionado en este repositorio. Por eso la tabla conserva la correspondencia **por grupo**, mientras que el conjunto normativo y verificable de esta extensión son los criterios `CA-17-01` a `CA-22-04` de `campanas.md` y `oportunidades.md`. `FR-023` pertenece a la especificación base de `001` ([FR-023](../001-crm-module/spec.md)) y se cita con su numeración original.
+
 | Requisitos de origen | Criterios de esta extensión |
 |---|---|
 | FR-12-01 a 08 · catálogo, configuración y mantenimiento | CA-17-01 a 05, CA-18-01 a 03 |
@@ -50,5 +52,5 @@ Como jefe comercial, quiero consultar el saldo promocional y los montos finales 
 | FR-13-07 a 11 · manuales, compatibilidad y acciones explícitas | CA-19-03, CA-20-02 a 05, CA-21-01 y 02 |
 | FR-13-12 a 14 · cierre económico, copia histórica y operación protegida | CA-20-05 y 06, CA-21-01 a 05, CA-22-03 |
 
-[Modelo de datos y contrato de integración](data-model.md) · [Plan de implementación y pruebas](tasks.md)
+[Modelo de datos y contrato de integración](data-model.md) · [Plan de implementación](plan.md) · [Investigación técnica](research.md) · [Guía de validación](quickstart.md) · [Plan de implementación y pruebas](tasks.md)
 
