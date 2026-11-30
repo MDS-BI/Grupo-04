@@ -4,7 +4,7 @@ description: "Lista de tareas de implementación del rediseño de interfaz del C
 
 # Tareas: rediseño de interfaz del CRM
 
-**Trazabilidad**: [trazabilidad.md](trazabilidad.md)
+**Trazabilidad**: [sección «Trazabilidad» de este archivo](#trazabilidad) · requisitos y criterios por historia en [spec.md](spec.md#32-historias-de-usuario).
 
 **Feature**: `002-crm-ui-refresh`
 **Entrada**: [`spec.md`](spec.md), [`plan.md`](plan.md), [`research.md`](research.md), [`data-model.md`](data-model.md), [`contracts/ui-shell.md`](contracts/ui-shell.md), [`quickstart.md`](quickstart.md)
@@ -465,3 +465,22 @@ Cada incremento debe dejar `npm test -- --run`, `npm run lint`, `npm run format:
 - Los montos siempre se formatean con `formatClp()`; “Sin datos” nunca lleva `tabular-nums`.
 - El sidebar expone un único `aria-current="page"`; el grupo padre puede estar expandido pero no activo.
 - Registrar en `README.md` los resultados reales; lo no verificado se declara pendiente.
+
+## Trazabilidad
+
+Requisitos y criterios por historia: [`spec.md`](spec.md#32-historias-de-usuario), tabla de historias de usuario. Esta sección agrega **la fase que implementa cada historia y las pruebas que la cierran**. El detalle criterio → prueba se lee en las tareas, que citan `CA-UX-…` y el archivo `tests/**` en la misma línea.
+
+| Historia | Requisitos | Criterios | Fase (tareas) | Pruebas |
+|---|---|---|---|---|
+| US-UX-01 | FR-UX-001, FR-UX-002, FR-UX-020, FR-UX-025, FR-UX-026 | CA-UX-01-01…08, CA-UX-06-07…10 | Fase 3 (T009–T017) | `accessibility.test.js`, `critical-journey.test.js`, `custom-fields.test.js`, `dashboard.test.js`, `manage-document.test.js`, `manage-tabs.test.js`, `relabeling.test.js`, `search-clients.test.js`, `search-entities.test.js`, `search-performance.test.js`, `security-render.test.js`, `tickets.test.js`, `ui-shell.test.js`, `workspace-shell.test.js` |
+| US-UX-02 | FR-UX-003…006, FR-UX-013 | CA-UX-02-01…12, CA-UX-06-16 | Fase 4 (T018–T025) | `accessibility.test.js`, `client-drawer.test.js`, `quick-create-client.test.js`, `tickets.test.js` |
+| US-UX-03 | FR-UX-007…009, FR-UX-029 | CA-UX-03-01…12, CA-UX-06-13…15 | Fase 5 (T026–T037) | `data-table.test.js`, `opportunity-lifecycle.test.js`, `search-filters-chips.test.js`, `search-performance.test.js`, `table-empty-state.test.js`, `table-sorting.test.js` |
+| US-UX-04 | FR-UX-010…012, FR-UX-021…024, FR-UX-027 | CA-UX-04-01…12, CA-UX-06-01…06, CA-UX-06-11 | Fases 6 y 7 (T038–T047, T055–T059) | `commercial-board.test.js`, `crm-metrics-stage-distribution.test.js`, `crm-metrics.test.js`, `dashboard-empty-state.test.js`, `dashboard.test.js`, `panel-refresh.test.js`, `stage-distribution.test.js`, `table-sorting.test.js`, `workspace-shell.test.js` |
+| US-UX-05 | FR-UX-014…019, FR-UX-028, FR-UX-030, NFR-UX-001…016 | CA-UX-05-01…09, CA-UX-06-12, CA-UX-06-17…19, SC-UX-001…016 | Fases 8–10 (T060–T072) | `data-table.test.js`, `panel-refresh.test.js`, `responsive-nav.test.js`, `table-sorting.test.js`, `workspace-shell.test.js` |
+| — (fundacional) | — | — | Fase 2 (T003–T008) | `ui-overlay.test.js` |
+
+**Lectura**
+
+- Las fases 7 a 10 refinan el panel y el sistema visual: completan US-UX-04 y materializan US-UX-05; reutilizan y amplían las pruebas de las fases 3 a 6, no crean una suite paralela.
+- La fase 2 prueba overlays y foco antes de cualquier historia; la fase 11 cierra documentación y verificación transversal sin prueba nueva.
+- El vínculo por historia es la etiqueta `[US#]` de la tarea; el vínculo por criterio es el `CA-UX-…` citado en la misma tarea. El mapa criterio → prueba se reconstruye desde las tareas: todo criterio citado tiene su archivo de prueba en la misma fase.

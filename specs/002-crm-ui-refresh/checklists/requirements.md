@@ -35,7 +35,7 @@
 - **Technology-agnostic criteria**: `SC-UX-*` describe user-visible outcomes. Commands such as `npm test` and selectors appear only as verification evidence, not as product behavior.
 - **No [NEEDS CLARIFICATION]**: all ambiguous decisions were resolved in `spec.md` §1.6 (sessions 2026-11-16 and 2026-11-28) and recorded as assumptions.
 - **Scope**: the "No incluye" section (`spec.md` §2.2) enumerates prohibited dependencies, UI mechanisms, data changes, backend work, new sections, demo autoload, branches and unexecuted evidence. The only optional deliverable is dark theme, gated by strict AA verification.
-- **Traceability**: every new requirement maps to `T048–T072` in `spec.md` §4.3. `T056`, `T057` and `T058` are explicitly flagged for adjustment to cover the new `stage-distribution` empty state (`FR-UX-024`).
+- **Traceability**: every new requirement maps to `T048–T072` in `spec.md` §4.3. `T056`, `T057` and `T058` are explicitly flagged for adjustment to cover the new `stage-distribution` empty state (`FR-UX-024`). The story → phase → test map lives in the "Trazabilidad" section of [`tasks.md`](../tasks.md#trazabilidad).
 - **Variation from the original template**: the spec follows the user-requested seven-section structure (purpose, scope/exclusions, scenarios, functional requirements, non-functional requirements, acceptance criteria, DoD) plus a technical annex and recorded clarifications.
 
 ## Validation Log

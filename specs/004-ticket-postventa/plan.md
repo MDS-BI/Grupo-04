@@ -172,6 +172,7 @@ tests/
 | Regresión | Las 57 archivos y 461 pruebas vigentes pasan; las pruebas del ciclo anterior se actualizan de forma justificada y no se elimina cobertura de US-01 a US-16. |
 | Demostración | Arranque vacío; apertura por `Alt+Shift+D` y `v0.1.0`; clave incorrecta sin escrituras; carga con `admin123` que reproduce 3/4/3/4/6 y el panel de control; idempotencia; esquema v3 pendiente y datos preexistentes intactos; borrado del sitio sin auto-seed. |
 | Documental | Coherencia entre `spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/ticket-storage.md`, `contracts/ticket-ui.md`, `quickstart.md`, `001-crm-module/data-model.md`, `001-crm-module/contracts/entity-storage.md` y `README.md`. |
+| Trazabilidad | Sección «Trazabilidad» de [`tasks.md`](tasks.md#trazabilidad): historia → fase → prueba; requisitos y criterios por historia en [`spec.md`](spec.md) |
 
 ## Riesgos y mitigaciones
 

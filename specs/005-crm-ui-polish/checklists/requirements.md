@@ -38,3 +38,4 @@
 - La clave `crm:theme`, el atributo `data-theme` y los valores `"dark"`/`"light"` se documentan como contrato de producto solicitado explícitamente por el usuario; no prescriben framework, librería ni estructura interna.
 - El tema oscuro se mantiene como predeterminado y la elección del usuario prevalece sobre `prefers-color-scheme`; no se requieren aclaraciones adicionales.
 - Para la siguiente fase se recomienda `/speckit.plan`; no hay marcadores abiertos que justifiquen un `/speckit.clarify` previo.
+- **Trazabilidad**: el mapa historia → fase → prueba está en la sección «Trazabilidad» de [`tasks.md`](../tasks.md#trazabilidad); los escenarios de cada historia y los `SC-UI-001…026`, en [`spec.md`](../spec.md).

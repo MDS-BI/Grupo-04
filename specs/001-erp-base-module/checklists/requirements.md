@@ -32,3 +32,4 @@
 ## Notas
 
 - La especificación está lista para la planificación y la implementación.
+- **Trazabilidad**: el mapa historia → fase → prueba está en la sección «Trazabilidad» de [`tasks.md`](../tasks.md#trazabilidad); las brechas declaradas son US-03 original (sustituida por la Fase 17) y US-11 (reemplazada por el buscador de `002`).

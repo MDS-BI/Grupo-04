@@ -5,7 +5,7 @@ description: "Lista de tareas para el pulido visual, la consistencia del CRM y e
 
 # Tareas: Pulido visual y consistencia del CRM
 
-**Trazabilidad**: [trazabilidad.md](trazabilidad.md)
+**Trazabilidad**: [sección «Trazabilidad» de este archivo](#trazabilidad) · escenarios y criterios de éxito en [spec.md](spec.md).
 
 **Entrada**: Documentos de diseño en `specs/005-crm-ui-polish/`
 
@@ -332,3 +332,22 @@ Cada historia agrega valor sin romper las anteriores; la suite vigente debe segu
 - La evidencia de cada incremento se registra en `README.md` con comandos y resultados reales; no se declaran pruebas no ejecutadas.
 - Las pruebas existentes acopladas al markup de Actividades, de la tabla o del shell se actualizan, nunca se eliminan.
 - El trabajo de esta iteración es local: no se ejecutan `git push` ni commits automáticos; la validación y la evidencia se guardan en el árbol de trabajo.
+
+## Trazabilidad
+
+Esta funcionalidad no usa identificadores `CA-…`: el criterio de aceptación de cada historia son sus **escenarios** en [`spec.md`](spec.md) y los `SC-UI-001…SC-UI-026` de «Criterios de éxito». Esta sección fija **la fase y la prueba de cada historia**; el detalle se lee en cada tarea.
+
+| Historia | Fase (tareas) | Pruebas |
+|---|---|---|
+| US-UI-01 Leer la interfaz sin esfuerzo | Fase 3 (T004–T010) | `ui-shell.test.js`, `workspace-shell.test.js` |
+| US-UI-02 Escanear el embudo comercial | Fase 4 (T011–T014) | `commercial-board.test.js`, `kanban.test.js` |
+| US-UI-03 Confiar en el resumen del embudo | Fase 5 (T015–T023) | `crm-metrics.test.js`, `dashboard-empty-state.test.js`, `dashboard.test.js`, `stage-distribution.test.js` |
+| US-UI-04 Filtrar y leer tickets sin perder datos | Fase 6 (T024–T030) | `data-table.test.js`, `table-sorting.test.js`, `tickets-inbox.test.js`, `tickets.test.js` |
+| US-UI-05 Registrar clientes y actividades con menos fricción | Fase 7 (T031–T040) | `activities.test.js`, `client-drawer.test.js`, `create-edit-delete-client.test.js`, `create-entity.test.js` |
+| US-UI-06 Elegir el modo de lectura | Fase 9 (T046–T058) | `accessibility.test.js`, `campaign-catalog.test.js`, `campaign-migration.test.js`, `manage-tabs.test.js`, `storage-migration.test.js`, `storage-v5.test.js`, `storage.test.js`, `theme-toggle.test.js`, `theme.test.js`, `ticket-migration-v4.test.js`, `ui-shell.test.js`, `workspace-shell.test.js` |
+
+**Lectura**
+
+- La Fase 2 (fundacional) prueba el badge de prioridad; la Fase 8 agrupa accesibilidad y verificación transversal.
+- US-UI-06 incluye el tema claro/oscuro y su regresión sobre migraciones y almacenamiento, por eso nombra pruebas de otras áreas.
+- El vínculo por historia es la etiqueta `US-UI-0N` de la tarea.

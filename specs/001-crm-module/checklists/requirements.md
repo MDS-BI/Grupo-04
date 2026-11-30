@@ -61,3 +61,5 @@ Provienen de `speckit.analyze` y se aceptan de forma consciente. Pueden reaparec
 ## Notas
 
 La especificación está en revisión. `tasks.md` ya existe como grafo trazable; no se declara “lista para implementación” hasta que la versión integrada tenga evidencia de pruebas.
+
+- **Trazabilidad**: el mapa historia → fase → prueba está en la sección «Trazabilidad» de [`tasks.md`](../tasks.md#trazabilidad); los requisitos y criterios por historia, en [`spec.md`](../spec.md).

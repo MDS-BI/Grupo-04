@@ -5,7 +5,7 @@ description: "Lista de tareas ejecutables para el módulo CRM (Clientes y Oportu
 
 # Tareas: Módulo CRM (Clientes y Oportunidades)
 
-**Trazabilidad**: [trazabilidad.md](trazabilidad.md)
+**Trazabilidad**: [sección «Trazabilidad» de este archivo](#trazabilidad) · requisitos y criterios por historia en [spec.md](spec.md).
 
 **Entrada**: Documentos de diseño en `/specs/001-crm-module/`
 
@@ -726,3 +726,36 @@ Cada incremento termina con `npm run lint`, `npm run format:check`, `npm test --
 - [X] T160 Agregar los seis indicadores de soporte al panel y el promedio CSAT en la ficha del cliente, recalculados en cada render y sin agregados persistidos (US-31, US-32).
 - [X] T161 Ampliar las pruebas unitarias, de integración, de accesibilidad, de seguridad de renderizado y de rendimiento (1000 tickets) y registrar los resultados reales en `README.md`.
 - [ ] T162 Validación manual en navegadores de `specs/004-ticket-postventa/quickstart.md` (secciones 2–15) con navegador, equipo y mediciones reales; pendiente porque el agente no dispone de navegador interactivo. No se declara ejecutada.
+
+## Trazabilidad
+
+Los vínculos **historia → requisitos → criterios** viven en [`spec.md`](spec.md): la tabla de organización por integrante para US-01 a US-07, el cierre de cada historia para US-08 a US-16 y la columna «Historia» de la tabla de requisitos. Esta sección agrega lo que `spec.md` no declara: **la fase que implementa cada historia y el archivo de prueba que la cierra**. El detalle criterio → prueba no se repite: cada tarea cita sus `CA-…` y el archivo `tests/**` en la misma línea.
+
+| Historia | Requisitos | Criterios | Fase (tareas) | Pruebas |
+|---|---|---|---|---|
+| US-01 | FR-001…FR-007, FR-013, FR-031, FR-032 | CA-01-01…CA-01-14 | Fase 3 (T016–T022) | `create-edit-delete-client.test.js`, `crm-rules.test.js` |
+| US-02 | FR-008…FR-012, FR-035 | CA-02-01…CA-02-17 | Fase 4 (T023–T029) | `search-clients.test.js`, `search.test.js` |
+| US-03 | FR-025, FR-026 | CA-03-01…CA-03-08 | Fase 8 (T048–T054A) | `ticket-rules.test.js`, `tickets.test.js` |
+| US-04 | FR-014…FR-019 | CA-04-01…CA-04-14 | Fase 5 (T030–T036) | `create-opportunity.test.js`, `opportunity-rules.test.js` |
+| US-05 | FR-020…FR-023 | CA-05-01…CA-05-11 | Fase 6 (T037–T042) | `lifecycle.test.js`, `opportunity-lifecycle.test.js` |
+| US-06 | FR-029, FR-030, FR-036 | CA-06-01…CA-06-12 | Fase 7 (T043–T047) | `relabeling.test.js` |
+| US-07 | FR-024 | CA-07-01…CA-07-08 | Fase 9 (T055–T059) | `crm-metrics.test.js`, `dashboard.test.js` |
+| US-08 | FR-08-01…FR-08-06 | CA-08-01…CA-08-08 | Fase 12 (T080–T086) | `storage-migration.test.js`, `storage-recovery.test.js` |
+| US-09 | FR-09-01…FR-09-07 | CA-09-01…CA-09-10 | Fase 13 (T087–T092) | `integrity.test.js` |
+| US-10 | FR-10-01…FR-10-08 | CA-10-01…CA-10-12 | Fase 14 (T093–T098) | `quick-create-client.test.js`, `quick-create-state.test.js` |
+| US-11 | FR-11-01…FR-11-08 | CA-11-01…CA-11-12 | Fase 19 (T125–T130) | `ticket-resolution.test.js` |
+| US-12 | FR-037, FR-038 | CA-12-01…CA-12-05 | Fase 15 (T099–T106) | `contact-rules.test.js`, `contacts.test.js` |
+| US-13 | FR-039…FR-041 | CA-13-01…CA-13-05 | Fase 16 (T107–T114) | `activities.test.js`, `activity-rules.test.js` |
+| US-14 | FR-042 | CA-14-01…CA-14-05 | Fase 17 (T115–T119) | `timeline.test.js` |
+| US-15 | FR-043, FR-044 | CA-15-01…CA-15-04 | Fase 18 (T120–T124) | `kanban.test.js` |
+| US-16 | FR-045 | CA-16-01…CA-16-05 | Fase 20 (T131–T137) | `create-edit-delete-client.test.js`, `tickets.test.js`, `trash.test.js` |
+| Transversal | FR-027, FR-028, FR-031…FR-036 | NFR-001…NFR-009 | Fases 10 y 21 (T060–T070, T138–T145) | `accessibility.test.js`, `critical-journey.test.js`, `search-performance.test.js`, `security-render.test.js`, `storage-risks.test.js` |
+| — (fundacional) | — | — | Fases 2 y 11 (T005–T015, T071–T079) | `module-config.test.js`, `storage.test.js` |
+| — (convergencia) | — | — | Fase 22 (T146–T153) | `create-edit-delete-client.test.js`, `integrity.test.js`, `timeline.test.js` |
+| US-25…US-32 (iteración 004) | Ver `004-ticket-postventa` | Ver `004-ticket-postventa` | Fase 23 (T154–T162) | [`004-ticket-postventa/tasks.md`](../004-ticket-postventa/tasks.md) |
+
+**Lectura**
+
+- Las fases 2 y 11 son fundacionales y las 10, 21 y 22 transversales: no cierran una historia, pero concentran las pruebas de regresión (seguridad de renderizado, accesibilidad, rendimiento, riesgos de almacenamiento e integridad).
+- La fase 23 refleja la iteración 004; sus pruebas viven en `specs/004-ticket-postventa/tasks.md` para no duplicarlas.
+- El vínculo por historia es la etiqueta `[US#]` de cada tarea; el vínculo por criterio es el `CA-…` citado en la misma tarea. El mapa criterio → prueba se reconstruye desde las tareas: todo criterio citado tiene su archivo de prueba en la misma fase.

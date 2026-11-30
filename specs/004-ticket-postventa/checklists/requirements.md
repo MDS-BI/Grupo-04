@@ -38,3 +38,4 @@
 - La línea base de pruebas registrada en el README al 2026-11-28 es de 57 archivos y 461 pruebas aprobadas; se usa como referencia de no regresión, no como resultado de esta iteración.
 - **US-33** se agrega como herramienta de demostración opcional: no altera las ocho historias funcionales, no crea entidades ni cambia el esquema, y su clave es una barrera de conveniencia en el cliente, no autenticación real.
 - La carga de datos de demostración es explícita y no automática; un almacenamiento vacío debe permanecer vacío hasta que se use el acceso oculto.
+- **Trazabilidad**: el mapa historia → fase → prueba está en la sección «Trazabilidad» de [`tasks.md`](../tasks.md#trazabilidad); los requisitos y criterios por historia, en [`spec.md`](../spec.md). La Fase 2 concentra las pruebas de dominio que sostienen a todas las historias.

@@ -268,6 +268,7 @@ Los contratos viven en `contracts/` y fijan:
 | Integración (regresión ampliada) | `tests/unit/integrity.test.js`, `tests/integration/storage-recovery.test.js`, `trash.test.js`, `create-edit-delete-client.test.js`, `opportunity-lifecycle.test.js`, `accessibility.test.js` | Integridad de las seis colecciones nuevas, marcador de recuperación, cascada con usos, transiciones y accesibilidad |
 | Rendimiento | `tests/performance/commercial-performance.test.js` | 300 beneficios sobre 100 partidas en < 16 ms; `search-performance.test.js` se conserva sin cambios |
 | Estática | `npm run lint`, `npm run format:check`, `npm run build` | Calidad y compilación |
+| Trazabilidad | Sección «Trazabilidad» de [`tasks.md`](tasks.md#trazabilidad): historia → fase → prueba; criterios por historia y correspondencia `FR-12`/`FR-13` en [`spec.md`](spec.md) |
 
 **Regla de no regresión**: la suite vigente debe seguir en verde. Las pruebas acopladas al formulario de oportunidad o al almacenamiento se actualizan en la misma tarea que el cambio, nunca se eliminan. `tests/performance/search-performance.test.js` se mantiene sin cambios.
 

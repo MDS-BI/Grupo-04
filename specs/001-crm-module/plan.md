@@ -161,6 +161,7 @@ Se usan variables categóricas (tipo, origen, responsable, etapa), fechas y mont
 | Compatibilidad | Validar Chrome y Firefox actuales, y registrar si se probaron Edge o Safari y una pantalla estrecha (T066) |
 | Compilación | Ejecutar los scripts reales de `package.json` (`npm run lint`, `npm run format:check`, `npm test -- --run`, `npm run build`); guardar resultados |
 | Documental | Coherencia de entidades, campos, estados, indicadores y MER entre `spec.md`, `plan.md`, `research.md`, `data-model.md`, `quickstart.md` y el contrato |
+| Trazabilidad | Sección «Trazabilidad» de [`tasks.md`](tasks.md#trazabilidad): historia → fase → prueba; requisitos y criterios por historia en [`spec.md`](spec.md) |
 
 Los resultados deben anotarse en la sección “Evidencias y registro de cambios” del `README.md` cuando exista implementación. No se declaran pruebas ejecutadas que no se hayan corrido.
 

@@ -5,7 +5,7 @@ description: "Task list for feature implementation"
 
 # Tasks: Ticket de post-venta completo
 
-**Trazabilidad**: [trazabilidad.md](trazabilidad.md)
+**Trazabilidad**: [sección «Trazabilidad» de este archivo](#trazabilidad) · requisitos y criterios por historia en [spec.md](spec.md).
 
 **Input**: Documentos de diseño en `specs/004-ticket-postventa/`
 
@@ -402,18 +402,20 @@ Task: "T022 ui-overlay.js: confirmación accesible"
 
 ## Trazabilidad
 
-| Historia | Prioridad | Requisitos | Criterios | Fases / tareas |
-|---|---|---|---|---|
-| US-25 | P1 | FR-046…FR-050 | CA-25-01…CA-25-08 | Phase 3 (T027–T034) |
-| US-26 | P1 | FR-051, FR-052 | CA-26-01…CA-26-07 | Phase 4 (T035–T039) |
-| US-27 | P1 | FR-053…FR-055, FR-069, FR-070 | CA-27-01…CA-27-09 | Phase 5 (T040–T045) |
-| US-28 | P1 | FR-056…FR-061, FR-063, FR-068 | CA-28-01…CA-28-11 | Phase 6 (T046–T050) |
-| US-29 | P1 | FR-062, FR-075 | CA-29-01…CA-29-08 | Phase 2 (T006) + Phase 7 (T051–T054) + T033 |
-| US-30 | P1 | FR-064, FR-065 | CA-30-01…CA-30-08 | Phase 2 (T007) + Phase 8 (T055–T056) |
-| US-31 | P2 | FR-066 | CA-31-01…CA-31-09 | Phase 10 (T063–T066) |
-| US-32 | P2 | FR-067 | CA-32-01…CA-32-08 | Phase 9 (T057–T062) |
-| US-33 | P2 | FR-078…FR-084 | CA-33-01…CA-33-10 | Phase 12 (T072–T076) |
-| Migración | Transversal | FR-071, FR-072, FR-077 | SC-024, SC-025 | Phase 2 (T012, T017–T026) + T024 |
+| Historia | Prioridad | Requisitos | Criterios | Fases / tareas | Pruebas |
+|---|---|---|---|---|---|
+| US-25 | P1 | FR-046…FR-050 | CA-25-01…CA-25-08 | Phase 3 (T027–T034) | `tickets-inbox.test.js`, `search-performance.test.js`, `accessibility.test.js` |
+| US-26 | P1 | FR-051, FR-052 | CA-26-01…CA-26-07 | Phase 4 (T035–T039) | `tickets.test.js`, `security-render.test.js` |
+| US-27 | P1 | FR-053…FR-055, FR-069, FR-070 | CA-27-01…CA-27-09 | Phase 5 (T040–T045) | `tickets.test.js`, `tickets-inbox.test.js`, `security-render.test.js` |
+| US-28 | P1 | FR-056…FR-061, FR-063, FR-068 | CA-28-01…CA-28-11 | Phase 2 (T004) + Phase 6 (T046–T050) | `ticket-lifecycle-ui.test.js`, `accessibility.test.js`; dominio en `ticket-lifecycle.test.js` |
+| US-29 | P1 | FR-062, FR-075 | CA-29-01…CA-29-08 | Phase 2 (T006) + Phase 7 (T051–T054) + T033 | `tickets-inbox.test.js`, `ticket-lifecycle-ui.test.js`; dominio en `ticket-sla.test.js` |
+| US-30 | P1 | FR-064, FR-065 | CA-30-01…CA-30-08 | Phase 2 (T007) + Phase 8 (T055–T056) | `ticket-lifecycle-ui.test.js`, `security-render.test.js`; dominio en `ticket-history.test.js` |
+| US-31 | P2 | FR-066 | CA-31-01…CA-31-09 | Phase 10 (T063–T066) | `dashboard-tickets.test.js`, `ticket-metrics.test.js` |
+| US-32 | P2 | FR-067 | CA-32-01…CA-32-08 | Phase 2 (T008) + Phase 9 (T057–T062) | `ticket-satisfaction.test.js`, `ticket-metrics.test.js`, `security-render.test.js` |
+| US-33 | P2 | FR-078…FR-084 | CA-33-01…CA-33-10 | Phase 12 (T072–T076) | `demo-seed.test.js`, `demo-boot.test.js` |
+| Migración | Transversal | FR-071, FR-072, FR-077 | SC-024, SC-025 | Phase 2 (T012, T017–T026) + T024 | `storage-migration.test.js`, `ticket-migration-v4.test.js`, `integrity.test.js`, `storage.test.js` |
+
+**Lectura**: la Fase 2 concentra las pruebas de dominio (`ticket-lifecycle`, `ticket-folio`, `ticket-sla`, `ticket-history`, `ticket-satisfaction`, `ticket-rules`, `storage`, `storage-migration`) que sostienen a todas las historias; las fases por historia agregan la prueba de interfaz y la de regresión que corresponde. El detalle criterio → prueba se lee en cada tarea, que cita el `CA-…` y el archivo `tests/**` en la misma línea: todo criterio citado tiene su archivo de prueba en la misma fase.
 
 ## Format Validation
 

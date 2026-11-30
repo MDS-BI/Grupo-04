@@ -252,6 +252,7 @@ El contrato vive en [contracts/ui-polish.md](contracts/ui-polish.md) y fija:
 | Integración | `tests/integration/theme-toggle.test.js` | `data-theme` en `<html>`, dos opciones con `aria-pressed`, cambio sin recarga, persistencia en `crm:theme`, cobertura de vistas/overlays/banners y no alteración de claves comerciales |
 | Integración | `tests/integration/ui-shell.test.js`, `tests/integration/accessibility.test.js` | Selector presente y accesible; tokens de tema declarados bajo `[data-theme]`; sin `prefers-color-scheme` decidiendo el tema; foco visible |
 | Estática | `npm run lint`, `npm run format:check`, `npm run build` | Calidad y compilación |
+| Trazabilidad | Sección «Trazabilidad» de [`tasks.md`](tasks.md#trazabilidad): historia → fase → prueba; escenarios y `SC-UI-001…026` en [`spec.md`](spec.md) |
 
 **Regla de no regresión**: la suite vigente debe seguir en verde. Las pruebas acopladas al markup de Actividades o de la tabla se actualizan en la misma tarea que el cambio, nunca se eliminan.
 

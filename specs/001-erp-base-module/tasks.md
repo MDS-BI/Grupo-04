@@ -1,6 +1,6 @@
 # Tareas: Módulo Base de Software de Planificación de Recursos Empresariales (ERP)
 
-**Trazabilidad**: [trazabilidad.md](trazabilidad.md)
+**Trazabilidad**: [sección «Trazabilidad» de este archivo](#trazabilidad) · alcance de cada historia en [spec.md](spec.md).
 
 **Entrada**: Documentos de diseño desde `/specs/001-erp-base-module/`
 **Prerrequisitos**: plan.md (obligatorio), spec.md (obligatorio para las historias de usuario), research.md, data-model.md, contracts/
@@ -365,3 +365,30 @@
 - En la Fase 16, T064-T067 y T069 pueden ejecutarse en paralelo; T072 aterriza junto al cambio de enrutamiento T068
 - En la Fase 17, T073/T074/T077 pueden ejecutarse en paralelo con T075/T076
 - En la Fase 18, T078 y T079 pueden ejecutarse en paralelo antes de la verificación final T080-T081
+
+## Trazabilidad
+
+`001-erp-base-module` no usa identificadores `US-…` en `spec.md`: las historias están numeradas en prosa y `tasks.md` las etiqueta `[US1]`…`[US13]`. Los requisitos `FR-001…FR-039` tampoco se mapean por historia; el alcance de cada una se lee en su sección. Esta sección fija **la fase y la prueba de cada historia**, que es lo que el spec no puede declarar.
+
+| Historia | Fase (tareas) | Pruebas |
+|---|---|---|
+| US-01 Crear y organizar entidades | Fase 3 (T008–T012) | `create-entity.test.js`, `storage.test.js` |
+| US-02 Editar y eliminar entidades | Fase 4 (T013–T017) | `edit-delete-entity.test.js`, `storage.test.js` |
+| US-03 original Pantalla de bienvenida | Fase 5 (T018–T019) | — (sustituida por la Fase 17) |
+| US-04 Gestionar entidades y documentos | Fase 6 (T020–T025) | `manage-tabs.test.js` |
+| US-05 Perfil de configuración | Fase 7 (T026–T028) | `module-config.test.js` |
+| US-06 Reetiquetar pantallas | Fase 8 (T029–T030) | `relabeling.test.js` |
+| US-07 Campos personalizados | Fase 9 (T031–T034) | `custom-fields.test.js`, `storage.test.js` |
+| US-08 Buscar entidades | Fase 10 (T035–T039) | `search-entities.test.js`, `storage.test.js` |
+| US-09 Fecha objetivo | Fase 11 (T040–T044) | `storage.test.js` |
+| US-10 Detalles de documentos | Fase 12 (T045–T052) | `add-document.test.js`, `manage-document.test.js`, `storage.test.js` |
+| US-11 Buscar en pantalla dedicada | Fase 13 (T053–T055) | — (reemplazada por el buscador de cabecera de `002`) |
+| US-12 Ciclo de vida de documentos | Fase 14 (T056–T057) | `storage.test.js` |
+| US-13 Marco de espacio de trabajo ERP | Fase 16 (T064–T072) | `module-config.test.js`, `workspace-shell.test.js` |
+| US-03 revisada Panel de inicio | Fase 17 (T073–T077) | `dashboard.test.js` |
+
+**Brechas declaradas**
+
+- **US-03 original (Fase 5)** quedó sustituida por el panel de la Fase 17; se conserva como historial del trabajo entregado y no tiene prueba propia.
+- **US-11 (Fase 13)** queda reemplazada por la búsqueda única de `002-crm-ui-refresh`; su cobertura vive en `ui-shell.test.js` y en las pruebas `search-*.test.js`.
+- Las fases 1, 2, 15 y 18 no cierran una historia: agrupan configuración, fundamentos, pulido y regresión del marco ERP.

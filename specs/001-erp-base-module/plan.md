@@ -70,3 +70,7 @@ tests/
 ## Seguimiento de Complejidad
 
 Este plan no introdujo violaciones de la constitución.
+
+## Trazabilidad
+
+Los requisitos `FR-001…FR-039` no se mapean por historia en `spec.md`; el mapa **historia → fase → prueba** está en la sección «Trazabilidad» de [`tasks.md`](tasks.md#trazabilidad), con dos brechas declaradas: US-03 original (sustituida por la Fase 17) y US-11 (reemplazada por el buscador de cabecera de `002`).

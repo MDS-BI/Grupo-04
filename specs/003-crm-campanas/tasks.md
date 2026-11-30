@@ -1,6 +1,6 @@
 # Tasks: Campañas y condiciones comerciales del CRM
 
-**Trazabilidad**: [trazabilidad.md](trazabilidad.md)
+**Trazabilidad**: [sección «Trazabilidad» de este archivo](#trazabilidad) · criterios por historia en [campanas.md](campanas.md), [oportunidades.md](oportunidades.md) y [spec.md](spec.md).
 
 **Feature**: `003-crm-campanas` | **Rama**: `main` | **Plan**: [plan.md](plan.md) | **Especificación**: [spec.md](spec.md) | **Modelo**: [data-model.md](data-model.md) | **Contratos**: [domain-api.md](contracts/domain-api.md) · [storage-v5.md](contracts/storage-v5.md) · [ui-integration.md](contracts/ui-integration.md) | **Validación**: [quickstart.md](quickstart.md)
 
@@ -451,3 +451,22 @@ Cada incremento conserva la suite anterior en verde y agrega valor sin romper la
 | 12 | Mantener la independencia de posventa | `commercial-consistency.test.js` |
 
 La validación manual en navegadores reales (Chrome/Firefox) sigue pendiente y se declara como desviación; no se reportan capturas, tiempos ni mediciones renderizadas.
+
+## Trazabilidad
+
+Las historias de esta extensión son US-17 a US-22. Sus criterios `CA-17-01…CA-22-04` viven en [`campanas.md`](campanas.md), [`oportunidades.md`](oportunidades.md) y en [`spec.md`](spec.md) (US-21 y US-22). Los requisitos de origen `FR-12-*` y `FR-13-*` se mapean **por grupo, no por historia**, en la sección «Trazabilidad con la propuesta» de `spec.md`; por eso la tabla no inventa un rango por historia.
+
+| Historia | Criterios | Fase (tareas) | Pruebas |
+|---|---|---|---|
+| US-17 Configurar y consultar una campaña | CA-17-01…CA-17-05 | Fase 3 (T012–T022) | `campaign-catalog.test.js`, `campaign-rules.test.js`, `module-config.test.js` |
+| US-18 Obtener un beneficio una sola vez | CA-18-01…CA-18-04 | Fase 4 (T023–T030) | `benefit-redemption.test.js`, `campaign-rules.test.js` |
+| US-19 Preparar el monto por partidas | CA-19-01…CA-19-05 | Fase 5 (T031–T041) | `campaign-migration.test.js`, `migration-ui.test.js`, `opportunity-lines.test.js`, `opportunity-pricing.test.js` |
+| US-20 Aplicar y explicar descuentos | CA-20-01…CA-20-06 | Fase 6 (T042–T051) | `opportunity-lines.test.js`, `opportunity-pricing.test.js` |
+| US-21 Reservar y consumir el beneficio | CA-21-01…CA-21-05 | Fase 7 (T052–T060) | `benefit-availability.test.js`, `create-edit-delete-client.test.js`, `opportunity-lifecycle.test.js`, `storage-v5.test.js`, `trash.test.js` |
+| US-22 Verificar la cartera y las condiciones | CA-22-01…CA-22-04 | Fase 8 (T061–T066) | `commercial-consistency.test.js`, `storage-v5.test.js` |
+
+**Lectura**
+
+- La Fase 2 (fundacional) prueba reglas, persistencia v5, migración y recuperación antes de cualquier historia; la Fase 9 agrupa accesibilidad, rendimiento y migración automática.
+- La evidencia de las doce comprobaciones de entrega y la correspondencia con el plan T17–T28 están al final de este archivo, con su archivo de prueba.
+- El vínculo por historia es la etiqueta `[US17]`…`[US22]` de la tarea; el vínculo por criterio es el `CA-…` citado en la misma tarea. El mapa criterio → prueba se reconstruye desde las tareas: todo criterio citado tiene su archivo de prueba en la misma fase.
