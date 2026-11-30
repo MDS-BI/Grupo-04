@@ -217,6 +217,8 @@ Cubre importes positivo y cero, oportunidades abiertas y cerradas, datos descono
 5. Abre una oportunidad antigua: debe tener una sola partida «Monto histórico de la oportunidad», cantidad 1 y precio igual al monto anterior, incluso si vale cero.
 6. Repite la migración: no se duplica la partida.
 
+**Modo piloto.** Con `commercialMigration: 'auto'` el paso 2 es automático: al abrir la app con datos `v4` o con el almacenamiento vacío no aparece el aviso. En su lugar, verifica que existan `erp_base_module:crmSnapshot:v5` y `erp_base_module:crmBackup:v4`. El recorrido manual con aviso se conserva usando `commercialMigration: 'prompt'`.
+
 **Esperado**
 
 - Ningún importe cambia.

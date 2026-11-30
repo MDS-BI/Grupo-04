@@ -206,6 +206,26 @@ describe('module-config', () => {
     });
   });
 
+  describe('commercialMigration', () => {
+    it('defaults to explicit prompt migration', () => {
+      const { config, errors } = normalizeConfig(null);
+      expect(errors).toEqual([]);
+      expect(config.commercialMigration).toBe('prompt');
+    });
+
+    it('accepts the pilot automatic mode', () => {
+      const { config, errors } = normalizeConfig({ commercialMigration: 'auto' });
+      expect(errors).toEqual([]);
+      expect(config.commercialMigration).toBe('auto');
+    });
+
+    it('rejects unknown migration modes and keeps the default', () => {
+      const { config, errors } = normalizeConfig({ commercialMigration: 'later' });
+      expect(errors.some((e) => e.includes('commercialMigration'))).toBe(true);
+      expect(config.commercialMigration).toBe('prompt');
+    });
+  });
+
   describe('catalogs and loader diagnostics', () => {
     it('accepts a catalogs map of non-empty option lists', () => {
       const { config, errors } = normalizeConfig({

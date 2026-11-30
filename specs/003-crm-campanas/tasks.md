@@ -243,7 +243,8 @@ Ninguna tarea se cierra sin que la persona dueña del archivo haya revisado el c
   - **Evidencia**: los escenarios A–J se cubrieron a nivel DOM y de almacenamiento con Vitest/jsdom. El entorno del agente no dispone de navegador interactivo; la ejecución manual en Chrome/Firefox se declara como desviación en `quickstart.md` §14 y en el `README.md`.
 - [X] T073 Actualizar `specs/001-crm-module/contracts/entity-storage.md`, el MER y el estado real de las historias en `specs/001-crm-module/spec.md` para reflejar `v5`, las seis colecciones nuevas y las operaciones comerciales; registrar cualquier desviación en `specs/003-crm-campanas/plan.md`.
 - [X] T074 [P] Verificar la no regresión entre iteraciones: el formulario genérico (perfil no CRM) conserva su comportamiento, `002`/`005` mantienen la supremacía visual, `004` crea y resuelve tickets sin consumo y las pruebas de `001` siguen verdes.
-- [X] T075 Revisar en `specs/003-crm-campanas/tasks.md` las doce comprobaciones de entrega de la tabla siguiente, marcar cada tarea completada tras registrar evidencia y confirmar que todas las historias y criterios CA-17-01 a CA-22-04 tienen al menos una prueba automatizada o un escenario manual registrado.
+- [X] T075 Revisar en `specs/003-crm-campanas/tasks.md` las doce comprobaciones de entrega de la tabla siguiente, marcar cada tarea completada tras registrar evidencia y confirmar que todas las historias y criterios CA-17-01 a CA-22-04 y CA-19-05 tienen al menos una prueba automatizada o un escenario manual registrado.
+- [X] T076 [US19] Implementar el modo piloto de migración automática (CA-19-05): `commercialMigration` en `src/module-config.js` (`'prompt'` por defecto, `'auto'` en `src/main.js`), migración silenciosa al arrancar con `applyMigrationV5`, fallback al aviso actual ante cuota o corrupción, y pruebas en `tests/integration/migration-auto.test.js` y `tests/unit/module-config.test.js`.
 
 ---
 

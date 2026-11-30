@@ -2368,6 +2368,26 @@ function offerCommercialMigrationIfNeeded() {
     return;
   }
   if (read.source === 'v5') return;
+  if (getConfig().commercialMigration === 'auto') {
+    applyMigrationV5({ expectedRevision: getCurrentRevision() }).then((result) => {
+      if (result.ok) {
+        const banner = qs('migration-banner');
+        if (banner) {
+          banner.innerHTML = '';
+          banner.hidden = true;
+        }
+        refreshAll();
+        return;
+      }
+      showStorageWarning(result.error.message);
+      renderCommercialMigrationOffer();
+    });
+    return;
+  }
+  renderCommercialMigrationOffer();
+}
+
+function renderCommercialMigrationOffer() {
   const plan = requestMigrationV5();
   const banner = qs('migration-banner');
   if (!banner) return;

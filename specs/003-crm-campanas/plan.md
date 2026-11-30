@@ -130,6 +130,7 @@ tests/
 │   ├── storage-v5.test.js
 │   ├── storage-recovery.test.js   # ampliado: instantánea única
 │   ├── migration-ui.test.js
+│   ├── migration-auto.test.js      # modo piloto: migración silenciosa y fallback
 │   ├── opportunity-lifecycle.test.js
 │   ├── commercial-consistency.test.js
 │   ├── trash.test.js              # ampliado: cascada con usos
@@ -147,7 +148,7 @@ tests/
 
 - **Persistencia**: una sola clave `erp_base_module:crmSnapshot:v5` con `schemaVersion`, `revision` y las doce colecciones. Un `setItem` es el punto de confirmación; no hay estado intermedio visible entre oportunidad, partidas, descuentos y usos.
 - **Compatibilidad**: las claves `v4` no se borran al migrar. La app lee `v5` cuando existe una instantánea válida; si no, lee `v4` y ofrece migrar. Así se conserva el rollback y las pruebas históricas.
-- **Migración**: explícita, informada y con respaldo `erp_base_module:crmBackup:v4`. Es idempotente: detecta `v5` antes de transformar. Cada oportunidad sin partidas recibe una partida de respaldo «Monto histórico de la oportunidad» con `quantity = 1` y `unitPrice = totalAmount` (incluido cero).
+- **Migración**: explícita, informada y con respaldo `erp_base_module:crmBackup:v4`. Es idempotente: detecta `v5` antes de transformar. Cada oportunidad sin partidas recibe una partida de respaldo «Monto histórico de la oportunidad» con `quantity = 1` y `unitPrice = totalAmount` (incluido cero). El modo es configurable con `commercialMigration: 'prompt' | 'auto'`. El piloto usa `auto` desde `src/main.js`; `prompt` sigue siendo el valor por defecto para pruebas y para la especificación.
 - **Partidas y descuentos**: colecciones `lines` y `discounts` dentro de la instantánea, con `documentId` e IDs estables. No se incrustan en `Document` para no reescribir el esquema base y permitir el desglose reutilizable.
 - **Evaluador único**: `evaluarCondiciones(input)` recibe cliente, oportunidad, partidas, selección, catálogo, usos, participaciones y fecha. Devuelve elegibles, rechazos, conflictos y saldos; no escribe ni lee almacenamiento.
 - **Cálculo único**: `calcularOferta(input)` aplica primero descuentos de partida y luego generales; dentro de cada alcance ordena por `priority` ascendente y desempata por ID estable; redondea al peso en cada paso con medio peso hacia arriba.

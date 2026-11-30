@@ -12,6 +12,8 @@ Una empresa que negocia equipos industriales necesita explicar al cliente qué p
 
 US-17 a US-22 amplían las historias del CRM. Las US-12 a US-16 conservan sus identificadores en la [especificación de dominio](../001-crm-module/spec.md). Se puede desarrollar esta extensión sobre el MVP existente aunque contactos múltiples, actividades y papelera sigan como borrador. El editor conserva la navegación y los formularios laterales de la [interfaz CRM](../002-crm-ui-refresh/spec.md).
 
+**Modo de despliegue.** La migración `v4 → v5` es configurable. `prompt` (por defecto) mantiene el aviso explícito de CA-19-04; `auto` (piloto, activado desde `src/main.js`) migra al arrancar con respaldo `crmBackup:v4` y solo muestra el aviso si falla. La transformación de `applyMigrationV5` no cambia entre modos.
+
 ## US-21 · Reservar y consumir el beneficio al gestionar la negociación
 
 Como ejecutivo comercial, quiero que el cupo quede reservado al guardar y que su uso refleje el cierre de la oportunidad, para evitar prometer dos veces una promoción limitada.

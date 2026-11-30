@@ -113,6 +113,9 @@ export const userConfig = {
 
 export const DEFAULT_CONFIG = Object.freeze({
   moduleName: 'Módulo Base ERP',
+  // 'prompt' conserva la migración comercial explícita; 'auto' la aplica al
+  // arrancar (modo piloto) y solo muestra el aviso si falla.
+  commercialMigration: 'prompt',
   labels: Object.freeze({
     entity: 'Entidad',
     entities: 'Entidades',
@@ -364,6 +367,13 @@ export function normalizeConfig(raw) {
   }
   if (raw.theme !== undefined) {
     cfg.theme = validateTheme(raw.theme, errors);
+  }
+  if (raw.commercialMigration !== undefined) {
+    if (raw.commercialMigration === 'auto' || raw.commercialMigration === 'prompt') {
+      cfg.commercialMigration = raw.commercialMigration;
+    } else {
+      errors.push('commercialMigration debe ser "prompt" o "auto"');
+    }
   }
   return { config: cfg, errors };
 }

@@ -12,6 +12,7 @@ Como ejecutivo comercial, quiero desglosar los equipos y cantidades de una negoc
 | CA-19-02 | Ingreso cantidad cero, precio negativo, un decimal, dejo la descripción vacía o intento guardar sin partidas. | Identifico el error junto al campo y conservo los valores. Un precio cero sí es válido. Se rechaza un importe que no se pueda representar exactamente en pesos. |
 | CA-19-03 | Modifico el precio o la cantidad de una oportunidad abierta. | La vista previa parte de los precios base y vuelve a validar la selección. Si un descuento pierde su elegibilidad, se explica y debo corregirlo o quitarlo antes de guardar. Los montos base y final son de solo lectura. |
 | CA-19-04 | Abro una oportunidad antigua tras confirmar su migración. | Veo una sola partida «Monto histórico de la oportunidad», cantidad 1 y precio igual al monto anterior, incluso si vale cero. Conserva folio, cliente, estado e importe y carece de producto inventado o descuentos atribuidos. Repetir la migración no duplica la partida. |
+| CA-19-05 | Abro el piloto con datos `v4` o con el almacenamiento vacío. | La app aplica la migración a `v5` al arrancar sin mostrar el aviso, guarda `crmBackup:v4` y conserva los importes. Si la migración falla (cuota o corrupción), mantiene el estado anterior y muestra el aviso con opción de reintentar. |
 
 **Prueba independiente.** Registrar dos compresores de $50.000 y un servicio de $20.000. La base y el monto final inicial deben ser $120.000. Cambiar la cantidad del compresor a uno debe producir $70.000.
 

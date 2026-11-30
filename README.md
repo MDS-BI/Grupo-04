@@ -368,9 +368,9 @@ No se adjuntan capturas de pantalla: el entorno de ejecución no permite un nave
 **Esquema `v5`**:
 
 - Clave autoritativa: `erp_base_module:crmSnapshot:v5`. Contiene `schemaVersion`, `revision`, `committedAt`, las seis colecciones de `001` y las seis nuevas: `campaigns`, `benefits`, `participations`, `usages`, `lines`, `discounts`, más `lastOperations` (ventana FIFO de 200).
-- Lectura compatible: si existe `v5` válida se usa; si no, se leen las claves `v4` y la app ofrece migrar. Las claves `v4` no se borran.
+- Lectura compatible: si existe `v5` válida se usa; si no, se leen las claves `v4` y la app ofrece migrar (en el piloto migra automáticamente al arrancar, sin aviso). Las claves `v4` no se borran.
 - Escritura: `commitOperation` relee, valida y confirma con una sola escritura; `revision` se incrementa una vez por operación. Los errores (`STALE_REVISION`, `STORAGE_QUOTA`, `LOCK_UNAVAILABLE`, `SCHEMA_INCOMPATIBLE`, `CLOSED_OPPORTUNITY`) conservan el estado anterior y el borrador.
-- Migración: `requestMigrationV5()`, `applyMigrationV5()` y `cancelMigrationV5()`. Respaldo `erp_base_module:crmBackup:v4`; cada oportunidad sin partidas recibe «Monto histórico de la oportunidad» con `quantity = 1` y `unitPrice = totalAmount` (incluido `0`). Es idempotente: repetirla detecta `v5` y no duplica partidas.
+- Migración: `requestMigrationV5()`, `applyMigrationV5()` y `cancelMigrationV5()`. Respaldo `erp_base_module:crmBackup:v4`; cada oportunidad sin partidas recibe «Monto histórico de la oportunidad» con `quantity = 1` y `unitPrice = totalAmount` (incluido `0`). Es idempotente: repetirla detecta `v5` y no duplica partidas. El modo se controla con `commercialMigration`: `'prompt'` por defecto y `'auto'` en el arranque del piloto (`src/main.js`); si la migración automática falla por cuota o corrupción, se muestra el aviso con opción de reintentar.
 - **Rollback explícito**: las claves `v4` y el respaldo se conservan. Para volver al formato anterior desde la consola:
 
 ```js
