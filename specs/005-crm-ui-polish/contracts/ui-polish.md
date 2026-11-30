@@ -34,14 +34,41 @@ Este contrato fija lo que las pruebas de DOM y la revisión visual pueden verifi
 
 `--field-on-dark` conserva el nombre aunque cambie de valor; así el buscador y el anillo del topbar no requieren selectores nuevos.
 
-### 1.3 Tema oscuro
+### 1.3 Temas explícitos
 
-| Token | Valor oscuro | Motivo |
-|---|---|---|
-| `--on-accent` | `#FFFFFF` | Mismo texto blanco sobre `#0F766E` para no perder contraste |
-| `--accent` | `#0F766E` | Se mantiene oscuro para soportar texto blanco |
-| `--field-on-dark` | `#111827` | Igual que en claro; la cabecera ya es oscura |
-| `--kpi-alert-text` | `#F87171` | Cumple AA sobre superficie oscura |
+Las paletas se declaran completas en `[data-theme="light"]` y `[data-theme="dark"]` sobre `<html>`. `:root` conserva escalas y tokens comunes. El tema no se decide con `@media (prefers-color-scheme)`.
+
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `--bg` | `#F7F8FA` | `#0B1220` | Fondo de página |
+| `--surface` | `#FFFFFF` | `#111A2B` | Tarjetas, tablas, overlays |
+| `--text` | `#0F172A` | `#F1F5F9` | Texto principal |
+| `--text-muted` / `--muted` | `#52606F` | `#AAB6C8` | Texto secundario |
+| `--border` | `#C3CDDE` | `#334155` | Bordes estructurales visibles |
+| `--control-border` | `#7C8A9C` | `#64748B` | Bordes de controles interactivos (≥ 3:1) |
+| `--control-border-hover` | `#64748B` | `#94A3B8` | Hover de controles |
+| `--field-bg` | `#FBFCFE` | `#0F1726` | Fondo de campos |
+| `--accent` | `#0F766E` | `#0F766E` | Acento y acción primaria |
+| `--accent-dark` | `#115E59` | `#115E59` | Hover de acción primaria |
+| `--on-accent` | `#FFFFFF` | `#FFFFFF` | Texto sobre acento |
+| `--chrome-bg` | `#123C36` | `#0A101C` | Cabecera de marca |
+| `--chrome-border` | `#94A3B8` | `#94A3B8` | Borde del selector sobre chrome |
+| `--sidebar-bg` | `#101B30` | `#0A101C` | Menú lateral |
+| `--sidebar-text` | `#C6D3EA` | `#CBD5E1` | Texto del menú lateral |
+| `--field-on-dark` | `#111827` | `#111827` | Buscador de la cabecera |
+| `--focus-ring` | `2px solid #0F766E` | `2px solid #2DD4BF` | Anillo de foco sobre superficies de contenido (≥ 3:1) |
+| `--focus-on-dark` | `#F8FAFC` | `#F8FAFC` | Foco sobre chrome |
+| `--kpi-alert-text` | `#B42318` | `#F87171` | Cifra de KPI crítico |
+| `--overlay-backdrop` | `rgba(16,24,40,0.45)` | `rgba(0,0,0,0.6)` | Velo de overlays |
+
+### 1.4 Tokens nuevos del selector de tema
+
+| Token | Valor | Uso | Requisito |
+|---|---|---|---|
+| `--control-border` | Claro `#7C8A9C` / Oscuro `#64748B` | Borde de campos, selectores, botones secundarios y selector de tema | `FR-UI-033` |
+| `--control-border-hover` | Claro `#64748B` / Oscuro `#94A3B8` | Hover/foco de controles | `FR-UI-033` |
+| `--chrome-border` | `#94A3B8` | Borde del selector de tema sobre la cabecera de marca | `FR-UI-029`, `FR-UI-033` |
+| `--focus-ring` | Claro `2px solid #0F766E` / Oscuro `2px solid #2DD4BF` | Anillo de foco sobre superficies de contenido | `FR-UI-033`, `NFR-UI-008` |
 
 ## 2. Contraste exigido
 
@@ -53,8 +80,13 @@ Este contrato fija lo que las pruebas de DOM y la revisión visual pueden verifi
 | Badges de estado y prioridad | 4.5:1 | Medición sobre el fondo tenue |
 | Cifra de KPI crítico sobre tarjeta | 4.5:1 | Medición |
 | Anillo de foco sobre su superficie | 3:1 | Medición |
+| Texto principal y atenuado en ambos temas | 4.5:1 | Medición con `--text`/`--text-muted` sobre `--surface` y `--bg` |
+| Borde de controles interactivos (`--control-border`) | 3:1 | Medición sobre `--surface` y `--field-bg` |
+| Borde estructural (`--border`) | 1.5:1 y visible | Inspección en tarjetas, tablas y separadores |
+| Borde del selector sobre chrome (`--chrome-border`) | 3:1 | Medición sobre `--chrome-bg` |
+| Banner de aviso y error en ambos temas | 4.5:1 | Medición de `--warning-text`/`--danger` sobre sus fondos tenues |
 
-Regla de sustitución: si un hexadecimal del enunciado no alcanza el mínimo, se usa el tono AA más cercano del mismo matiz y se registra en `research.md` §2.
+Regla de sustitución: si un hexadecimal del enunciado no alcanza el mínimo, se usa el tono AA más cercano del mismo matiz y se registra en `research.md` §2 y §15.
 
 ## 3. Contrato de DOM
 
@@ -153,6 +185,35 @@ Regla de sustitución: si un hexadecimal del enunciado no alcanza el mínimo, se
 | `.btn-compact--danger` | Texto `--danger`, fondo `--danger-soft` |
 | Etiquetas de tipo | `Reunión`, `Llamada`, `Nota`, `Correo`, `Tarea` |
 
+### 3.8 Selector de tema
+
+| Elemento | Contrato |
+|---|---|
+| `<html>` | Nace con `data-theme="dark"`; el atributo solo puede ser `"light"` o `"dark"` |
+| Script de arranque | En `<head>`, lee `crm:theme`, valida `"light"`/`"dark"` y aplica `data-theme` antes del primer pintado; si falla, usa `"dark"` |
+| `#theme-selector` | Dentro de `.topbar-actions`, junto a `#topbar-primary-action`; `role="group"`, `aria-label="Tema de la interfaz"` |
+| `[data-theme-option="light"]` | Botón *Claro*; `aria-pressed="true"` solo cuando el tema activo es `light` |
+| `[data-theme-option="dark"]` | Botón *Oscuro*; `aria-pressed="true"` solo cuando el tema activo es `dark` |
+| Estado visible | La opción activa usa `var(--accent)`/`var(--on-accent)`; la inactiva usa `var(--sidebar-text)`; el borde del grupo usa `var(--chrome-border)` |
+| Persistencia | Al cambiar, `localStorage['crm:theme']` queda en `"light"` o `"dark"`; no se tocan claves `erp_base_module:*` ni `schemaVersion` |
+| Storage no disponible | La lectura/escritura se captura; el tema se aplica en memoria y el selector sigue operable |
+| Pantalla angosta | Puede ocultarse el texto visible, pero cada botón conserva `aria-label`, estado y foco visible |
+
+### 3.9 Módulo `src/theme.js`
+
+| Export | Contrato |
+|---|---|
+| `THEME_KEY` | `'crm:theme'` |
+| `DEFAULT_THEME` | `'dark'` |
+| `THEME_VALUES` | `['dark', 'light']` (o equivalente congelado) |
+| `resolveTheme(value)` | Devuelve `'light'` solo para `'light'` y `'dark'` solo para `'dark'`; cualquier otro valor, ausencia, mayúsculas o JSON devuelve `'dark'` |
+| `toggleTheme(theme)` | `'dark'` → `'light'`; `'light'` → `'dark'`; un valor inválido se resuelve primero con `resolveTheme` |
+| `readTheme(storage = localStorage)` | Devuelve `{ theme, source }`; `source` es `'stored'`, `'default'` o `'memory'`; si `storage` lanza al leer, devuelve `{ theme: 'dark', source: 'memory' }` |
+| `saveTheme(theme, storage = localStorage)` | Persiste solo `'dark'`/`'light'`; devuelve `true` si la escritura terminó sin excepción y `false` si falló; nunca lanza |
+| `applyTheme(theme, root = document.documentElement)` | Aplica `data-theme` y `colorScheme` con el valor resuelto; devuelve el tema aplicado; no escribe `localStorage` ni toca datos comerciales |
+
+**Reglas del módulo**: no importa `storage.js`; no lee ni escribe `erp_base_module:*`; no ejecuta migraciones; no depende del DOM más allá del `root` que recibe; sus funciones son puras salvo `readTheme`, `saveTheme` y `applyTheme`, que reciben explícitamente el storage o la raíz.
+
 ## 4. Interacción y accesibilidad
 
 1. `aria-sort` sigue siendo la fuente del orden para tecnologías de asistencia; la flecha es decorativa.
@@ -161,6 +222,9 @@ Regla de sustitución: si un hexadecimal del enunciado no alcanza el mínimo, se
 4. El foco visible se conserva en botones, campos, filas y selectores; el topbar usa `--focus-on-dark`.
 5. Los cambios no alteran el orden de tabulación ni el retorno de foco del drawer.
 6. Ninguna transición nueva se ejecuta con `prefers-reduced-motion: reduce`.
+7. El selector de tema expone dos botones con `aria-pressed`; el tema activo se anuncia por texto y estado, no solo por color.
+8. El cambio de tema no mueve el foco, no cierra overlays y no altera el estado de la vista, filtros o formularios.
+9. La paleta se aplica antes del primer pintado; no se acepta un destello del tema contrario.
 
 ## 5. No regresión (contratos que no cambian)
 
@@ -175,9 +239,13 @@ Regla de sustitución: si un hexadecimal del enunciado no alcanza el mínimo, se
 | `data-complete-activity`, `data-edit-activity`, `data-delete-activity` | Mismos atributos y acciones |
 | `renderDataTable` | Misma firma y `aria-sort` |
 | `stageDistribution()` | Misma firma y cálculo de conteo/monto |
-| Claves de `localStorage` y `schemaVersion` | Sin cambios |
+| Claves comerciales `erp_base_module:*` y `schemaVersion` | Sin cambios; `v5` se conserva |
+| `crm:theme` | Única clave nueva; valores `"dark"`/`"light"`; no se incluye en snapshots, respaldos ni migraciones |
+| `#theme-selector` y `[data-theme-option]` | Ids/atributos estables; no reemplazan ni interfieren con `#topbar-primary-action` |
+| `prefers-color-scheme` | No decide el tema; la elección explícita o el default oscuro prevalecen |
 
 ## 6. Criterios de aceptación del contrato
 
-- `SC-UI-001` a `SC-UI-020` de [spec.md](../spec.md) se verifican contra este contrato.
+- `SC-UI-001` a `SC-UI-026` de [spec.md](../spec.md) se verifican contra este contrato.
 - Una prueba de DOM se considera suficiente cuando comprueba clases, atributos, textos y estilos en línea de las barras; la medición de contraste y proporción real se completa en [quickstart.md](../quickstart.md).
+- Para el tema, la prueba de DOM comprueba `data-theme`, `aria-pressed`, `crm:theme`, la ausencia de `prefers-color-scheme` como decisor y la presencia de ambas paletas; la medición de contraste se completa en [quickstart.md](../quickstart.md) §10 y §12.

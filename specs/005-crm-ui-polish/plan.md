@@ -1,12 +1,12 @@
 # Plan de implementación: pulido visual y consistencia del CRM
 
-**Feature**: `005-crm-ui-polish` | **Rama**: `main` (sin ramas secundarias) | **Fecha**: 2026-11-29 | **Especificación**: [spec.md](spec.md) | **Investigación**: [research.md](research.md) | **Modelo**: [data-model.md](data-model.md) | **Contrato**: [contracts/ui-polish.md](contracts/ui-polish.md) | **Validación**: [quickstart.md](quickstart.md) | **Checklist**: [checklists/requirements.md](checklists/requirements.md) | **Base visual**: [../002-crm-ui-refresh/spec.md](../002-crm-ui-refresh/spec.md)
+**Feature**: `005-crm-ui-polish` | **Rama**: `main` (sin ramas secundarias) | **Fecha**: 2026-11-29 | **Actualización**: 2026-11-29 — selector de tema | **Especificación**: [spec.md](spec.md) | **Investigación**: [research.md](research.md) | **Modelo**: [data-model.md](data-model.md) | **Contrato**: [contracts/ui-polish.md](contracts/ui-polish.md) | **Validación**: [quickstart.md](quickstart.md) | **Checklist**: [checklists/requirements.md](checklists/requirements.md) | **Base visual**: [../002-crm-ui-refresh/spec.md](../002-crm-ui-refresh/spec.md)
 
 ## Resumen
 
-El CRM ya entrega el flujo comercial (`001`, `003`), el rediseño de interfaz (`002`) y el ticket de post-venta (`004`). Lo que resta no es funcionalidad: son diecinueve defectos de lectura y jerarquía (D1–D19 de la especificación) que el rediseño de `002` no cerró porque se evaluaron sobre una pantalla y un estado que ya cambiaron.
+El CRM ya entrega el flujo comercial (`001`, `003`), el rediseño de interfaz (`002`) y el ticket de post-venta (`004`). Lo que resta no es funcionalidad: son diecinueve defectos de lectura y jerarquía (D1–D19 de la especificación) que el rediseño de `002` no cerró porque se evaluaron sobre una pantalla y un estado que ya cambiaron, más la falta de un selector de tema (D20–D24) que impide elegir y conservar la apariencia.
 
-Esta iteración ajusta **seis frentes** sin agregar dominio ni dependencias:
+Esta iteración ajusta **siete frentes** sin agregar dominio ni dependencias:
 
 1. **Shell global**: contraste de acciones primarias y estado activo, buscador sobre la cabecera oscura, tipografía única del menú lateral y contenedores a todo el ancho.
 2. **Embudo comercial**: tarjeta en cuatro líneas sin cortes de palabra, contenedor único sin bordes anidados y franja superior semántica por etapa.
@@ -14,8 +14,9 @@ Esta iteración ajusta **seis frentes** sin agregar dominio ni dependencias:
 4. **Tickets**: filtros en una fila, acción principal junto al título, tabla sin recortes, pills de prioridad y flecha de orden.
 5. **Clientes**: formulario en grilla de dos columnas, placeholders descriptivos y asterisco de obligatorio diferenciado.
 6. **Actividades**: badges de estado diferenciados, acciones como botones compactos y tipos capitalizados.
+7. **Tema claro/oscuro**: selector en la cabecera, modo oscuro por defecto, preferencia en `crm:theme`, paletas completas bajo `[data-theme="light"]`/`[data-theme="dark"]` y cobertura de todas las vistas, overlays y banners.
 
-Todo se resuelve con **tokens CSS existentes o nuevos centralizados**, cambios de markup sobre los contenedores ya presentes y dos funciones puras nuevas (`stageSummaryBars`, `activityTypeLabel`). No se toca el almacenamiento, el esquema `v4` ni las reglas de `001`/`004`.
+Todo se resuelve con **tokens CSS existentes o nuevos centralizados**, cambios de markup sobre los contenedores ya presentes y funciones puras nuevas (`stageSummaryBars`, `activityTypeLabel`, `resolveTheme`, `toggleTheme`). No se toca el esquema comercial `v5` ni las reglas de `001`/`004`; la única clave nueva de `localStorage` es `crm:theme`.
 
 ### Relación y supremacía sobre `002`
 
@@ -26,8 +27,9 @@ Todo se resuelve con **tokens CSS existentes o nuevos centralizados**, cambios d
 | La barra de distribución se escala por **conteo** (`002`, sesión 2026-11-16) | Se escala por **monto**, proporcional al máximo de la fila (`FR-UI-013`) | Con conteos parejos, todas las barras miden lo mismo y la gráfica no informa; el requisito del usuario pide monto |
 | El buscador de la cabecera usa una superficie clara (`--field-on-dark`, `#EEF3F1`) | Superficie oscura `#111827` (`FR-UI-003`) | La superficie clara rompe la cabecera oscura y deslumbra en modo oscuro |
 | El verde de marca puede llevar texto oscuro en tema oscuro (`--on-accent: #04211D`) | Texto blanco fijo sobre `#0F766E` (`FR-UI-001`, `FR-UI-002`) | El texto oscuro sobre teal se percibe como "texto negro" y no cumple el criterio solicitado |
+| El tema oscuro se activa solo con `prefers-color-scheme` y no hay preferencia persistida | Selector explícito de dos estados, oscuro por defecto y `crm:theme` (`FR-UI-029…031`) | El usuario debe poder elegir y conservar la apariencia; la demo debe abrir siempre en el tema validado |
 
-El resto de `002` (grilla de KPIs de 4 columnas, estados vacíos de `FR-UX-024`, sidebar con activo único, tablas con `aria-sort`) se conserva y se usa como base.
+El resto de `002` (grilla de KPIs de 4 columnas, estados vacíos de `FR-UX-024`, sidebar con activo único, tablas con `aria-sort`) se conserva y se usa como base. La paleta oscura vigente se conserva como punto de partida del tema oscuro; la paleta clara vigente se convierte en el tema claro explícito.
 
 ## Contexto técnico
 
@@ -35,15 +37,15 @@ El resto de `002` (grilla de KPIs de 4 columnas, estados vacíos de `FR-UX-024`,
 |---|---|
 | Lenguaje / versión | JavaScript ES2022, HTML5 y CSS3; proyecto Vite 8 (`vite@^8.2.1`) |
 | Dependencias | Ninguna nueva de ejecución ni de desarrollo; se reutilizan `Intl` y utilidades propias |
-| Almacenamiento | `localStorage` con `schemaVersion` vigente; **sin cambios**, sin claves nuevas y sin migración |
-| Pruebas | Vitest 4 + jsdom 30; unitarias para funciones puras, integración para DOM y flujo, `tests/performance` intacto |
+| Almacenamiento | `localStorage` comercial con `schemaVersion` `v5`; **sin cambios, sin migración**. Se agrega solo la clave independiente `crm:theme` (`"dark"` \| `"light"`) para la preferencia de tema |
+| Pruebas | Vitest 4 + jsdom 30; unitarias para funciones puras, integración para DOM y flujo, `tests/performance` intacto; se agregan `tests/unit/theme.test.js` y `tests/integration/theme-toggle.test.js` |
 | Plataforma | Navegadores modernos; escritorio ≥ 1024 px, tablet 640–1023 px, móvil < 640 px; Chrome y Firefox actuales |
 | Tipo de proyecto | Aplicación web de una sola página, sin backend ni router |
 | Objetivo de rendimiento | Mantener el presupuesto vigente de render < 500 ms sobre 500 clientes y 1000 oportunidades; los cambios son de CSS y presentación, sin trabajo O(n²) nuevo |
-| Restricciones | WCAG 2.1 AA en los pares tocados; cero hexadecimales fuera de `:root`; escala tipográfica de cinco pasos; espaciado base 8 px (con las excepciones puntuales 3 px de franja y 6 px de gap de tarjeta, declaradas como tokens) |
-| Accesibilidad | Foco visible conservado, `aria-sort` ya existente + indicador visual, `aria-hidden` en elementos decorativos, color nunca como única señal |
-| Responsive | Cortes vigentes: `900 px` navegación y `640 px` tabla/drawer; la grilla de 2 columnas del formulario colapsa bajo `640 px` |
-| Estilo | Tokens en `:root` y en el bloque `@media (prefers-color-scheme: dark)`; componentes con clases existentes, sin duplicar selectores por vista |
+| Restricciones | WCAG 2.1 AA en los pares tocados; cero hexadecimales fuera de `:root` y de los bloques `[data-theme="light"]`/`[data-theme="dark"]`; escala tipográfica de cinco pasos; espaciado base 8 px (con las excepciones puntuales 3 px de franja y 6 px de gap de tarjeta, declaradas como tokens) |
+| Accesibilidad | Foco visible conservado, `aria-sort` ya existente + indicador visual, `aria-hidden` en elementos decorativos, color nunca como única señal; selector de tema con nombre accesible y estado `aria-pressed` |
+| Responsive | Cortes vigentes: `900 px` navegación y `640 px` tabla/drawer; la grilla de 2 columnas del formulario colapsa bajo `640 px`; el selector de tema puede quedar solo con iconos en pantalla angosta |
+| Estilo | Tokens compartidos en `:root` y paletas completas en `[data-theme="light"]` / `[data-theme="dark"]`; se elimina el uso de `prefers-color-scheme` para decidir el tema. Componentes con clases existentes, sin duplicar selectores por vista |
 
 ## Verificación de la constitución
 
@@ -51,12 +53,12 @@ Constitución vigente: `.specify/memory/constitution.md` **v1.0.0**.
 
 | Principio / estándar | Estado | Evidencia o acción comprometida |
 |---|---|---|
-| I. Code Quality & Maintainability | Pasa el diseño | Los cálculos nuevos se aíslan en funciones puras (`stageSummaryBars`, `activityTypeLabel`, `formatHours`, `formatSatisfaction`); el resto son reglas CSS y ajustes de markup sobre componentes existentes. Sin abstracciones nuevas injustificadas. |
-| II. Test-First & Verification | Pendiente de implementación | Cada función pura y cada contrato de DOM se prueba antes o junto con el cambio: ampliación de `stage-distribution.test.js`, `dashboard.test.js`, `table-sorting.test.js`, `data-table.test.js`, `activities.test.js`, `tickets-inbox.test.js` y `crm-metrics.test.js`. La suite vigente debe seguir en verde. |
-| III. User Experience Consistency | Pasa el diseño | Un único tratamiento de botón primario, badge de prioridad y badge de estado; una sola grilla de formulario; contenedores normalizados; la misma señal de color en Panel, Tickets y Actividades. Los estados conservan etiqueta textual además del color. |
-| IV. Performance & Reliability | Pasa el diseño | Cambios de presentación sin red ni dependencias; el cálculo de barras es O(etapas) sobre datos ya cargados; se conserva el presupuesto de render y la prueba de rendimiento. |
+| I. Code Quality & Maintainability | Pasa el diseño | Los cálculos nuevos se aíslan en funciones puras (`stageSummaryBars`, `activityTypeLabel`, `formatHours`, `formatSatisfaction`, `resolveTheme`, `toggleTheme`); el resto son reglas CSS y ajustes de markup sobre componentes existentes. `src/theme.js` es un módulo pequeño y justificado por la persistencia y el arranque temprano. |
+| II. Test-First & Verification | Pendiente de implementación | Cada función pura y cada contrato de DOM se prueba antes o junto con el cambio: ampliación de `stage-distribution.test.js`, `dashboard.test.js`, `table-sorting.test.js`, `data-table.test.js`, `activities.test.js`, `tickets-inbox.test.js`, `crm-metrics.test.js`, `ui-shell.test.js`, `accessibility.test.js`, y nuevos `theme.test.js` y `theme-toggle.test.js`. La suite vigente debe seguir en verde. |
+| III. User Experience Consistency | Pasa el diseño | Un único tratamiento de botón primario, badge de prioridad, badge de estado y selector de tema; una sola grilla de formulario; contenedores normalizados; la misma señal de color en Panel, Tickets y Actividades; un único conjunto de tokens para ambos temas. Los estados conservan etiqueta textual además del color. |
+| IV. Performance & Reliability | Pasa el diseño | Cambios de presentación sin red ni dependencias; el cálculo de barras es O(etapas) sobre datos ya cargados; el cambio de tema solo alterna un atributo y tokens, sin re-render de datos ni escritura comercial; se conserva el presupuesto de render y la prueba de rendimiento. |
 | Quality Standards | Pendiente | `npm run lint`, `npm run format:check`, `npm test -- --run` y `npm run build` en cada incremento; evidencia real en `README.md`. |
-| Development Workflow | Pasa el diseño | Cinco incrementos revisables, uno por historia de usuario (`US-UI-01` a `US-UI-05`), cada uno con sus criterios y pruebas. |
+| Development Workflow | Pasa el diseño | Seis incrementos revisables, uno por historia de usuario (`US-UI-01` a `US-UI-06`), cada uno con sus criterios y pruebas. |
 
 **Desviaciones**:
 
@@ -64,7 +66,7 @@ Constitución vigente: `.specify/memory/constitution.md` **v1.0.0**.
 - **Tono exacto vs. contraste AA**: cuando un hexadecimal del enunciado no alcanza 4.5:1 sobre su fondo real, prevalece `NFR-UI-001`. Los casos medidos y su reemplazo se documentan en [research.md](research.md) §2 y §7; ningún requisito funcional se descarta.
 - **`002` queda sin enmienda**: la supersesión de la escala por conteo se registra aquí y en `research.md`, sin reescribir la especificación anterior, porque `002` documenta el estado histórico de la iteración.
 
-**Reevaluación post-diseño (Fase 1)**: las seis áreas son presentación y estructura de DOM. No agregan entidades, campos, claves de almacenamiento, dependencias ni fórmulas de negocio. La única lógica nueva son funciones de presentación puras y verificables. Los cuatro principios siguen en "Pasa el diseño".
+**Reevaluación post-diseño (Fase 1)**: las siete áreas son presentación, estructura de DOM y una preferencia local de tema. No agregan entidades, campos, fórmulas de negocio ni migraciones. La única clave nueva de `localStorage` es `crm:theme`, fuera del esquema comercial. La lógica nueva se aísla en funciones puras y verificables. Los cuatro principios siguen en "Pasa el diseño".
 
 ## Decisiones de investigación (Fase 0)
 
@@ -88,6 +90,11 @@ Constitución vigente: `.specify/memory/constitution.md` **v1.0.0**.
 - **Actividades**: el bucket ya existe (`completada`, `pendiente`, `para-hoy`, `vencida`); solo se agregan clases de variante. *Pendiente* y *Para hoy* comparten la familia ámbar, *Completada* verde y *Vencida* roja.
 - **Acciones de actividad**: se reemplaza `.link-button` por `.btn.btn-compact` con variantes `--complete`, `--neutral`, `--danger`; se conservan los `data-*` que usa `app.js`.
 - **Tipos de actividad**: se agrega `activityTypeLabel` con el mapa `llamada → Llamada`, `correo → Correo`, `reunion → Reunión`, `nota → Nota`, `tarea → Tarea`; el valor almacenado no cambia.
+- **Tema explícito**: se reemplaza `@media (prefers-color-scheme: dark)` por `[data-theme="light"]` y `[data-theme="dark"]` sobre `<html>`; `:root` conserva escalas y tokens comunes. El atributo se escribe antes del primer pintado con un script bloqueante en `<head>` y un valor estático `data-theme="dark"`.
+- **Preferencia de tema**: `src/theme.js` expone `THEME_KEY = 'crm:theme'`, `DEFAULT_THEME = 'dark'`, `THEME_VALUES`, `resolveTheme(value)`, `toggleTheme(theme)`, `readTheme(storage)` → `{ theme, source }`, `saveTheme(theme, storage)` → boolean y `applyTheme(theme, root)`. Toda lectura/escritura captura excepciones de `localStorage`; la preferencia inválida se resuelve como oscuro.
+- **Selector de tema**: dos botones `[data-theme-option="light"]` y `[data-theme-option="dark"]` dentro de `#theme-selector`, agrupados con `role="group"` y `aria-label="Tema de la interfaz"`; cada uno expone `aria-pressed`. Se ubica en `.topbar-actions` junto a la acción principal y conserva el foco visible del topbar.
+- **Cobertura de superficies**: la paleta se aplica por tokens en `body`, `.topbar`, `.sidebar`, `.card`, tablas, formularios, `.overlay`, `.storage-warning`, `.config-error`, `.campaign-card`, `.commercial-column` y estados vacíos. No se agregan overrides por vista.
+- **Contraste de bordes y foco**: se agregan tokens `--control-border` y `--control-border-hover` para bordes de controles (≥ 3:1), se ajusta `--border` estructural para que siga visible en ambos temas (≥ 1.5:1) y `--focus-ring` cambia por tema (`#0F766E` en claro, `#2DD4BF` en oscuro). El detalle medido está en `research.md` §15.
 
 ## Arquitectura y estructura
 
@@ -109,9 +116,11 @@ specs/005-crm-ui-polish/
 ### Código tocado
 
 ```text
-index.html                        # títulos de sección, cabecera de Tickets, toolbar, grilla de Clientes
+index.html                        # títulos de sección, cabecera de Tickets, toolbar, grilla de Clientes,
+                                  # script temprano de tema y selector en la cabecera
 src/
-├── styles.css                    # tokens, shell, embudo, resumen, tickets, formularios, actividades
+├── styles.css                    # tokens de ambos temas, shell, embudo, resumen, tickets, formularios, actividades
+├── theme.js                      # clave crm:theme, resolución, persistencia y aplicación del tema
 ├── crm-metrics.js                # formatHours, formatSatisfaction, stageSummaryBars
 ├── components/
 │   ├── dashboard.js              # KPIs críticos, formatos, título del resumen
@@ -123,21 +132,25 @@ src/
 │   ├── entity-form.js            # sin cambios de lógica; la grilla es de presentación
 │   ├── data-table.js             # flecha de orden en el encabezado activo
 │   └── ui.js                     # renderPriorityBadge compartido
-└── app.js                        # placeholder de Tipo y de responsable; etiquetas de tipo en metadatos
+└── app.js                        # inicialización del tema, selector, placeholders y etiquetas de tipo
 
 tests/
 ├── unit/
 │   ├── crm-metrics.test.js       # formatos y bars
 │   ├── data-table.test.js        # sort indicator
-│   └── kanban.test.js            # contrato de tarjeta (sin cortes, sin bordes anidados)
+│   ├── kanban.test.js            # contrato de tarjeta (sin cortes, sin bordes anidados)
+│   └── theme.test.js             # resolución, default, toggle, persistencia y errores de storage
 └── integration/
     ├── stage-distribution.test.js
     ├── dashboard.test.js
     ├── tickets-inbox.test.js
-    └── activities.test.js
+    ├── activities.test.js
+    ├── theme-toggle.test.js      # selector, atributo data-theme, persistencia y superficies
+    ├── ui-shell.test.js          # presencia y accesibilidad del selector
+    └── accessibility.test.js     # disciplina de tokens y foco
 ```
 
-**Decisión de estructura**: se mantiene la organización vigente (un solo proyecto Vite, componentes por dominio, pruebas unitarias e integración separadas). No se crean carpetas, capas ni archivos de producción nuevos; el único archivo nuevo es documental (`contracts/ui-polish.md`).
+**Decisión de estructura**: se mantiene la organización vigente (un solo proyecto Vite, componentes por dominio, pruebas unitarias e integración separadas). Se agrega un módulo de producción pequeño y justificado (`src/theme.js`) y dos archivos de prueba; el resto son ajustes sobre archivos existentes. El contrato sigue en `contracts/ui-polish.md`.
 
 ## Diseño por área
 
@@ -196,18 +209,31 @@ tests/
 | `.btn.btn-compact` con variantes `--complete`, `--neutral`, `--danger`, `gap: 8px`, sin subrayado | `src/components/activity-list.js`, `src/styles.css` | Jerarquía visible sin leer el texto |
 | `activityTypeLabel` aplicado en lista, detalle y selector | `src/crm-rules.js`, `src/components/activity-list.js`, `src/components/activity-form.js`, `src/app.js` | `Reunión`, `Llamada`, `Nota`, `Correo`, `Tarea` |
 
+### 7. Tema claro/oscuro (D20–D24 · `FR-UI-029…035`)
+
+| Cambio | Archivo | Verificación |
+|---|---|---|
+| `<html lang="es" data-theme="dark">` y script bloqueante en `<head>` que lee `crm:theme` y aplica `light`/`dark` antes del primer pintado | `index.html` | Perfil sin clave abre oscuro; no hay destello al recargar con `light` |
+| `src/theme.js` con `THEME_KEY`, `DEFAULT_THEME`, `resolveTheme`, `toggleTheme`, `readTheme`, `saveTheme` y `applyTheme`; lectura/escritura tolerante a excepciones | `src/theme.js` | Valores válidos, inválidos, ausentes y storage que lanza error |
+| Selector `#theme-selector` con dos botones `[data-theme-option]`, `role="group"`, `aria-pressed` y texto *Claro*/*Oscuro*; agrupado en `.topbar-actions` | `index.html`, `src/app.js`, `src/styles.css` | Una sola opción activa; teclado y foco visible; estado anunciado |
+| Inicialización y listener del selector: lee la preferencia, aplica el tema, actualiza `aria-pressed` y guarda `crm:theme` al cambiar | `src/app.js` | Cambio inmediato sin recarga; persistencia tras recargar; no altera la vista |
+| Paletas completas bajo `[data-theme="light"]` y `[data-theme="dark"]`; se retira `@media (prefers-color-scheme: dark)`; `color-scheme` por tema | `src/styles.css` | Ambos temas se fuerzan de forma determinista; tokens de fondo, texto, borde, acento, estados y chrome |
+| Tokens `--control-border`, `--control-border-hover`, `--chrome-border` y `--focus-ring` por tema; corrección del `outline` de `.ticket-row:focus-visible`; ajuste de `--border` estructural | `src/styles.css` | Controles y foco ≥ 3:1; bordes estructurales visibles en ambos temas |
+| Cobertura de `.topbar`, `.sidebar`, `.card`, tablas, formularios, `.overlay`, `.storage-warning`, `.config-error`, `.campaign-card`, `.commercial-column` y estados vacíos | `src/styles.css` | Recorrido de todas las vistas, modal, cajón y banner en ambos temas |
+| Estilos del selector: alto 40 px, borde visible, opción activa con `--accent` y `--on-accent`, hover y foco del topbar; en `< 640 px` puede mostrar solo iconos con nombre accesible | `src/styles.css` | Contraste, área táctil y no solapamiento con buscador/acción principal |
+
 ## Contratos de interfaz
 
 El contrato vive en [contracts/ui-polish.md](contracts/ui-polish.md) y fija:
 
-- **Tokens**: nombres, valor y tema de cada color y medida nueva.
+- **Tokens**: nombres, valor y tema de cada color y medida nueva, incluidos los tokens de tema y de borde de control.
 - **Contraste**: pares texto/fondo obligatorios con su ratio mínimo y la regla de sustitución cuando un hexadecimal no alcanza AA.
-- **DOM**: ids, clases y atributos (`data-status`, `data-result`, `data-critical`, `aria-sort`, `aria-hidden`) que las pruebas y la interfaz comparten.
-- **No regresión**: ids, `data-*` y listeners existentes que no cambian.
+- **DOM**: ids, clases y atributos (`data-status`, `data-result`, `data-critical`, `aria-sort`, `aria-hidden`, `data-theme`, `data-theme-option`, `aria-pressed`) que las pruebas y la interfaz comparten.
+- **No regresión**: ids, `data-*` y listeners existentes que no cambian; claves comerciales y `schemaVersion` intactos; `crm:theme` es la única clave nueva.
 
 ## Vista derivada y datos
 
-[data-model.md](data-model.md) documenta las dos únicas estructuras nuevas, ambas **derivadas y no persistentes**: `StageSummaryBar` y `ActivityBadge`. No hay entidades, campos ni migraciones.
+[data-model.md](data-model.md) documenta las estructuras derivadas no persistentes (`StageSummaryBar`, `KpiCriticalState`, `SortIndicatorState`, `ActivityBadge`, `ActivityTypeLabel`) y la única preferencia local nueva: `ThemePreference` en `crm:theme`. No hay entidades comerciales, campos ni migraciones.
 
 ## Estrategia de pruebas
 
@@ -220,6 +246,9 @@ El contrato vive en [contracts/ui-polish.md](contracts/ui-polish.md) y fija:
 | Integración | `tests/integration/dashboard.test.js` | KPIs críticos con y sin valor, formatos `66.7%`, `80.0 h`, `4.0 / 5`, título *Resumen del embudo* |
 | Integración | `tests/integration/tickets-inbox.test.js` | Orden del toolbar, pills de prioridad, clases `col-*` y flecha de orden |
 | Integración | `tests/integration/activities.test.js` | Badges por bucket, clases de acción, etiquetas `Reunión`/`Llamada`/`Nota`/`Correo` |
+| Unitaria | `tests/unit/theme.test.js` | `resolveTheme` (válido, inválido, ausente), `toggleTheme`, `readTheme`/`saveTheme` con storage que lanza error, `THEME_KEY === 'crm:theme'` y default `dark` |
+| Integración | `tests/integration/theme-toggle.test.js` | `data-theme` en `<html>`, dos opciones con `aria-pressed`, cambio sin recarga, persistencia en `crm:theme`, cobertura de vistas/overlays/banners y no alteración de claves comerciales |
+| Integración | `tests/integration/ui-shell.test.js`, `tests/integration/accessibility.test.js` | Selector presente y accesible; tokens de tema declarados bajo `[data-theme]`; sin `prefers-color-scheme` decidiendo el tema; foco visible |
 | Estática | `npm run lint`, `npm run format:check`, `npm run build` | Calidad y compilación |
 
 **Regla de no regresión**: la suite vigente debe seguir en verde. Las pruebas acopladas al markup de Actividades o de la tabla se actualizan en la misma tarea que el cambio, nunca se eliminan.
@@ -234,15 +263,23 @@ El contrato vive en [contracts/ui-polish.md](contracts/ui-polish.md) y fija:
 | `nowrap` en tablas provoca desbordes fuera de la tarjeta | Scroll de página | El scroll queda contenido en `.table-wrap`; se verifica `document.scrollingElement.scrollWidth` en 1280 px |
 | Badges con color corporativo sin contraste | Texto ilegible | El color identifica la categoría, pero el texto usa tokens AA (`--success`, `--warning-text`, `--danger`) |
 | Duplicar estilos de pill entre Panel y Tickets | Deriva visual | Una sola función `renderPriorityBadge` y una sola clase `.priority-badge` |
+| Destello del tema contrario al recargar | Mala percepción y parpadeo | `<html data-theme="dark">` estático y script bloqueante en `<head>` que aplica la preferencia antes del primer pintado |
+| El modo claro conserva el chrome oscuro y se percibe incompleto | Confusión sobre el alcance del tema | Se documenta que la cabecera/sidebar son identidad de marca; las superficies de contenido, overlays y banners sí cambian y se validan en el recorrido |
+| `localStorage` bloqueado o con cuota llena | El cambio de tema falla o rompe el arranque | `readTheme`/`saveTheme` capturan excepciones; el tema se aplica en memoria y la aplicación sigue usable |
+| Colores fijos por componente | Una vista no responde al tema | Auditoría de tokens en `styles.css`: cero hexadecimales fuera de `:root` y de los bloques `[data-theme]`; prueba de disciplina en `accessibility.test.js` |
+| Pruebas contaminadas por `crm:theme` | Resultados falsos o claves comerciales alteradas | Cada prueba limpia/restaura solo `crm:theme`; las aserciones de no regresión comparan `erp_base_module:*` y `schemaVersion` |
+| Cambio de tema con un modal abierto | Pérdida de foco o cierre inesperado | El cambio solo alterna el atributo y los tokens; no re-renderiza ni cierra overlays; se prueba abriendo modal y cajón antes y después del cambio |
+| El script temprano de `<head>` y `src/theme.js` divergen | El primer pintado y el selector no coinciden | El script inline solo lee `crm:theme`, valida `light`/`dark` y escribe `data-theme`; los valores y el default se prueban en `theme.test.js` y el módulo queda como fuente de verdad del resto de la lógica |
 
 ## Complejidad
 
-No se registran violaciones de la constitución. No hay proyectos, capas, dependencias ni abstracciones nuevas; el cambio se resuelve con tokens, reglas CSS, ajustes de markup y funciones puras de presentación.
+No se registran violaciones de la constitución. Se agrega un módulo de producción pequeño (`src/theme.js`) porque la lectura temprana y la persistencia del tema no pertenecen a ningún componente de dominio; no hay capas, dependencias ni abstracciones injustificadas. El resto se resuelve con tokens, reglas CSS, ajustes de markup y funciones puras de presentación.
 
 ## Entregables
 
-1. Especificación, plan, investigación, modelo derivado, contrato y guía de validación de `005`.
-2. Correcciones visuales de las seis áreas en `index.html`, `src/styles.css` y los componentes listados.
-3. Pruebas nuevas o ampliadas que cubren cada `SC-UI-*` verificable en jsdom.
+1. Especificación, plan, investigación, modelo de datos, contrato y guía de validación de `005`, actualizados con el selector de tema.
+2. Correcciones visuales de las siete áreas en `index.html`, `src/styles.css`, `src/theme.js` y los componentes listados.
+3. Pruebas nuevas o ampliadas que cubren cada `SC-UI-*` verificable en jsdom, incluidas las de tema y persistencia.
 4. Evidencia de `npm run lint`, `npm run format:check`, `npm test -- --run` y `npm run build` registrada en `README.md`.
-5. `quickstart.md` con el recorrido manual de aceptación y la tabla de contraste medida.
+5. `quickstart.md` con el recorrido manual de aceptación en ambos temas y la tabla de contraste medida.
+6. Verificación explícita de que `crm:theme` es la única clave nueva y de que `schemaVersion` `v5` y las claves comerciales permanecen intactos.

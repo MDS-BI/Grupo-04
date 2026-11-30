@@ -2,11 +2,11 @@
 
 **Feature**: `005-crm-ui-polish` | **Fecha**: 2026-11-29 | **Especificación**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md)
 
-## 1. Sin cambios en el dominio
+## 1. Sin cambios en el dominio comercial
 
-Esta iteración **no crea, modifica ni migra** entidades, campos, catálogos, estados, fórmulas ni claves de `localStorage`. El esquema persistente sigue siendo el de `001`/`004` (`schemaVersion` vigente), y las claves `erp_base_module:*` no cambian.
+Esta iteración **no crea, modifica ni migra** entidades, campos, catálogos, estados, fórmulas ni claves comerciales de `localStorage`. El esquema persistente sigue siendo el de `001`/`004` (`schemaVersion` `v5`), y las claves `erp_base_module:*` no cambian.
 
-Las únicas estructuras que se describen aquí son **vistas derivadas en memoria**, calculadas en cada render y nunca persistidas.
+Las únicas estructuras derivadas que se describen aquí son **vistas en memoria**, calculadas en cada render y nunca persistidas. La ampliación del tema agrega una **preferencia local de presentación** (`ThemePreference`) en una clave independiente, que no forma parte del esquema comercial ni de las migraciones.
 
 ## 2. `StageSummaryBar` (vista derivada del resumen del embudo)
 
@@ -105,14 +105,33 @@ Representa una fila del bloque *Resumen del embudo* del Panel.
 
 **Regla**: bajo `640 px` la grilla colapsa a una columna conservando el orden de lectura y tabulación.
 
-## 8. Resumen de impacto
+## 8. `ThemePreference` (preferencia local de presentación)
+
+| Campo | Tipo | Origen | Regla |
+|---|---|---|---|
+| `theme` | `'dark' \| 'light'` | `localStorage['crm:theme']` | Valor exacto; cualquier otro valor, ausencia o error de lectura se resuelve como `'dark'` |
+| `source` | `'stored' \| 'default' \| 'memory'` | Derivado | `stored` si la clave es válida; `default` si falta o es inválida; `memory` si `localStorage` no está disponible |
+| `persisted` | boolean | Derivado | `true` solo si la escritura de `crm:theme` terminó sin excepción |
+
+**Nota**: `source` forma parte del retorno de `readTheme` y `persisted` se deriva del resultado de `saveTheme`; ninguno de los dos se persiste. El único valor que se guarda es `theme`.
+
+**Reglas**
+
+1. La preferencia es local al navegador y al perfil; no se asocia a clientes, usuarios, empresas ni snapshots comerciales.
+2. `crm:theme` es la única clave nueva. No se escribe dentro de `erp_base_module:*`, no altera `schemaVersion` `v5` y no participa de migraciones ni respaldos.
+3. Si `localStorage` no está disponible, el tema se aplica en memoria y la interfaz sigue usable; no se muestra un error de almacenamiento comercial.
+4. El cambio de tema no modifica registros, totales, filtros ni formularios; solo actualiza el atributo `data-theme` y la preferencia.
+5. El valor por defecto es `'dark'`; el sistema operativo no decide el tema cuando la preferencia es explícita.
+
+## 9. Resumen de impacto
 
 | Elemento | Cambia | Persistencia |
 |---|---|---|
-| Entidades y campos | No | Sin cambios |
+| Entidades y campos comerciales | No | Sin cambios |
 | Estados del ciclo de vida | No | Sin cambios |
 | Fórmulas de indicadores | No | Sin cambios |
-| `schemaVersion` | No | Sin cambios |
+| `schemaVersion` | No | Sin cambios; sigue en `v5` |
 | Vistas derivadas | Sí (presentación) | No se persisten |
-| Tokens CSS | Sí (nuevos y ajustados) | N/A |
+| Tokens CSS y paletas de tema | Sí (nuevos y ajustados) | N/A |
+| `crm:theme` | Sí (nuevo) | Sí, preferencia local independiente |
 | Pruebas | Sí (nuevas y ampliadas) | N/A |

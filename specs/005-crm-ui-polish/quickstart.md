@@ -119,7 +119,26 @@ Con la aplicación vacía:
 
 **Resultado esperado**: estados distinguibles, acciones jerarquizadas y ortografía consistente.
 
-## 10. Escenario 7 — No regresión
+## 10. Escenario 7 - Selector de tema claro/oscuro
+
+**US-UI-06 · `FR-UI-029…035` · `SC-UI-021…026`**
+
+1. Abrir la aplicación en un perfil sin `crm:theme` (o borrar solo esa clave desde DevTools). La raíz debe declarar `data-theme="dark"` y la interfaz debe verse en oscuro desde el primer pintado, sin destello claro.
+2. Revisar la cabecera: el selector *Claro | Oscuro* debe estar visible junto a la acción principal; *Oscuro* debe ser la opción activa (`aria-pressed="true"`).
+3. Elegir *Claro*: la interfaz debe cambiar de inmediato sin recargar; `localStorage['crm:theme']` debe quedar en `"light"`; *Claro* debe quedar activa y *Oscuro* inactiva.
+4. Recorrer Panel, Clientes, Oportunidades, Tickets y Campañas: fondos, tarjetas, tablas, formularios, badges, barras del embudo y estados vacíos deben usar la paleta clara; el texto y los bordes deben seguir legibles.
+5. Abrir un modal, un cajón de edición y un banner de advertencia/migración: deben heredar el tema claro sin texto claro sobre fondo claro ni bordes invisibles.
+6. Recargar: la aplicación debe abrir en claro, sin destello oscuro, y el selector debe recordar la elección.
+7. Volver a *Oscuro* y repetir los puntos 4 y 5: todas las superficies deben usar la paleta oscura y conservar contraste.
+8. Operar el selector solo con teclado (Tab, Enter y Espacio): debe recibir foco visible, anunciar nombre y estado, y cambiar el tema sin perder filtros ni formularios en curso. Abrir después un modal y un cajón: deben usar el tema elegido y conservar su contenido y foco.
+9. Escribir un valor inválido en `crm:theme` (por ejemplo `"system"`, `"DARK"` o `{`) y recargar: debe abrir en oscuro y el selector debe seguir funcionando.
+10. Simular un `localStorage` no disponible (modo privado o bloqueo desde DevTools): la aplicación debe abrir en oscuro, el selector debe cambiar el tema en memoria y no debe aparecer un error bloqueante.
+11. Comparar `localStorage` antes y después de diez cambios: solo debe aparecer o cambiar `crm:theme`; `schemaVersion` debe seguir en `v5` y las claves `erp_base_module:*` no deben cambiar.
+12. Reducir la ventana a 390 px: el selector debe seguir accesible (puede mostrar solo iconos), sin solaparse con el buscador ni con la acción principal.
+
+**Resultado esperado**: el tema se elige y se conserva, el default es oscuro, ambas paletas cubren toda la interfaz y el esquema comercial queda intacto.
+
+## 11. Escenario 8 - No regresión
 
 **`NFR-UI-003`, `NFR-UI-005`, `SC-UI-019`**
 
@@ -128,12 +147,12 @@ Con la aplicación vacía:
 3. Ejecutar `npm run build`: compilación correcta.
 4. Crear, editar y eliminar un cliente; crear una oportunidad y moverla de etapa; crear y resolver un ticket. Todo debe seguir funcionando.
 5. Recargar con datos existentes: no debe aparecer migración, advertencia ni pérdida de registros.
-6. Comparar `localStorage` antes y después de los ajustes visuales: las claves y `schemaVersion` no cambian.
+6. Comparar `localStorage` antes y después de los ajustes visuales: las claves comerciales y `schemaVersion` no cambian; la única clave nueva es `crm:theme`.
 7. Comprobar en 390 px que la navegación, el drawer y las tarjetas de tabla siguen operativos.
 
-## 11. Tabla de contraste para la revisión
+## 12. Tabla de contraste para la revisión
 
-| Elemento | Fondo | Texto | Ratio mínimo |
+| Elemento | Fondo | Color evaluado | Ratio mínimo |
 |---|---|---|---|
 | Acción primaria | `#0F766E` | `#FFFFFF` | 4.5:1 |
 | Acción primaria hover | `#115E59` | `#FFFFFF` | 4.5:1 |
@@ -146,8 +165,22 @@ Con la aplicación vacía:
 | Cifra de KPI crítico (claro) | `#FFFFFF` | `#B42318` | 4.5:1 |
 | Cifra de KPI crítico (oscuro) | `#0F1726` | `#F87171` | 4.5:1 |
 | Foco en topbar | `#111827` | `#F8FAFC` | 3:1 |
+| Texto principal (claro) | `#FFFFFF` | `#0F172A` | 4.5:1 |
+| Texto atenuado (claro) | `#FFFFFF` | `#52606F` | 4.5:1 |
+| Borde de control (claro) | `#FFFFFF` | `#7C8A9C` | 3:1 |
+| Texto principal (oscuro) | `#111A2B` | `#F1F5F9` | 4.5:1 |
+| Texto atenuado (oscuro) | `#111A2B` | `#AAB6C8` | 4.5:1 |
+| Borde de control (oscuro) | `#111A2B` | `#64748B` | 3:1 |
+| Borde estructural (claro) | `#F7F8FA` | `#C3CDDE` | 1.5:1 y visible |
+| Borde estructural (oscuro) | `#111A2B` | `#334155` | 1.5:1 y visible |
+| Foco de contenido (claro) | `#FFFFFF` | `#0F766E` | 3:1 |
+| Foco de contenido (oscuro) | `#111A2B` | `#2DD4BF` | 3:1 |
+| Borde del selector (claro) | `#123C36` | `#94A3B8` | 3:1 |
+| Borde del selector (oscuro) | `#0A101C` | `#94A3B8` | 3:1 |
+| Banner de aviso (claro) | `#FFF8E1` | `#8A6100` | 4.5:1 |
+| Banner de aviso (oscuro) | `#3A2F12` | `#FBBF24` | 4.5:1 |
 
-## 12. Lista de comprobación final
+## 13. Lista de comprobación final
 
 - [ ] No hay texto oscuro sobre acción primaria ni ítem activo.
 - [ ] El buscador es oscuro, con borde, texto y placeholder correctos.
@@ -169,4 +202,10 @@ Con la aplicación vacía:
 - [ ] Completada, Pendiente y Vencida se distinguen sin leer.
 - [ ] Las acciones de actividad son botones compactos y jerarquizados.
 - [ ] Los tipos se leen `Reunión`, `Llamada`, `Nota`, `Correo`.
+- [ ] El selector de tema está visible en la cabecera y se opera con teclado.
+- [ ] Sin preferencia guardada, la aplicación abre en oscuro y sin destello.
+- [ ] Claro y oscuro se aplican a Panel, Clientes, Oportunidades, Tickets, Campañas, modales, cajones y banners.
+- [ ] `crm:theme` guarda `"light"` o `"dark"` y la elección se conserva al recargar.
+- [ ] Un valor inválido o un storage no disponible cae en oscuro sin bloquear la aplicación.
+- [ ] El esquema `v5`, las claves `erp_base_module:*` y las migraciones no cambian.
 - [ ] La suite, el lint, el formato y el build pasan sin regresiones.

@@ -21,6 +21,9 @@ Este documento resuelve las decisiones técnicas de la iteración. No quedan `NE
 | `.link-button` tiene `text-decoration: underline`, `padding: 0` y un solo color | `styles.css` + `activity-list.js` | Las tres acciones parecen el mismo enlace |
 | `ACTIVITY_TYPES` almacena en minúsculas y el `<option>` pinta el valor crudo | `crm-rules.js`, `activity-form.js` | `reunion`, `llamada`, `nota`, `correo` visibles |
 | La etiqueta de `category` nace como `--` | `app.js` (`ensureCategoryControl`) | Placeholder no descriptivo |
+| El tema oscuro se activa solo con `@media (prefers-color-scheme: dark)` y no hay selector | `src/styles.css` (bloque final) | El usuario no puede elegir ni conservar claro/oscuro |
+| No existe `crm:theme` ni una preferencia local de tema | búsqueda en `src/` y `tests/` | Se agrega una clave independiente, fuera del esquema comercial `v5` |
+| Los tokens de borde actuales son sutiles (`--border: #E4E7EC` en claro, `#243049` en oscuro) | `src/styles.css` `:root` y bloque oscuro | Los controles necesitan un token de borde con ≥ 3:1; los separadores estructurales deben seguir visibles |
 
 ## 2. Contraste: mediciones y sustituciones
 
@@ -148,3 +151,49 @@ Ratios calculados con la fórmula WCAG 2.x sobre los colores reales del tema cla
 | Ancho máximo de Clientes/Actividades | 1200 px | Sí, un token de ancho |
 | Alcance de los placeholders | Selectores vacíos de Clientes y Actividades; los de Oportunidades y Tickets conservan su copy actual | Sí, por formulario |
 | Pills de prioridad en Tickets | Mismas clases `.priority-badge` del Panel | Sí, una función compartida |
+| Tema de la interfaz | Oscuro por defecto; el usuario puede elegir claro y la preferencia se guarda en `crm:theme` | Sí, cambiando el default y la clave en `src/theme.js` |
+
+## 15. Tema claro/oscuro
+
+### 15.1 Decisiones
+
+- **Atributo explícito, no media query**: el tema se decide por `data-theme="light"`/`"dark"` sobre `<html>`. Se elimina `@media (prefers-color-scheme: dark)` como fuente de verdad. Así la elección del usuario es determinista y se puede probar en jsdom sin simular el sistema operativo.
+- **Oscuro por defecto**: `DEFAULT_THEME = 'dark'`. El HTML nace con `data-theme="dark"` y un script bloqueante en `<head>` lee `crm:theme` antes del primer pintado. Si la clave falta, es inválida o el storage lanza una excepción, se mantiene oscuro.
+- **Clave independiente**: `THEME_KEY = 'crm:theme'`, valores exactos `"dark"` y `"light"`. No se usa `erp_base_module:*`, no se toca `schemaVersion` `v5`, no se ejecuta una migración y la preferencia no se incluye en snapshots ni respaldos comerciales.
+- **Persistencia tolerante**: `readTheme` y `saveTheme` capturan excepciones de `localStorage`. Si no se puede guardar, el tema cambia en memoria durante la sesión y la aplicación no se bloquea.
+- **Selector de dos botones**: `#theme-selector` con `role="group"` y dos opciones `[data-theme-option="light"|"dark"]` con `aria-pressed`. Es más explícito que un único botón y evita ambigüedad entre “estado actual” y “acción”. En pantalla angosta se oculta el texto visible, no el nombre accesible.
+- **Cobertura por tokens**: las paletas se declaran completas en `[data-theme="light"]` y `[data-theme="dark"]`; `:root` conserva escalas comunes. Los componentes no llevan colores por vista. El chrome (topbar/sidebar) conserva su identidad oscura de marca en ambos temas; las superficies de contenido, overlays y banners sí cambian.
+- **Bordes**: se agregan `--control-border` y `--control-border-hover` para controles interactivos (≥ 3:1) y se ajusta `--border` estructural para que siga visible en ambos temas (≥ 1.5:1). Los inputs, selects y botones secundarios que hoy usan `--border` pasan a `--control-border`; `--field-border-hover` se alinea con `--control-border-hover`. Los anillos de foco usan `--focus-ring` en contenido —`#0F766E` en claro y `#2DD4BF` en oscuro— y `--focus-on-dark` en el chrome.
+- **Sin recarga ni re-render de datos**: el cambio solo actualiza el atributo, `colorScheme` y `aria-pressed`; no vuelve a cargar colecciones, no cierra overlays y no altera filtros ni formularios.
+- **Arranque temprano mínimo**: el script inline de `<head>` solo lee `crm:theme`, valida `light`/`dark` y escribe `data-theme`; no duplica el resto de la API. `src/theme.js` es la fuente de verdad para el selector y la persistencia, y las pruebas fijan la misma clave y los mismos valores en ambos puntos.
+
+### 15.2 Contraste medido
+
+| Par | Tema | Ratio | ¿Cumple? |
+|---|---|---|---|
+| Texto `#0F172A` sobre superficie `#FFFFFF` | Claro | 17.85:1 | Sí (AA) |
+| Texto atenuado `#52606F` sobre `#FFFFFF` | Claro | 6.44:1 | Sí (AA) |
+| Borde de control `#7C8A9C` sobre `#FFFFFF` | Claro | 3.52:1 | Sí (no textual) |
+| Borde estructural `#C3CDDE` sobre `#F7F8FA` | Claro | 1.51:1 | Sí (visible) |
+| Foco `#0F766E` sobre `#FFFFFF` | Claro | 5.47:1 | Sí (no textual) |
+| Texto `#F1F5F9` sobre superficie `#111A2B` | Oscuro | 15.89:1 | Sí (AA) |
+| Texto atenuado `#AAB6C8` sobre `#111A2B` | Oscuro | 8.48:1 | Sí (AA) |
+| Borde de control `#64748B` sobre `#111A2B` | Oscuro | 3.66:1 | Sí (no textual) |
+| Borde estructural `#334155` sobre `#111A2B` | Oscuro | 1.68:1 | Sí (visible) |
+| Foco `#2DD4BF` sobre `#111A2B` | Oscuro | 9.35:1 | Sí (no textual) |
+| Borde del selector `#94A3B8` sobre chrome `#123C36` | Claro | 4.75:1 | Sí (no textual) |
+| Borde del selector `#94A3B8` sobre chrome `#0A101C` | Oscuro | 7.42:1 | Sí (no textual) |
+| Banner de aviso `#8A6100` sobre `#FFF8E1` | Claro | 5.21:1 | Sí (AA) |
+| Banner de aviso `#FBBF24` sobre `#3A2F12` | Oscuro | 7.89:1 | Sí (AA) |
+| Banner de error `#B42318` sobre `#FDECEA` | Claro | 5.75:1 | Sí (AA) |
+| Banner de error `#F87171` sobre `#3A1518` | Oscuro | 5.84:1 | Sí (AA) |
+
+**Regla**: si un valor de la paleta no alcanza el mínimo, se ajusta el token del tema correspondiente y se registra aquí; no se introduce un color fijo en el componente.
+
+### 15.3 Alternativas descartadas
+
+- **Mantener `prefers-color-scheme` y agregar un toggle solo visual**: no permite forzar el tema ni garantizar el default oscuro; el sistema seguiría decidiendo.
+- **Guardar el tema dentro del snapshot comercial**: contamina el esquema `v5`, obliga a migrar y mezcla preferencia de presentación con datos del CRM.
+- **Dos hojas de estilo separadas**: duplica reglas y dificulta mantener un único sistema de tokens.
+- **Un solo botón con `aria-pressed`**: es válido, pero el par de opciones *Claro*/*Oscuro* hace visible la elección y reduce la ambigüedad para usuarios y pruebas.
+- **Sincronizar entre pestañas con `storage` en esta iteración**: agrega listeners y casos de foco que no son necesarios para el requisito; se documenta como fuera de alcance y la preferencia se aplica al abrir o recargar.

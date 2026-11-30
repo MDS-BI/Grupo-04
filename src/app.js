@@ -111,6 +111,7 @@ import {
   openTextDialog
 } from './components/ui-overlay.js';
 import { renderEmptyState } from './components/ui.js';
+import { readTheme, saveTheme, applyTheme as applyPreferredTheme } from './theme.js';
 import { renderFilterChips, syncFilterChips } from './components/filter-chips.js';
 import { openQuickCreateClient } from './components/quick-create-client.js';
 import {
@@ -2600,7 +2601,7 @@ function openClientFromList(entityId) {
   qs('entity-detail').scrollIntoView?.({ block: 'start' });
 }
 
-function applyTheme(config) {
+function applyAccentTheme(config) {
   document.documentElement.style.setProperty('--accent', config.theme.accentColor);
 }
 
@@ -3348,6 +3349,14 @@ function wireEvents() {
     if (!showModule('entities')) return;
     openFormDrawer('entities', 'new');
   });
+  document.querySelectorAll('[data-theme-option]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const theme = applyPreferredTheme(button.dataset.themeOption);
+      saveTheme(theme);
+      syncThemeSelector(theme);
+      button.focus();
+    });
+  });
   qs('commercial-columns').addEventListener('click', (event) => {
     const card = event.target.closest('button[data-opportunity-id]');
     if (card && showModule('documents')) editOpportunityById(card.dataset.opportunityId);
@@ -3636,11 +3645,27 @@ function wireEvents() {
   }
 }
 
+function syncThemeSelector(theme) {
+  document.querySelectorAll('[data-theme-option]').forEach((button) => {
+    const active = button.dataset.themeOption === theme;
+    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute(
+      'aria-label',
+      active
+        ? `Tema ${theme === 'light' ? 'claro' : 'oscuro'} (actual)`
+        : `Cambiar a tema ${theme === 'light' ? 'claro' : 'oscuro'}`
+    );
+  });
+}
+
 export function initApp(resolved) {
   const recovery = recoverPendingOperation();
   showConfigErrors(resolved.errors, resolved.conflicts);
   setActiveConfig(resolved.config);
-  applyTheme(resolved.config);
+  applyAccentTheme(resolved.config);
+  const { theme } = readTheme();
+  applyPreferredTheme(theme);
+  syncThemeSelector(theme);
   document.body.classList.toggle('crm', isCrmProfile(resolved.config));
   renderLogo(qs('logo-mark'));
   applyLabels(resolved.config);

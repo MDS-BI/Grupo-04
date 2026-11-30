@@ -8,9 +8,13 @@
 
 **Iteración**: sexta iteración de interfaz, sobre el CRM ya implementado (`001` a `004`)
 
+**Ampliación**: 2026-11-29 — selector de tema claro/oscuro (US-UI-06)
+
 **Especificaciones relacionadas**: [Módulo CRM](../001-crm-module/spec.md), [Rediseño de interfaz](../002-crm-ui-refresh/spec.md), [Campañas y partidas](../003-crm-campanas/spec.md), [Ticket de post-venta](../004-ticket-postventa/spec.md)
 
 **Entrada**: Descripción del usuario: «Correcciones globales de contraste, buscador, tipografía del menú y ancho de contenedores; separación y alineación de los datos de las tarjetas del embudo; título, escala y color del resumen del embudo en el Panel; reorganización de filtros y legibilidad de la tabla de Tickets; formulario de Clientes en dos columnas; y diferenciación de estados y acciones en Actividades registradas».
+
+**Ampliación solicitada**: «Agregar al spec 005 todo lo necesario para implementar un selector de modo claro/oscuro. La preferencia debe guardarse en una clave independiente de `localStorage` (`crm:theme` con valores `"dark"` o `"light"`), sin alterar el esquema comercial `v5` ni las migraciones. El modo oscuro actual queda como predeterminado si no hay preferencia guardada. Las variables CSS `[data-theme="light"]` y `[data-theme="dark"]` deben aplicarse en toda la interfaz —Panel, Clientes, Oportunidades, Tickets, Campañas, modales y banners— con buen contraste de texto y bordes».
 
 ## Propósito
 
@@ -26,8 +30,10 @@ El CRM ya cubre el flujo comercial y de soporte, pero la capa visual todavía ob
 - Los filtros de Tickets se apilan y la tabla recorta la columna Estado, el folio y el técnico.
 - El formulario de Clientes apila siete campos y empuja el guardado fuera de la primera pantalla.
 - En Actividades, «Completada» y «Pendiente» comparten color, las acciones parecen enlaces y los tipos aparecen en minúscula.
+- No existe un control dentro de la aplicación para elegir entre modo claro y oscuro: la apariencia la decide el sistema operativo.
+- Sin una preferencia guardada, la demo puede abrir en claro aunque el producto se haya diseñado y validado en oscuro; además, la elección no se conserva entre sesiones.
 
-Esta iteración **no agrega funcionalidad de negocio**. Corrige legibilidad, jerarquía y consistencia para que el producto existente se pueda usar y demostrar sin fricción visual.
+Esta iteración **no agrega funcionalidad de negocio**. Corrige legibilidad, jerarquía y consistencia para que el producto existente se pueda usar y demostrar sin fricción visual. La ampliación del tema agrega únicamente una preferencia local de presentación: no crea entidades, campos ni reglas comerciales.
 
 ## Diagnóstico y alcance del cambio
 
@@ -52,6 +58,11 @@ Esta iteración **no agrega funcionalidad de negocio**. Corrige legibilidad, jer
 | **D17** | «Completada» y «Pendiente» usan el mismo verde; el badge no se alinea al extremo del encabezado. | Hay que leer el texto para distinguir estados. | Completada en verde, Pendiente en ámbar, Vencida en rojo; badge al extremo derecho. |
 | **D18** | *Marcar como completada*, *Editar* y *Eliminar* parecen enlaces subrayados, del mismo color y demasiado juntos. | No hay jerarquía entre acción segura y acción destructiva. | Botones compactos, sin subrayado, separados y con jerarquía visual por variante. |
 | **D19** | Los tipos de actividad aparecen como `reunion`, `llamada`, `nota`, `correo`. | Ortografía y capitalización inconsistentes con el resto de la interfaz. | `Reunión`, `Llamada`, `Nota`, `Correo`. |
+| **D20** | No hay un control visible para cambiar entre modo claro y oscuro; el tema lo decide el sistema operativo. | El usuario no puede elegir la apariencia que necesita en cada entorno. | Selector de dos estados, visible y accesible en la cabecera de todas las vistas. |
+| **D21** | Sin preferencia guardada, la interfaz hereda el tema del sistema; puede abrir en claro aunque la demo se haya preparado en oscuro. | La primera impresión y la legibilidad dependen del equipo, no del producto. | Sin preferencia válida, la interfaz abre siempre en modo oscuro. |
+| **D22** | El tema oscuro se activa solo con `prefers-color-scheme`; no existe un ámbito explícito que permita forzar claro u oscuro. | No se puede ofrecer una elección estable ni probar ambos temas de forma determinista. | Paletas completas bajo `[data-theme="light"]` y `[data-theme="dark"]` aplicadas a toda la interfaz. |
+| **D23** | Modales, banners, Campañas y tableros dependen de tokens globales, pero no hay una verificación de que todos respondan al tema activo. | Una superficie puede quedar con texto o borde ilegible al cambiar de tema. | Todas las superficies consumen las variables del tema activo, con contraste de texto y bordes verificado. |
+| **D24** | No existe un criterio de persistencia separado del esquema comercial. | Guardar la preferencia podría confundirse con datos del CRM o con una migración. | Clave independiente `crm:theme`, fuera del esquema `v5` y de las migraciones existentes. |
 
 ## Alcance
 
@@ -63,16 +74,19 @@ Esta iteración **no agrega funcionalidad de negocio**. Corrige legibilidad, jer
 - **Tickets**: *Nuevo ticket* junto al título de la vista, filtros en una fila con etiquetas sobre selectores, tabla con desplazamiento horizontal contenido, celdas sin salto de línea, pills de prioridad y flecha de orden.
 - **Clientes**: formulario en grilla de dos columnas, descripción a todo el ancho, placeholders descriptivos y asterisco de obligatorio diferenciado.
 - **Actividades**: badges de estado diferenciados y alineados, acciones como botones compactos con jerarquía, y capitalización correcta de los tipos.
+- **Tema claro/oscuro**: selector de dos estados en la cabecera, modo oscuro como predeterminado, preferencia persistente en `crm:theme`, paletas completas bajo `[data-theme="light"]` y `[data-theme="dark"]`, y cobertura de Panel, Clientes, Oportunidades, Tickets, Campañas, Actividades, modales, cajones y banners.
 - **Accesibilidad**: contraste WCAG AA en los pares de color tocados, foco visible conservado y señal no cromática en todos los estados (texto o icono además del color).
 
 ### Fuera de alcance
 
-- Modelo de datos, entidades, campos, catálogos, estados, fórmulas, validaciones, `schemaVersion` y claves de almacenamiento.
+- Modelo de datos comercial, entidades, campos, catálogos, estados, fórmulas, validaciones, `schemaVersion` y claves de almacenamiento comercial (`erp_base_module:*`).
 - Nuevas funcionalidades de negocio, módulos, vistas, secciones o rutas.
 - Backend, autenticación, permisos, sincronización, exportación, correo real o adjuntos.
 - Nuevas dependencias, librerías de UI, iconos remotos, fuentes externas, CDN o frameworks de CSS.
 - Rediseño del sistema de diseño vigente de `002`: esta iteración corrige y completa sus reglas, no las reemplaza.
-- Tema oscuro completo, cambio de identidad de marca o cambio de paleta general.
+- Temas automáticos por horario o por sistema operativo, más de dos temas, modo de alto contraste, temas personalizados por usuario o empresa, y sincronización del tema entre dispositivos.
+- Cambio de identidad de marca, de la paleta de acento o de la estructura del chrome; el modo claro cambia las superficies de contenido, no la identidad visual.
+- Sincronización en vivo del tema entre pestañas abiertas; la preferencia se aplica al abrir o recargar cada pestaña.
 - Drag & drop del embudo, nuevas métricas, nuevos indicadores o nuevos cálculos de negocio.
 - Pruebas visuales automatizadas, capturas comparativas o auditorías con participantes reales.
 - Datos de demostración nuevos o carga automática de datos.
@@ -80,10 +94,16 @@ Esta iteración **no agrega funcionalidad de negocio**. Corrige legibilidad, jer
 ### Supuestos de alcance
 
 - Los valores de color y medida indicados en esta especificación son **requisitos visuales verificables**, no una prescripción de implementación: se pueden expresar con los tokens existentes siempre que el resultado medido coincida.
-- Las vistas afectadas son las que ya existen: Panel, Embudo comercial, Clientes, Tickets y Actividades.
+- Las vistas afectadas son las que ya existen: Panel, Embudo comercial, Clientes, Oportunidades, Tickets, Campañas, Actividades y Papelera, además de modales, cajones y banners. Las correcciones de lectura de `US-UI-01` a `US-UI-05` se concentran en Panel, Embudo, Clientes, Tickets y Actividades; el tema cubre toda la aplicación.
 - El ancho de referencia para validar es una pantalla de escritorio de 1280 px o más; los cortes responsive existentes (`900 px` y `640 px`) se conservan.
 - *Pendiente* se resuelve en **ámbar** (#F59E0B), porque el rojo queda reservado a *Vencida* y el azul ya identifica etapas abiertas del embudo.
 - Donde el texto actual ya está correctamente escrito, solo se elimina el formato en mayúsculas; no se reescribe el nombre del módulo.
+- La preferencia de tema es local al navegador y al perfil: no viaja con los datos comerciales, no se sincroniza entre dispositivos y no se asocia a un cliente ni a un usuario del CRM.
+- `crm:theme` es la única clave nueva de `localStorage`; las claves `erp_base_module:*`, el `schemaVersion` `v5` y las migraciones existentes no se tocan.
+- Si `crm:theme` falta, está vacía, contiene otro valor o no se puede leer, la interfaz usa **oscuro** como valor seguro.
+- La cabecera y el menú lateral conservan su identidad oscura de marca en ambos temas; el modo claro afecta las superficies de contenido, tarjetas, tablas, formularios, modales, cajones y banners. Todos esos elementos consumen variables del tema activo.
+- La elección explícita del usuario prevalece sobre `prefers-color-scheme`; el sistema operativo no vuelve a decidir el tema mientras exista una preferencia válida.
+- El selector se prueba en escritorio y en pantalla angosta; en anchos reducidos puede mostrar solo iconos, pero conserva nombre accesible y estado.
 
 ## Escenarios de usuario y pruebas
 
@@ -171,6 +191,25 @@ Como **ejecutivo comercial**, quiero completar el formulario de Clientes en dos 
 7. **Dado** las acciones de una actividad, **cuando** se muestran, **entonces** aparecen como botones compactos sin subrayado, separados entre sí: *Marcar como completada* con fondo turquesa sutil, *Editar* neutro con borde, *Eliminar* en rojo suave.
 8. **Dado** una actividad de tipo reunión, llamada, nota o correo, **cuando** se muestra su metadato, **entonces** se lee `Reunión`, `Llamada`, `Nota` o `Correo`.
 
+### US-UI-06 — Elegir el modo de lectura de la interfaz (Prioridad: P2)
+
+Como **usuario del CRM**, quiero elegir entre modo claro y oscuro desde la cabecera, con mi elección recordada, para **leer la aplicación cómodamente en entornos de luz distinta sin depender de la configuración del sistema operativo**.
+
+**Por qué esta prioridad**: la preferencia afecta todas las pantallas y la demo se presenta en oscuro; se entrega después de las correcciones de lectura, pero antes del cierre de la iteración porque condiciona la validación visual de todas las vistas.
+
+**Prueba independiente**: abrir la aplicación en un perfil sin preferencia y comprobar que inicia en oscuro; cambiar a claro y recorrer Panel, Clientes, Oportunidades, Tickets y Campañas; abrir un modal, un cajón y un banner; recargar y confirmar que la elección se conserva; inspeccionar `crm:theme`; probar un valor inválido y un almacenamiento no disponible.
+
+**Escenarios de aceptación**:
+
+1. **Dado** un navegador sin `crm:theme`, **cuando** se abre la aplicación, **entonces** la raíz del documento declara el tema oscuro, la paleta oscura se aplica desde el primer pintado y el selector muestra *Oscuro* como opción activa.
+2. **Dado** el tema oscuro activo, **cuando** se elige *Claro*, **entonces** la interfaz cambia de inmediato sin recargar, `crm:theme` queda en `"light"` y el selector muestra *Claro* como opción activa.
+3. **Dado** `crm:theme = "light"`, **cuando** se recarga la aplicación, **entonces** vuelve a abrir en claro, sin destello de la paleta oscura y con el selector en *Claro*.
+4. **Dado** cualquiera de las vistas Panel, Clientes, Oportunidades, Tickets y Campañas, **cuando** se cambia el tema, **entonces** fondos, superficies, texto, bordes, tablas, formularios y estados vacíos usan la paleta activa y mantienen contraste AA.
+5. **Dado** un modal, un cajón de edición o un banner de advertencia, **cuando** se abre con un tema activo, **entonces** hereda ese tema y no muestra texto oscuro sobre fondo oscuro ni texto claro sobre fondo claro.
+6. **Dado** `crm:theme` con un valor inválido o un `localStorage` que lanza error, **cuando** se abre o se usa la aplicación, **entonces** se aplica oscuro, el selector sigue siendo operable y no aparece un error bloqueante.
+7. **Dado** el selector de tema, **cuando** se recorre con Tab y se activa con Enter o Espacio, **entonces** recibe foco visible, anuncia su nombre y estado, y cambia el tema sin perder el contexto de la vista ni los datos en curso.
+8. **Dado** un recorrido de diez cambios de tema, **cuando** se comparan las claves de `localStorage` antes y después, **entonces** solo aparece o cambia `crm:theme`; `schemaVersion` sigue en `v5`, las claves `erp_base_module:*` no cambian y no se ejecuta ninguna migración.
+
 ### Casos límite
 
 - **KPI crítico en cero**: no recibe franja ni color de alerta; vuelve al estilo neutro sin dejar de mostrar `0`.
@@ -186,7 +225,15 @@ Como **ejecutivo comercial**, quiero completar el formulario de Clientes en dos 
 - **Actividad vencida y pendiente a la vez**: prevalece el estado *Vencida*; no se muestran dos badges contradictorios.
 - **Actividad completada sin acciones destructivas**: *Marcar como completada* desaparece o queda inutilizable; *Editar* y *Eliminar* conservan su jerarquía.
 - **Foco por teclado**: todos los botones y badges interactivos conservan un anillo de foco visible sobre el nuevo fondo; el cambio de contraste no lo elimina.
-- **Datos existentes**: ningún ajuste visual altera registros, totales ni el contenido almacenado.
+- **Preferencia ausente o inválida**: si `crm:theme` no existe, está vacía, contiene `"system"`, mayúsculas, JSON u otro valor, se usa oscuro; el valor inválido no se interpreta como una tercera opción.
+- **Almacenamiento no disponible**: si leer o escribir `crm:theme` lanza una excepción (modo privado, cuota, permisos), la aplicación abre en oscuro y permite cambiar de tema en memoria durante la sesión; no se muestra un error de almacenamiento comercial.
+- **Primer pintado**: la paleta correcta se aplica antes de mostrar contenido; no se acepta un destello visible del tema contrario al recargar.
+- **Sistema operativo en sentido contrario**: un sistema en claro no fuerza el modo claro si la preferencia guardada es oscura, y viceversa; la elección explícita prevalece.
+- **Cambio de tema con un modal abierto**: el cambio no cierra ni re-renderiza un overlay abierto; si el selector queda detrás del velo y no es alcanzable, el tema se cambia al cerrarlo y el siguiente overlay usa el tema vigente.
+- **Pantalla angosta**: el selector puede reducirse a iconos, pero conserva nombre accesible, estado, foco visible y área táctil suficiente; no se solapa con el buscador ni con la acción principal.
+- **Movimiento reducido**: el cambio de tema no ejecuta una transición nueva cuando el usuario prefiere movimiento reducido.
+- **Campañas, banners y estados vacíos**: las tarjetas de campaña, los banners de almacenamiento/migración y los estados vacíos usan la paleta activa; ningún texto o borde desaparece por falta de token.
+- **Datos existentes**: ningún ajuste visual altera registros, totales ni el contenido almacenado. La preferencia de tema no se guarda dentro del esquema comercial ni cuenta como operación del CRM.
 
 ## Requisitos
 
@@ -239,22 +286,39 @@ Como **ejecutivo comercial**, quiero completar el formulario de Clientes en dos 
 - **FR-UI-027**: Las acciones *Marcar como completada*, *Editar* y *Eliminar* DEBEN presentarse como botones compactos (relleno 4×10 px, radio 6 px, 13 px), sin subrayado y separados por 8 px. *Marcar como completada* DEBE usar un fondo turquesa sutil; *Editar* un estilo neutro (#CBD5E1) con borde sutil; *Eliminar* rojo suave (#F87171). La jerarquía destructiva DEBE ser reconocible sin leer el texto.
 - **FR-UI-028**: Los tipos de actividad DEBEN mostrarse capitalizados y con tilde: `Reunión`, `Llamada`, `Nota` y `Correo`, en todos los lugares donde aparezcan (lista, detalle, formulario y metadatos).
 
-### Calidad transversal (NFR-UI-001 a NFR-UI-006)
+### Tema claro/oscuro (FR-UI-029 a FR-UI-035)
+
+- **FR-UI-029**: La cabecera DEBE ofrecer un selector de tema de dos estados —*Claro* y *Oscuro*— visible en todas las vistas. El estado activo DEBE ser reconocible por texto o icono además del color, y el control DEBE ser operable con teclado (Tab, Enter y Espacio), conservar foco visible y exponer nombre accesible y estado (`aria-pressed` o equivalente) a tecnologías de asistencia.
+- **FR-UI-030**: Si no existe una preferencia válida, la interfaz DEBE abrir en modo **oscuro**. La preferencia DEBE guardarse en la clave independiente `crm:theme` con los valores exactos `"dark"` o `"light"`; cualquier otro valor, ausencia o error de lectura DEBE resolverse como oscuro.
+- **FR-UI-031**: El tema DEBE aplicarse como atributo `data-theme="light"` o `data-theme="dark"` sobre la raíz del documento y DEBE quedar aplicado antes del primer pintado. El cambio DEBE ser inmediato, sin recargar la página, sin perder el estado de la vista, filtros, formularios o modales, y DEBE persistir al recargar.
+- **FR-UI-032**: Las paletas DEBEN declararse completas bajo los selectores `[data-theme="light"]` y `[data-theme="dark"]`, incluyendo fondo, superficie, superficie de campo, texto, texto atenuado, bordes, acento, estados de éxito/aviso/peligro, chrome, sidebar, overlays y sombras. Las vistas y componentes NO DEBEN introducir colores fijos por vista que ignoren el tema activo.
+- **FR-UI-033**: En ambos temas, el texto normal DEBE alcanzar contraste ≥ 4.5:1 sobre su fondo real; el texto grande y los elementos no textuales DEBEN alcanzar ≥ 3:1. Los bordes de controles interactivos (campos, selectores, botones secundarios y selector de tema) y los anillos de foco DEBEN alcanzar ≥ 3:1; los bordes estructurales de tarjetas, tablas y separadores DEBEN permanecer visibles en ambos temas. Ningún texto o borde puede desaparecer por cambiar de tema.
+- **FR-UI-034**: El tema activo DEBE aplicarse a Panel, Clientes, Oportunidades, Tickets, Campañas, Actividades, Papelera, modales, cajones, banners de almacenamiento y migración, estados vacíos, tablas, formularios y tarjetas del embudo. Una superficie abierta después del cambio DEBE usar el tema vigente.
+- **FR-UI-035**: La preferencia de tema DEBE ser independiente del esquema comercial: NO DEBE modificar `schemaVersion` `v5`, las claves `erp_base_module:*`, las migraciones, los registros, los totales ni las validaciones. Si `localStorage` no está disponible, el cambio de tema DEBE seguir funcionando en memoria sin bloquear la aplicación.
+
+### Calidad transversal (NFR-UI-001 a NFR-UI-009)
 
 - **NFR-UI-001**: Todos los pares texto/fondo tocados por esta iteración DEBEN alcanzar contraste WCAG AA (≥ 4.5:1 para texto normal, ≥ 3:1 para texto grande y elementos de foco).
 - **NFR-UI-002**: Los cambios DEBEN conservar la navegación por teclado, los nombres accesibles, el foco visible y el orden de tabulación existentes.
-- **NFR-UI-003**: Ningún cambio visual DEBE alterar datos almacenados, totales, fórmulas, validaciones ni el esquema de persistencia.
+- **NFR-UI-003**: Ningún cambio visual DEBE alterar datos almacenados, totales, fórmulas, validaciones ni el esquema de persistencia. La única escritura nueva permitida es `crm:theme`, que no forma parte del esquema comercial ni de las migraciones.
 - **NFR-UI-004**: Los cambios DEBEN respetar `prefers-reduced-motion`: ninguna transición nueva se ejecuta cuando el usuario pide movimiento reducido.
 - **NFR-UI-005**: La interfaz NO DEBE generar desplazamiento horizontal de página en escritorio; el único desplazamiento horizontal permitido es el interno de la tabla de tickets y el de una tabla entre 640 px y 900 px.
 - **NFR-UI-006**: Los estilos DEBEN seguir el sistema de tokens y escalas vigente (tipografía de cinco pasos, espaciado en base 8 px, colores consumidos como tokens); los valores puntuales de esta especificación pueden registrarse como tokens nuevos cuando sean necesarios.
+- **NFR-UI-007**: La paleta del tema elegido DEBE estar aplicada antes del primer pintado; no se acepta un destello perceptible del tema contrario al abrir o recargar.
+- **NFR-UI-008**: El selector de tema DEBE conservar el orden de tabulación, el foco visible, el nombre accesible y el estado anunciado; el cambio de tema NO DEBE mover el foco ni cerrar overlays.
+- **NFR-UI-009**: El cambio de tema DEBE completarse sin recargar ni bloquear la interfaz; en un equipo de referencia, el nuevo tema debe verse en el mismo ciclo de interacción y no debe ejecutar trabajo de datos.
 
 ### Entidades y datos
 
-Esta iteración **no crea ni modifica entidades, campos ni datos persistentes**. Las únicas estructuras tocadas son vistas derivadas que ya existen:
+Esta iteración **no crea ni modifica entidades, campos ni datos comerciales persistentes**. Las vistas derivadas que ya existen siguen sin persistirse:
 
 - **Resumen por etapa del embudo**: monto y resultado por etapa, calculados desde las oportunidades existentes; no se persiste.
 - **Indicadores críticos del Panel**: los tres KPIs de vencimientos ya existentes; solo cambia su presentación condicional.
 - **Badge de estado de actividad**: derivado del estado y la fecha de la actividad; no se guarda un estado nuevo.
+
+La ampliación del tema agrega una única **preferencia local de presentación**:
+
+- **ThemePreference**: valor `"dark"` o `"light"` guardado en la clave `crm:theme` de `localStorage`. No es una entidad del CRM, no se asocia a clientes ni usuarios, no se incluye en `schemaVersion` `v5`, no se migra y no altera ninguna colección comercial. Si falta o es inválida, se resuelve como `"dark"`.
 
 ## Criterios de éxito
 
@@ -278,8 +342,14 @@ Esta iteración **no crea ni modifica entidades, campos ni datos persistentes**.
 - **SC-UI-016**: El 100 % de los selectores vacíos muestra un texto descriptivo y el 100 % de los campos obligatorios muestra su asterisco en rojo suave.
 - **SC-UI-017**: Los tres estados de actividad se distinguen por color y etiqueta en el 100 % de los casos, y los tres tipos se leen capitalizados y con tilde.
 - **SC-UI-018**: Las tres acciones de una actividad se distinguen entre sí por variante visual, no tienen subrayado y mantienen al menos 8 px de separación.
-- **SC-UI-019**: La suite de pruebas existente sigue aprobando sin regresiones y no se modifica ningún dato almacenado ni el esquema de persistencia.
+- **SC-UI-019**: La suite de pruebas existente sigue aprobando sin regresiones y no se modifica ningún dato comercial almacenado ni el esquema de persistencia; la única escritura nueva es `crm:theme`.
 - **SC-UI-020**: Una persona que recorre Panel, Embudo, Clientes, Tickets y Actividades completa el recorrido sin encontrar texto recortado, contraste bajo ni controles fuera del área visible.
+- **SC-UI-021**: El 100 % de las aperturas en un perfil sin `crm:theme` muestra el modo oscuro desde el primer pintado, sin destello del modo claro.
+- **SC-UI-022**: El selector cambia de tema en una sola acción en ambos sentidos; tras recargar, la elección se conserva en `crm:theme` con el valor exacto `"light"` o `"dark"`.
+- **SC-UI-023**: En los dos temas, el 100 % del texto normal de las vistas y overlays alcanza ≥ 4.5:1, y los bordes de controles y anillos de foco alcanzan ≥ 3:1; ningún borde estructural desaparece.
+- **SC-UI-024**: Un valor inválido, ausente o un `localStorage` no disponible produce modo oscuro y una aplicación usable; no se muestra un error bloqueante ni se pierde el cambio de tema en memoria.
+- **SC-UI-025**: Tras diez cambios de tema, `schemaVersion` sigue en `v5`, las claves `erp_base_module:*` y los registros comerciales permanecen idénticos, y la única clave nueva es `crm:theme`.
+- **SC-UI-026**: El selector se opera con teclado en el 100 % de los intentos, anuncia su estado, conserva el foco visible y no cierra ni altera el estado de la vista, filtros, formularios o modales abiertos.
 
 ## Supuestos
 

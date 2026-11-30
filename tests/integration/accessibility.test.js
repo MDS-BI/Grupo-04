@@ -396,10 +396,24 @@ describe('T034/T050 — accesibilidad de la bandeja y el detalle', () => {
 });
 
 describe('T041 — disciplina de tokens (005)', () => {
-  it('no deja hexadecimales fuera de los bloques :root', () => {
-    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:root\s*\{[^}]*\}/g, '');
+  it('no deja hexadecimales fuera de :root y las paletas explícitas', () => {
+    const rules = css
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/:root\s*\{[^}]*\}/g, '')
+      .replace(/\[data-theme=['"](?:light|dark)['"]\]\s*\{[^}]*\}/g, '');
     const literals = rules.match(/#[0-9a-fA-F]{3,8}\b/g) || [];
     expect(literals).toEqual([]);
+  });
+
+  it('usa paletas explícitas para ambos temas sin seguir la preferencia del sistema', () => {
+    expect(css).toMatch(/\[data-theme=['"]light['"]\]\s*\{/);
+    expect(css).toMatch(/\[data-theme=['"]dark['"]\]\s*\{/);
+    expect(css).not.toMatch(/prefers-color-scheme/);
+    expect(css).toMatch(/--control-border:\s*#7c8a9c/i);
+    expect(css).toMatch(/--control-border:\s*#64748b/i);
+    expect(css).toMatch(/--chrome-border:\s*#94a3b8/i);
+    expect(css).toMatch(/--focus-ring:\s*2px solid #0f766e/i);
+    expect(css).toMatch(/--focus-ring:\s*2px solid #2dd4bf/i);
   });
 
   it('elimina las mayúsculas forzadas de la navegación y los cortes por anywhere', () => {

@@ -1,6 +1,6 @@
 ---
 
-description: "Lista de tareas para el pulido visual y la consistencia del CRM"
+description: "Lista de tareas para el pulido visual, la consistencia del CRM y el selector de tema claro/oscuro"
 ---
 
 # Tareas: Pulido visual y consistencia del CRM
@@ -11,12 +11,12 @@ description: "Lista de tareas para el pulido visual y la consistencia del CRM"
 
 **Pruebas**: la constitución (Principio II) y el plan exigen cobertura automatizada de cada comportamiento visible y de cada función pura. Por eso **sí se incluyen tareas de prueba**: se escriben antes o junto con el cambio, deben fallar antes de implementar y no se eliminan pruebas existentes. No se agregan pruebas visuales automatizadas (desviación registrada en `plan.md`); el contrato CSS se verifica leyendo `src/styles.css`, como ya hacen `tests/integration/accessibility.test.js` y `tests/integration/workspace-shell.test.js`.
 
-**Organización**: las tareas se agrupan por historia de usuario para que cada una se implemente, pruebe y entregue de forma independiente.
+**Organización**: las tareas se agrupan por historia de usuario para que cada una se implemente, pruebe y entregue de forma independiente. La historia `US-UI-06` (selector de tema) se agrega como fase posterior para no alterar las tareas y evidencias ya completadas de `US-UI-01` a `US-UI-05`.
 
 ## Formato: `[ID] [P?] [US?] Descripción`
 
 - **[P]**: puede ejecutarse en paralelo (archivo distinto y sin dependencia de una tarea incompleta). Dos tareas que editan `src/styles.css` **nunca** son paralelas entre sí.
-- **[US]**: historia de usuario a la que pertenece la tarea (`US1` a `US5`, según `spec.md`).
+- **[US]**: historia de usuario a la que pertenece la tarea (`US1` a `US6`, según `spec.md`).
 - Todas las descripciones incluyen la ruta exacta del archivo.
 
 ## Convenciones de rutas
@@ -163,7 +163,7 @@ Proyecto único Vite:
 - [X] T039 [US5] Estilizar en `src/styles.css`: `.status-badge--completada` (`--success-soft`/`--success`/`--success-border`), `.status-badge--pendiente` y `--para-hoy` (`--warning-soft`/`--warning-text`), `.status-badge--vencida` (`--overdue-soft`/`--overdue-text`); `.client-summary-headline` con `justify-content: space-between` y `align-items: center`; `.inline-actions` con `gap: var(--space-2)`; `.btn.btn-compact` con `padding: 4px 10px`, `border-radius: 6px`, `font-size: 13px`, `text-decoration: none` y las tres variantes; retirar el uso de `.link-button` en actividades
 - [X] T040 [US5] Ejecutar `npx vitest run tests/integration/create-entity.test.js tests/integration/create-edit-delete-client.test.js tests/integration/activities.test.js tests/integration/client-drawer.test.js`, corregir regresiones y registrar la evidencia de los escenarios §8 y §9 de `quickstart.md` en `README.md`
 
-**Punto de control**: las cinco historias quedan funcionales e independientes entre sí.
+**Punto de control**: las cinco historias originales (US-UI-01 a US-UI-05) quedan funcionales e independientes entre sí; US-UI-06 se agrega en la Fase 9.
 
 ---
 
@@ -174,8 +174,37 @@ Proyecto único Vite:
 - [X] T041 Agregar a `tests/integration/accessibility.test.js` una comprobación de disciplina de tokens sobre `src/styles.css` (ningún hexadecimal fuera de los bloques `:root` y `@media (prefers-color-scheme: dark)`, sin `text-transform: uppercase` en navegación) y corregir en `src/styles.css` los literales que queden sustituyéndolos por tokens existentes
 - [X] T042 Retirar restos en `src/components/dashboard.js` y `src/styles.css`: eliminar la implementación local duplicada de badges de prioridad, el bloque `.link-button` si queda sin consumidores y cualquier ancho por conteo en `.stage-bar`; confirmar con búsqueda que no quedan placeholders `--` visibles ni `overflow-wrap: anywhere`
 - [X] T043 Ejecutar la validación completa `npm test -- --run`, `npm run lint`, `npm run format:check` y `npm run build`, corregir cualquier fallo y registrar la fila final de evidencias (archivos, pruebas, tiempos y tamaños de build) en la subsección de `README.md` creada en T001
-- [X] T044 Completar el recorrido de `specs/005-crm-ui-polish/quickstart.md` §4–§10 en 1280 px, 1366 × 768 y 390 px (contraste medido, anchos, proporciones, tabla, formulario y actividades), revisar la lista final §12 y dejar constancia en `README.md`; si alguna medición manual queda pendiente, registrarla como desviación explícita igual que en las iteraciones anteriores
+- [X] T044 Completar el recorrido de `specs/005-crm-ui-polish/quickstart.md` §4–§9 y §11 en 1280 px, 1366 × 768 y 390 px (contraste medido, anchos, proporciones, tabla, formulario y actividades), revisar la lista final §13 y dejar constancia en `README.md`; si alguna medición manual queda pendiente, registrarla como desviación explícita igual que en las iteraciones anteriores
 - [X] T045 Confirmar el presupuesto de rendimiento ejecutando `npx vitest run tests/performance` y verificando que el render sigue bajo 500 ms con 500 clientes y 1000 oportunidades, sin trabajo O(n²) nuevo en `src/components/stage-distribution.js` ni en `src/crm-metrics.js`
+
+---
+
+## Fase 9: US-UI-06 — Elegir el modo de lectura de la interfaz (Prioridad: P2)
+
+**Objetivo**: selector de tema claro/oscuro en la cabecera, modo oscuro por defecto, preferencia persistida en `crm:theme` y paletas completas aplicadas a todas las vistas, overlays y banners sin tocar el esquema comercial `v5`.
+
+**Prueba independiente**: abrir un perfil sin `crm:theme` y confirmar que inicia en oscuro; cambiar a claro y recorrer Panel, Clientes, Oportunidades, Tickets y Campañas; abrir un modal, un cajón y un banner; recargar y comprobar que la elección se conserva; inspeccionar `crm:theme`; probar un valor inválido y un `localStorage` que lanza error; operar el selector con teclado.
+
+### Pruebas de US-UI-06 (escribir primero, deben fallar)
+
+- [X] T046 [P] [US6] Crear `tests/unit/theme.test.js` con el contrato de `specs/005-crm-ui-polish/contracts/ui-polish.md` §1.4, §3.8 y §3.9: `THEME_KEY === 'crm:theme'`, `DEFAULT_THEME === 'dark'`, `resolveTheme` acepta solo `"dark"`/`"light"` y resuelve ausente, vacío, mayúsculas, `"system"` o JSON como `"dark"`; `toggleTheme` invierte ambos valores; `readTheme` devuelve `{ theme, source }` y captura un `storage` que lanza excepción; `saveTheme` devuelve `false` cuando la escritura falla y `true` cuando funciona; `applyTheme` aplica `data-theme`/`colorScheme` y no escribe storage; ninguna función toca claves `erp_base_module:*` ni `schemaVersion`
+- [X] T047 [P] [US6] Crear `tests/integration/theme-toggle.test.js`: con `localStorage` sin `crm:theme` el documento declara `data-theme="dark"`; `#theme-selector` contiene dos `[data-theme-option]` (`light`/`dark`) con `aria-pressed` y una sola opción activa; al pulsar *Claro* cambia `data-theme`, se guarda `crm:theme="light"` y no hay recarga; al recargar se aplica `light`; con valor inválido o storage que lanza error se aplica `dark` y el selector sigue operable; un modal, un cajón, un banner y una tarjeta de Campaña usan el tema activo; tras diez cambios, `schemaVersion` y las claves `erp_base_module:*` no cambian
+- [X] T048 [P] [US6] Ampliar `tests/integration/ui-shell.test.js` y `tests/integration/accessibility.test.js` (actualiza la comprobación de T041 al nuevo esquema de paletas): `#theme-selector` vive en `.topbar-actions` junto a `#topbar-primary-action`, tiene `role="group"`, `aria-label="Tema de la interfaz"` y dos opciones con nombre visible/`aria-label`; el foco es visible; `src/styles.css` declara paletas completas en `[data-theme="light"]` y `[data-theme="dark"]`, no usa `@media (prefers-color-scheme)` para decidir el tema y no deja hexadecimales fuera de `:root`/`[data-theme]`
+
+### Implementación de US-UI-06
+
+- [X] T049 [US6] Crear `src/theme.js` (depende de T046): exportar `THEME_KEY = 'crm:theme'`, `DEFAULT_THEME = 'dark'`, `THEME_VALUES`, `resolveTheme(value)`, `toggleTheme(theme)`, `readTheme(storage = localStorage)` → `{ theme, source }`, `saveTheme(theme, storage = localStorage)` → boolean y `applyTheme(theme, root = document.documentElement)`; aplicar `data-theme` y `colorScheme`; capturar excepciones de lectura/escritura; nunca escribir claves comerciales
+- [X] T050 [US6] Actualizar `index.html` (depende de T049): fijar `<html lang="es" data-theme="dark">`; insertar en `<head>` un script bloqueante que lea `crm:theme`, valide `light`/`dark` y aplique `data-theme` antes del primer pintado, con respaldo `dark` si falla; agregar en la cabecera `<div class="topbar-actions">` con `#theme-selector` (`role="group"`, `aria-label="Tema de la interfaz"`) y dos botones `[data-theme-option="light"|"dark"]` con texto *Claro*/*Oscuro*, `aria-pressed` inicial y un icono `aria-hidden`; conservar `#topbar-primary-action`, ids y listeners existentes
+- [X] T051 [US6] Actualizar `src/app.js` (depende de T049 y T050): inicializar el tema con `readTheme`/`resolveTheme`/`applyTheme`; sincronizar `aria-pressed`, `aria-label` y la opción activa al arrancar y en cada cambio; al pulsar una opción, aplicar el tema, llamar `saveTheme` y actualizar el estado sin recargar, sin re-renderizar datos y sin cerrar overlays; mantener el foco en el botón pulsado
+- [X] T052 [US6] Reestructurar `src/styles.css` (depende de T049, sustituye lo declarado en T002): mover la paleta clara vigente a `[data-theme="light"]` y la oscura a `[data-theme="dark"]`; dejar en `:root` solo escalas y tokens comunes; retirar el bloque `@media (prefers-color-scheme: dark)`; declarar `color-scheme: dark` y `color-scheme: light` por tema; agregar `--control-border`, `--control-border-hover`, `--chrome-border`, `--focus-ring` por tema (`#0F766E` claro / `#2DD4BF` oscuro), corregir el `outline` inválido de `.ticket-row:focus-visible` para que use un color de foco válido y ajustar `--border` estructural para que sea visible en ambos temas
+- [X] T053 [US6] Completar la cobertura visual en `src/styles.css` (depende de T052): estilos de `#theme-selector`/`.theme-selector__option` con alto 40 px, borde `var(--chrome-border)`, opción activa `var(--accent)`/`var(--on-accent)`, hover y foco del topbar; aplicar `--control-border` a inputs, selects y botones secundarios que hoy usan `--border`, y mapear `--field-border-hover` a `--control-border-hover`; bajo `640 px` ocultar solo el texto visible y conservar `aria-label`; revisar `.topbar`, `.sidebar`, `.card`, tablas, formularios, `.overlay`, `.storage-warning`, `.config-error`, `.campaign-card`, `.commercial-column`, estados vacíos y `::selection` para que consuman tokens del tema activo
+- [X] T054 [US6] Auditar `src/styles.css` y los componentes de `src/components/` para eliminar cualquier color fijo o superficie que ignore el tema; sustituir por tokens existentes o nuevos; verificar que el logo, los badges, las pills de prioridad, las barras del embudo y los banners mantienen contraste AA en ambos temas (depende de T052 y T053)
+- [X] T055 [US6] Ejecutar `npx vitest run tests/unit/theme.test.js tests/integration/theme-toggle.test.js tests/integration/ui-shell.test.js tests/integration/accessibility.test.js tests/integration/workspace-shell.test.js tests/integration/campaign-catalog.test.js tests/integration/manage-tabs.test.js tests/integration/ticket-migration-v4.test.js`, corregir regresiones y registrar la evidencia de los escenarios §10 y §11 de `quickstart.md` en `README.md`
+- [ ] T056 [US6] Verificar la no regresión del esquema comercial: ejecutar `npx vitest run tests/integration/storage-v5.test.js tests/integration/ticket-migration-v4.test.js tests/unit/storage-migration.test.js tests/unit/campaign-migration.test.js tests/unit/storage.test.js`, comparar las claves de `localStorage` antes y después de diez cambios de tema y confirmar que solo aparece `crm:theme`, que `schemaVersion` sigue en `v5` y que no se ejecuta ninguna migración
+- [ ] T057 [US6] Validar manualmente en 1280 px, 1366 × 768 y 390 px: apertura sin destello en oscuro, cambio a claro y vuelta, recorrido de Panel/Clientes/Oportunidades/Tickets/Campañas, modal/cajón/banner, teclado (Tab/Enter/Espacio), foco visible y contraste de texto/bordes en ambos temas; registrar el resultado en la subsección de `README.md` creada en T001 y completar la lista final de `quickstart.md`
+- [ ] T058 [US6] Ejecutar `npm test -- --run`, `npm run lint`, `npm run format:check`, `npm run build` y `npx vitest run tests/performance`; corregir cualquier fallo y registrar la fila final de evidencias (incluida la prueba de tema) en `README.md`
+
+**Punto de control**: US-UI-06 verificable por sí sola; el tema claro/oscuro se elige, se conserva y se aplica a toda la interfaz sin tocar el esquema comercial.
 
 ---
 
@@ -184,9 +213,10 @@ Proyecto único Vite:
 ### Dependencias por fase
 
 - **Setup (Fase 1)**: sin dependencias; debe completarse antes de cambiar estilos para tener línea base.
-- **Foundational (Fase 2)**: depende de T001 y **bloquea** las cinco historias (T002 aporta todos los tokens; T003 la pill compartida de US3/US4).
+- **Foundational (Fase 2)**: depende de T001 y **bloquea** las cinco historias originales (T002 aporta todos los tokens; T003 la pill compartida de US3/US4).
 - **Historias (Fases 3–7)**: dependen de T002 y T003. Pueden ejecutarse en paralelo por equipos distintos, salvo los archivos compartidos.
 - **Pulido (Fase 8)**: depende de que las historias elegidas estén completas.
+- **Tema (Fase 9)**: depende de T001 y T002; es independiente de US-UI-01 a US-UI-05, pero se ejecuta después de la Fase 8 para no alterar las evidencias ya registradas. T049 depende de T046; T050 y T051 dependen de T049; T052 depende de T049; T053 y T054 dependen de T052; T055–T058 dependen de la implementación completa.
 
 ### Dependencias entre historias
 
@@ -195,16 +225,23 @@ Proyecto único Vite:
 - **US-UI-03 (P2)**: depende de la Fase 2; T021 consume `renderPriorityBadge` de T003.
 - **US-UI-04 (P2)**: depende de la Fase 2; T027 consume `renderPriorityBadge` de T003. Comparte `index.html` y `src/styles.css` con US1/US3, por lo que se ejecuta después de ellas si hay un solo implementador.
 - **US-UI-05 (P3)**: depende de la Fase 2; T035/T038 consumen `activityTypeLabel` de T036.
+- **US-UI-06 (P2)**: depende de la Fase 2; T049–T054 son propios de `src/theme.js`, `index.html`, `src/app.js` y `src/styles.css`. Comparte `index.html`, `src/styles.css` y `src/app.js` con las historias anteriores, por lo que se ejecuta después de la Fase 8 si hay un solo implementador. No depende de `renderPriorityBadge` ni de `activityTypeLabel`.
 
 ### Archivos compartidos (no paralelizar entre sí)
 
 | Archivo | Tareas que lo editan |
 |---|---|
-| `src/styles.css` | T002, T005, T006, T007, T008, T012, T013, T022, T029, T034, T039, T041, T042 |
-| `index.html` | T009, T019, T026, T033 |
+| `src/styles.css` | T002, T005, T006, T007, T008, T012, T013, T022, T029, T034, T039, T041, T042, T052, T053, T054 |
+| `index.html` | T009, T019, T026, T033, T050 |
+| `src/app.js` | T035, T051 |
+| `src/theme.js` | T049 |
 | `src/components/dashboard.js` | T003 (extracción), T021, T042 |
+| `tests/unit/theme.test.js` | T046 |
+| `tests/integration/theme-toggle.test.js` | T047 |
+| `tests/integration/ui-shell.test.js` | T004, T048 |
+| `tests/integration/accessibility.test.js` | T041, T048 |
 | `tests/integration/activities.test.js` | T032 |
-| `README.md` | T001, T010, T014, T023, T030, T040, T043, T044 |
+| `README.md` | T001, T010, T014, T023, T030, T040, T043, T044, T055, T056, T057, T058 |
 
 ### Dentro de cada historia
 
@@ -222,6 +259,7 @@ Proyecto único Vite:
 - **US-UI-03**: T015, T016 y T017 son paralelas entre sí (tres archivos de prueba); T019 (`index.html`), T020 (`stage-distribution.js`) y T021 (`dashboard.js`) son paralelas una vez que T018 exista; T022 (`styles.css`) es secuencial respecto a T019–T021 solo por validación.
 - **US-UI-04**: T024 y T025 son paralelas (pruebas en archivos distintos); T027 (`ticket-list.js`), T028 (`data-table.js`) y T029 (`styles.css`) son paralelas entre sí.
 - **US-UI-05**: T031 y T032 son paralelas; T034, T035, T036 y T037 son paralelas (archivos distintos); T038 depende de T036; T039 depende de T038.
+- **US-UI-06**: T046, T047 y T048 son paralelas (tres archivos de prueba distintos); T049 es la base de implementación; T050 (`index.html`) y T051 (`src/app.js`) pueden prepararse en paralelo una vez que T049 exista; T052, T053 y T054 son secuenciales porque editan `src/styles.css`; T055–T058 son secuenciales de validación.
 
 ### Ejemplo de paralelización: US-UI-03
 
@@ -268,8 +306,10 @@ Las dos historias P1 concentran la deuda de lectura que afecta a todas las panta
 5. US-UI-04 → demostrar (bandeja de tickets).
 6. US-UI-05 → demostrar (formulario y actividades).
 7. Fase 8 → suite, lint, formato, build, rendimiento y recorrido completo.
+8. US-UI-06 → demostrar (selector de tema, default oscuro, persistencia y cobertura de superficies).
+9. Cierre de US-UI-06 (T055–T058) → repetir suite, lint, formato, build, rendimiento y recorrido en ambos temas.
 
-Cada historia agrega valor sin romper las anteriores; la suite vigente debe seguir en verde en cada incremento.
+Cada historia agrega valor sin romper las anteriores; la suite vigente debe seguir en verde en cada incremento. La fase 9 no reescribe las tareas ni evidencias de las fases 1–8: las complementa.
 
 ### Estrategia con varios desarrolladores
 
@@ -277,14 +317,16 @@ Cada historia agrega valor sin romper las anteriores; la suite vigente debe segu
 2. Después, en paralelo: desarrollador A → US-UI-01; B → US-UI-02; C → US-UI-03.
 3. Al liberar `index.html` y `src/styles.css`, sumar US-UI-04 y US-UI-05 con coordinación por archivo (ver tabla de archivos compartidos).
 4. Pulido se reparte: disciplina de tokens (T041), limpieza (T042), validación (T043–T045).
+5. US-UI-06 se asigna a un responsable con acceso exclusivo a `src/styles.css` e `index.html`; las pruebas T046–T048 pueden escribirse en paralelo antes de T049. La validación final (T055–T058) se ejecuta cuando las ramas de trabajo estén integradas localmente.
 
 ---
 
 ## Notas
 
-- `[P]` significa archivo distinto y sin dependencia pendiente; si dos tareas tocan `src/styles.css` o `index.html`, **no** son paralelas.
-- Ninguna tarea modifica entidades, campos, fórmulas, validaciones, claves de `localStorage` ni `schemaVersion`.
+- `[P]` significa archivo distinto y sin dependencia pendiente; si dos tareas tocan `src/styles.css`, `index.html` o `src/app.js`, **no** son paralelas.
+- Ninguna tarea modifica entidades comerciales, campos, fórmulas, validaciones ni `schemaVersion`. La única clave nueva de `localStorage` es `crm:theme` (T049/T051); las claves `erp_base_module:*` y las migraciones existentes no se tocan.
 - Los ids, `data-*` y listeners listados en `contracts/ui-polish.md` §5 son no regresivos: si una tarea los toca, la prueba correspondiente se actualiza en la misma tarea.
-- jsdom no mide contraste ni proporciones reales; el contrato se prueba con clases, atributos, estilos en línea y lectura de CSS, y la medición final se completa en `quickstart.md`.
+- jsdom no mide contraste ni proporciones reales; el contrato se prueba con clases, atributos, estilos en línea y lectura de CSS, y la medición final se completa en `quickstart.md`. Para el tema se verifica además el atributo `data-theme`, `aria-pressed`, `crm:theme` y la ausencia de `prefers-color-scheme` decidiendo el tema.
 - La evidencia de cada incremento se registra en `README.md` con comandos y resultados reales; no se declaran pruebas no ejecutadas.
-- Las pruebas existentes acopladas al markup de Actividades o de la tabla se actualizan, nunca se eliminan.
+- Las pruebas existentes acopladas al markup de Actividades, de la tabla o del shell se actualizan, nunca se eliminan.
+- El trabajo de esta iteración es local: no se ejecutan `git push` ni commits automáticos; la validación y la evidencia se guardan en el árbol de trabajo.

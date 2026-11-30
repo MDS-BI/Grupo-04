@@ -351,3 +351,31 @@ describe('US-UI-01 — contraste, buscador, menú y contenedores (005)', () => {
     expect(qs('view-tickets').classList.contains('view--standard')).toBe(false);
   });
 });
+
+describe('US-UI-06 — selector de tema (005)', () => {
+  it('expone el selector accesible junto a la acción principal y aplica el tema antes del primer pintado', () => {
+    const selector = qs('theme-selector');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(selector.closest('.topbar-actions')).not.toBeNull();
+    expect(selector.parentElement.querySelector('#topbar-primary-action')).not.toBeNull();
+    expect(selector.getAttribute('role')).toBe('group');
+    expect(selector.getAttribute('aria-label')).toBe('Tema de la interfaz');
+
+    const options = [...selector.querySelectorAll('[data-theme-option]')];
+    expect(options.map((option) => option.dataset.themeOption)).toEqual(['light', 'dark']);
+    expect(options.map((option) => option.textContent.trim())).toEqual(['Claro', 'Oscuro']);
+    expect(options.every((option) => option.hasAttribute('aria-label'))).toBe(true);
+    expect(cssRule('.theme-selector')).toMatch(/height:\s*var\(--control-md\)/);
+    expect(cssRule('.theme-selector')).toMatch(/border:\s*1px solid var\(--chrome-border\)/);
+    expect(cssRule(".theme-selector__option[aria-pressed='true']")).toMatch(/background:\s*var\(--accent\)/);
+    expect(cssRule(".theme-selector__option[aria-pressed='true']")).toMatch(/color:\s*var\(--on-accent\)/);
+    expect(cssRule('.theme-selector__option:focus-visible')).toMatch(/outline:/);
+    expect(css).toMatch(/@media \(max-width: 640px\)[\s\S]*?\.theme-selector__option span/);
+
+    const startupScript = document.querySelector('head script');
+    expect(startupScript).not.toBeNull();
+    expect(startupScript.textContent).toContain("localStorage.getItem('crm:theme')");
+    expect(document.head.contains(startupScript)).toBe(true);
+    expect(document.body.contains(startupScript)).toBe(false);
+  });
+});

@@ -1,8 +1,18 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script>
+      try {
+        const theme = localStorage.getItem('crm:theme');
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    </script>
     <title>Módulo Base ERP</title>
   </head>
   <body>
@@ -69,15 +79,46 @@
           />
         </div>
 
-        <button
-          type="button"
-          class="btn btn-primary topbar-action"
-          id="topbar-primary-action"
-          data-module="entities"
-          data-mode="new"
-        >
-          Nuevo cliente
-        </button>
+        <div class="topbar-actions">
+          <div id="theme-selector" class="theme-selector" role="group" aria-label="Tema de la interfaz">
+            <button
+              type="button"
+              class="theme-selector__option"
+              data-theme-option="light"
+              aria-label="Cambiar a tema claro"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <circle cx="10" cy="10" r="3.5"></circle>
+                <path
+                  d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4m9.2 9.2L16 16M16 4l-1.4 1.4m-9.2 9.2L4 16"
+                ></path>
+              </svg>
+              <span>Claro</span>
+            </button>
+            <button
+              type="button"
+              class="theme-selector__option"
+              data-theme-option="dark"
+              aria-label="Cambiar a tema oscuro"
+              aria-pressed="true"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <path d="M16.8 12.2A7.4 7.4 0 0 1 7.8 3.2a7.5 7.5 0 1 0 9 9Z"></path>
+              </svg>
+              <span>Oscuro</span>
+            </button>
+          </div>
+          <button
+            type="button"
+            class="btn btn-primary topbar-action"
+            id="topbar-primary-action"
+            data-module="entities"
+            data-mode="new"
+          >
+            Nuevo cliente
+          </button>
+        </div>
       </header>
 
       <aside class="sidebar" id="app-sidebar" data-open="false">
