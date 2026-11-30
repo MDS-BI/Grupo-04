@@ -35,6 +35,23 @@ Fijar los identificadores, atributos y comportamientos que la interfaz expone a 
 | Navegación bajo 900 px | `aside.sidebar[data-open="true"]` | Se abre como panel desplegable superpuesto con los submenús “Listado” y “Nuevo” **completos y etiquetados**; no existe un rail de 60 px sin etiquetas |
 | Cierre de navegación móvil | `Escape`, clic en el fondo o `#nav-toggle` | Cierra el panel y devuelve el foco a `#nav-toggle`; el contenido de fondo no recibe foco mientras está abierto |
 
+### Rutas
+
+| Vista | Ruta canónica | Sección | Entrada |
+|---|---|---|---|
+| Panel | `#/dashboard` | `#view-dashboard` | `#nav-dashboard` |
+| Clientes | `#/entities` | `#view-entities` | `#nav-entities` |
+| Oportunidades | `#/documents` | `#view-documents` | `#nav-documents` |
+| Campañas | `#/campaigns` | `#view-campaigns` | `#nav-campaigns` |
+| Tickets | `#/tickets` | `#view-tickets` | `#nav-tickets` |
+| Búsqueda | `#/search` | `#view-search` | `#global-search-input` |
+| Actividades | `#/activities` | `#view-activities` | `#nav-activities` |
+| Papelera | `#/trash` | `#view-trash` | `#nav-trash` |
+
+- `readViewFromHash()` acepta `#/vista` y `#vista`; `updateHash()` escribe `#vista`. Ambas formas abren la misma vista y aquí se documentan con barra.
+- Un hash desconocido o vacío cae en `#/dashboard` (`fallbackView()`), sin mensaje de error.
+- Cambiar de vista no modifica `localStorage`; el estado de filtros y de orden no se serializa en la URL.
+
 ### Comportamiento
 
 1. Escribir en `#global-search-input` muestra `#view-search` y ejecuta `refreshSearch()` con el criterio actual.

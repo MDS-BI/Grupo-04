@@ -12,7 +12,7 @@ Este contrato fija los ids, clases y atributos que comparten la interfaz y las p
 | Título | `#campaigns-heading` — «Campañas» |
 | Botón de navegación | `#nav-campaigns`, `data-module="campaigns"`, clase `nav-module` |
 | Etiqueta del botón | `#nav-campaigns-label` — «Campañas» |
-| Ruta hash | `#campaigns` |
+| Ruta hash | `#/campaigns` (el shell también acepta `#campaigns`) |
 | Registro | `VIEW_IDS.campaigns = 'view-campaigns'`; `availableViews()` incluye `campaigns` |
 | Estado activo | Se aplica la misma clase y lógica de `syncNavState` que el resto de módulos |
 | Móvil | El botón se integra en el menú existente y respeta `aria-expanded`/`aria-controls` |

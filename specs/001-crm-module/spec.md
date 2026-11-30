@@ -2,8 +2,8 @@
 
 **Rama de la funcionalidad**: `main` (sin ramas secundarias, según la instrucción del curso)
 **Creada**: 2026-10-26
-**Actualizada**: 2026-11-27
-**Estado**: En revisión
+**Actualizada**: 2026-11-29
+**Estado**: Implementado; validación manual pendiente (T066, T069, T142, T162)
 **Rediseño de interfaz (iteración 3)**: [`specs/002-crm-ui-refresh/spec.md`](../002-crm-ui-refresh/spec.md)
 **Actualización frontend-only (iteración 4)**: contactos múltiples, actividades, timeline y papelera de clientes; ver “Actualización frontend-only del CRM” al final.
 **Entrada**: Descripción del usuario: "La empresa vende equipos industriales a otras empresas de la Región del Biobío y pierde ventas porque no tiene un registro ordenado de sus clientes ni de las cotizaciones que manda. Se necesita un módulo CRM para guardar los clientes, seguir las oportunidades de venta y anotar los tickets de soporte después de la venta."
@@ -20,7 +20,7 @@ El módulo tiene que resolver un problema bien concreto: hoy las cotizaciones qu
 - **Segunda iteración (P2)**: tickets de soporte (US-03) y panel con indicadores (US-07), que igual quedan especificados aquí y en `data-model.md` para no dejarlos a medias.
 - **Tercera iteración (rediseño de interfaz)**: navegación, drawers, tablas, filtros y panel accionable. Se especifica en [`specs/002-crm-ui-refresh/spec.md`](../002-crm-ui-refresh/spec.md); no modifica entidades, reglas, indicadores ni persistencia.
 - **Fuera del MVP original**: envío de correos o WhatsApp, automatizaciones externas, campañas, agenda con alarmas, registro estructurado de cada interacción, cotizaciones con partidas, facturación, predicción de ventas, sincronización entre computadores y acceso simultáneo. La actualización frontend-only de la iteración 4 incorpora contactos, actividades, timeline y papelera; no incorpora envío de correos, automatizaciones, campañas, facturación ni sincronización.
-- **Ampliación comercial propuesta (US-17 a US-22)**: [campañas, partidas y descuentos](../003-crm-campanas/spec.md). Amplía el alcance original para campañas locales y partidas. Para nuevas oportunidades del esquema comercial, US-19 y US-20 sustituyen la captura manual de US-04 por un total calculado en CLP. FR-016 sigue aplicando al resultado. US-20 y US-21 precisan FR-023: al cerrar se congelan las condiciones económicas. Los casos históricos se migran explícitamente.
+- **Ampliación comercial implementada (iteración 6, esquema v5; US-17 a US-22)**: [campañas, partidas y descuentos](../003-crm-campanas/spec.md). Amplía el alcance original para campañas locales y partidas. Para nuevas oportunidades del esquema comercial, US-19 y US-20 sustituyen la captura manual de US-04 por un total calculado en CLP. FR-016 sigue aplicando al resultado. US-20 y US-21 precisan FR-023: al cerrar se congelan las condiciones económicas. Los casos históricos se migran explícitamente.
 - **Ticket de post-venta implementado (iteración 5, esquema v4)**: [ticket completo US-25 a US-32](../004-ticket-postventa/spec.md). Amplía US-03/US-11 con bandeja global, folio `TKT-AAAA-####`, asunto, solicitante, canal, técnico, equipo, garantía, vínculo de origen, SLA, historial, CSAT e indicadores de soporte. `SCHEMA_VERSION` pasa a 4 con migración explícita y respaldo `erp_base_module:crmBackup:v3`. No reemplaza clientes, oportunidades, contactos, actividades ni papelera.
 - **Solo frontend**: los datos viven en `localStorage` del mismo navegador. No hay backend, autenticación ni permisos reales.
 - **Datos sintéticos**: la demo usa únicamente empresas, contactos y oportunidades ficticios. No se afirma que el caso haya sido investigado ni validado con una empresa real.
@@ -162,7 +162,7 @@ Como técnico de soporte, quiero anotar un ticket asociado a un cliente y a un p
 **Identificador**: US-04
 **Actor principal**: Ejecutivo de ventas
 **Módulo**: Customer Relationship Management (CRM)
-**Estado**: En revisión; implementación y pruebas pendientes.
+**Estado**: Implementado.
 
 > **Como** ejecutivo de ventas, **quiero** registrar una oportunidad comercial asociada a un cliente, **para** hacer seguimiento de una posible venta de equipamiento industrial.
 
@@ -594,8 +594,8 @@ Esta sección satisface el requerimiento del curso de incluir la parte técnica 
 ### Almacenamiento
 
 - Claves documentadas por el template base: `erp_base_module:entities` y `erp_base_module:documents`.
-- Clave propuesta para tickets: `erp_base_module:tickets`.
-- Clave propuesta para versión de esquema: `erp_base_module:schemaVersion`.
+- Clave de tickets: `erp_base_module:tickets`.
+- Clave de versión de esquema: `erp_base_module:schemaVersion`.
 - Operaciones base: `loadEntities`, `saveEntities`, `addEntity`, `updateEntity`, `deleteEntity`, `deleteDocumentsForEntity`; `loadDocuments`, `saveDocuments`, `addDocument`, `updateDocument`, `deleteDocument`; para P2, `loadTickets`, `saveTickets`, `addTicket`, `updateTicket`, `deleteTicketsForEntity`.
 - La validación de dominio se ejecuta antes de escribir. Si la escritura falla, no se actualiza la instantánea en memoria ni se muestra éxito.
 
@@ -910,7 +910,7 @@ Los tickets nuevos se crean en “En proceso”, sin `resolvedAt`. La ausencia d
 
 ## Actualización frontend-only del CRM (iteración 4)
 
-**Estado**: Borrador  
+**Estado**: Implementado; validación manual pendiente (T142)  
 **Creada**: 2026-11-23  
 **Actualizada**: 2026-11-23 (poda a alcance esencial)  
 **Entrada**: Agregar al CRM actual, sin backend, solo las capacidades que un ejecutivo comercial usa a diario: contactos múltiples, seguimiento de actividades, historial por cliente, Kanban editable y recuperación de borrados.  

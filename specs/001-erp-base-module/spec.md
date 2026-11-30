@@ -2,8 +2,21 @@
 
 **Rama de la funcionalidad**: 001-erp-base-module  
 **Creada**: 2026-07-08  
-**Estado**: Borrador  
+**Estado**: Implementado como capa base del CRM; los requisitos de interfaz superados por `002-crm-ui-refresh` se marcan abajo.  
 **Entrada**: Descripción del usuario: "Construir un módulo base de software de planificación de recursos empresariales (ERP) que pueda extenderse en módulos ERP personalizados. Debe proporcionar gestión de datos maestros (entidades) y documentos transaccionales vinculados con capacidades de crear/editar/eliminar/buscar."
+
+> **Nota de alcance e implementación (2026-11-29)**. Este documento describe el template ERP base del curso. En el repositorio no se entrega como aplicación independiente: está implementado como la capa compartida sobre la que se configura el CRM de [`001-crm-module`](../001-crm-module/spec.md). Un agente que regenere el MVP debe construir esta capa base reutilizable y configurarla como CRM, no una segunda aplicación con identidad propia.
+>
+> | Requisito base | Dónde vive en el código | Estado |
+> |---|---|---|
+> | Entidades, documentos, integridad y persistencia (FR-001 a FR-009, FR-022, FR-030, FR-031) | `src/storage.js`, `src/components/entity-*.js`, `src/components/document-*.js` | Implementado |
+> | Configuración, etiquetas, campos personalizados y color de acento (FR-023 a FR-029, FR-038) | `src/module-config.js`, `src/components/custom-fields.js` | Implementado |
+> | Shell, panel, búsqueda y estadísticas (FR-010, FR-011, FR-013 a FR-015, FR-020, FR-032 a FR-037) | `index.html`, `src/components/shell.js`, `src/components/dashboard.js`, `src/app.js` | Implementado |
+> | Pantalla de gestión consolidada (FR-016 a FR-018) | — | **Superado por `002`**: el CRM usa vistas de listado con drawers |
+> | Entrada "Buscar" en la barra lateral (FR-012, FR-019, FR-021) | `#global-search-input` en la barra superior | **Superado por `002`** |
+> | Barra lateral como rail de iconos bajo 900 px (FR-039) | `#nav-toggle` y panel desplegable con etiquetas | **Superado por `002`** |
+>
+> Cuando este documento y `002-crm-ui-refresh` discrepen sobre el shell, prevalece `002`. Las historias y requisitos de datos siguen vigentes.
 
 ## Propósito
 
@@ -264,16 +277,16 @@ Como usuario de negocio, quiero un espacio de trabajo estilo ERP consistente, co
 - **FR-009**: El sistema DEBE asociar cada documento exactamente a una entidad y eliminar los documentos asociados cuando la entidad se elimina.
 - **FR-010**: El sistema DEBE mostrar un panel de inicio como vista inicial, con botones de acción rápida claramente etiquetados para las tareas ERP clave.
 - **FR-011**: El sistema DEBE envolver cada pantalla en un marco de espacio de trabajo persistente compuesto por una barra superior con marca y una barra lateral de navegación de módulos.
-- **FR-012**: La barra lateral DEBE proporcionar botones de módulo para Panel, Entidades, Documentos y Buscar, etiquetados desde la configuración del módulo.
+- **FR-012**: La barra lateral DEBE proporcionar botones de módulo para Panel, Entidades, Documentos y Buscar, etiquetados desde la configuración del módulo. *(Superado por `002`: no existe entrada "Buscar" en la barra lateral; la búsqueda vive en `#global-search-input`.)*
 - **FR-013**: El botón de módulo Entidades DEBE mostrar el contenido de gestión de entidades.
 - **FR-014**: El botón de módulo Documentos DEBE mostrar el contenido de gestión de documentos en la pantalla de gestión.
 - **FR-015**: El botón de módulo Panel DEBE devolver al usuario al panel de inicio.
-- **FR-016**: La pantalla de gestión NO DEBE mostrar la lista de entidades.
-- **FR-017**: La pantalla de gestión DEBE proporcionar la funcionalidad de crear, editar y eliminar entidades.
-- **FR-018**: La pantalla de gestión DEBE proporcionar la funcionalidad de crear, editar y eliminar documentos.
-- **FR-019**: El sistema DEBE navegar a una pantalla de búsqueda dedicada cuando se selecciona el botón Buscar en la barra lateral.
+- **FR-016**: La pantalla de gestión NO DEBE mostrar la lista de entidades. *(Superado por `002`: no existe pantalla de gestión consolidada.)*
+- **FR-017**: La pantalla de gestión DEBE proporcionar la funcionalidad de crear, editar y eliminar entidades. *(Superado por `002`: el alta y la edición ocurren en drawers desde el listado; el borrado queda en la barra de acciones.)*
+- **FR-018**: La pantalla de gestión DEBE proporcionar la funcionalidad de crear, editar y eliminar documentos. *(Superado por `002`: el alta y la edición ocurren en drawers desde el listado; el borrado queda en la barra de acciones.)*
+- **FR-019**: El sistema DEBE navegar a una pantalla de búsqueda dedicada cuando se selecciona el botón Buscar en la barra lateral. *(Superado por `002`: la vista de búsqueda se abre al escribir en `#global-search-input`.)*
 - **FR-020**: La pantalla de búsqueda DEBE permitir buscar entidades por nombre, código, categoría, descripción o fecha objetivo.
-- **FR-021**: La pantalla de búsqueda DEBE ser accesible tanto desde la barra lateral como desde la acción rápida de buscar registros del panel.
+- **FR-021**: La pantalla de búsqueda DEBE ser accesible tanto desde la barra lateral como desde la acción rápida de buscar registros del panel. *(Superado por `002`: se accede desde `#global-search-input` y desde la acción rápida `#action-find`.)*
 - **FR-022**: El sistema DEBE mantener los datos de entidades y documentos intactos y consistentes durante la navegación entre pantallas.
 - **FR-023**: El sistema DEBE cargar la configuración del módulo al arrancar y aplicarla en todas las pantallas.
 - **FR-024**: El sistema DEBE retroceder a los valores predeterminados integrados (terminología Entidad/Documento, sin campos personalizados, sin ciclo de vida) cuando no se proporciona configuración.
@@ -291,7 +304,7 @@ Como usuario de negocio, quiero un espacio de trabajo estilo ERP consistente, co
 - **FR-036**: La barra superior DEBE mostrar un logotipo derivado del nombre del módulo junto con el nombre del módulo configurado en cada pantalla.
 - **FR-037**: La barra lateral DEBE resaltar visualmente el módulo activo en cada pantalla.
 - **FR-038**: La configuración PUEDE definir un color de acento; el sistema DEBE aplicarlo consistentemente en todo el marco y retroceder de forma segura a los valores integrados cuando esté ausente o sea inválido.
-- **FR-039**: En ventanas gráficas estrechas, la barra lateral DEBE contraerse a una columna de iconos manteniéndose operable.
+- **FR-039**: En ventanas gráficas estrechas, la barra lateral DEBE contraerse a una columna de iconos manteniéndose operable. *(Superado por `002`: bajo 900 px el sidebar es un panel desplegable con etiquetas, sin rail de iconos.)*
 
 ### Requisitos de Extensibilidad *(obligaciones del módulo base)*
 
@@ -320,24 +333,24 @@ Los módulos personalizados construidos sobre esta base DEBEN poder:
 - **SC-005**: Un usuario puede alcanzar las pantallas de gestión y búsqueda desde el panel o la barra lateral en menos de 10 segundos en el primer uso.
 - **SC-006**: Toda la funcionalidad existente de gestión de entidades y documentos sigue operativa tras el rediseño del marco ERP y el panel (sin regresiones).
 - **SC-007**: Los usuarios pueden navegar entre las pantallas de panel, gestión y búsqueda sin perder ninguna entidad ni documento almacenado.
-- **SC-008**: Un desarrollador puede producir un módulo adaptado usando solo el archivo de configuración, con cero modificaciones en archivos fuente centrales.
+- **SC-008**: Un desarrollador puede producir un módulo adaptado usando solo el archivo de configuración, con cero modificaciones en archivos fuente centrales. *(Cumplido para terminología, campos y ciclo de vida. El CRM agregó reglas e indicadores de dominio en `src/crm-rules.js` y `src/crm-metrics.js`, sin tocar la capa de almacenamiento.)*
 - **SC-009**: Cada pantalla presenta el mismo marco con marca, y los usuarios pueden identificar en qué módulo están de un vistazo.
 - **SC-010**: Las estadísticas de registros mostradas en el panel siempre coinciden con el número de entidades y documentos almacenados.
 
 ## Suposiciones
 
 - El módulo base gestiona datos para un único espacio de trabajo en lugar de una base de datos multiinquilino compartida.
-- La adaptación a un módulo específico se realiza mediante un archivo de configuración del módulo en lugar de editando archivos fuente centrales.
+- La adaptación a un módulo específico se realiza mediante un archivo de configuración del módulo en lugar de editando archivos fuente centrales. *(El CRM cumple esto para terminología, campos y ciclo de vida; sus reglas propias viven en módulos separados.)*
 - Cada entidad incluye información básica suficiente para identificación y seguimiento; los módulos personalizados aportan los campos específicos del dominio.
 - La versión inicial se centra en la gestión central de datos maestros y documentos en lugar de capacidades ERP avanzadas como flujos de aprobación, períodos de contabilización o informes.
 - La búsqueda se realiza sobre los registros de entidad almacenados.
-- La pantalla de gestión consolida los formularios de añadir/editar entidad y añadir/editar documento en una sola pantalla de gestión.
-- La navegación entre áreas ocurre mediante una barra lateral persistente; la pantalla de gestión aloja ambos paneles de gestión y no muestra la lista de entidades.
+- La pantalla de gestión consolida los formularios de añadir/editar entidad y añadir/editar documento en una sola pantalla de gestión. *(Superado por `002`.)*
+- La navegación entre áreas ocurre mediante una barra lateral persistente; la pantalla de gestión aloja ambos paneles de gestión y no muestra la lista de entidades. *(Superado por `002`: cada dominio tiene su vista de listado y los formularios viven en drawers.)*
 - El logotipo se genera como un monograma SVG en línea derivado del nombre del módulo; no se requieren recursos de imagen externos.
 - Se puede configurar un color de acento opcional para la marca; el resto de la paleta base permanece fija.
 - Solo se muestra una pantalla a la vez; no hay diseño lado a lado del contenido de gestión y búsqueda.
 - La navegación entre pantallas se maneja dentro de la aplicación (p. ej., cambio de vistas), y el botón atrás del navegador debe comportarse de forma predecible.
 - Los datos siguen persistiéndose en el localStorage del navegador y no se ven afectados por la navegación entre pantallas.
-- La pantalla de búsqueda se centra en encontrar y ver entidades; la edición permanece en la pantalla de gestión.
+- La pantalla de búsqueda se centra en encontrar y ver entidades; la edición permanece en la pantalla de gestión. *(Superado por `002`: la edición se abre en un drawer desde la búsqueda o el listado.)*
 - El contenido del usuario introducido por el usuario (nombres, descripciones, notas de documentos) DEBE sanitizarse antes de renderizarse en el DOM para prevenir ataques de inyección de scripts (XSS). El módulo base DEBE escapar HTML y atributos de eventos al mostrar datos de localStorage.
 

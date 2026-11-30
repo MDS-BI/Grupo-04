@@ -36,6 +36,8 @@ La constitución del proyecto existe en `.specify/memory/constitution.md`, versi
 | Quality Standards | Pendiente | El template base no incluye linting; se adopta ESLint 9 + Prettier 3 en T004A. Cada incremento ejecuta `npm run lint` y `npm run format:check`, además de pruebas y build. Documentación actualizada cuando cambie comportamiento, configuración o contrato. |
 | Development Workflow | Parcial | Incrementos pequeños con criterios de aceptación, evidencia de pruebas y registro de cambios por iteración. |
 
+**Cierre de implementación (2026-11-30)**: los estados «Pendiente» y «Parcial» de la tabla son los del momento de planificar. La implementación está cerrada y su evidencia automatizada se registra en `README.md`; solo quedan abiertas las validaciones manuales listadas en `tasks.md`.
+
 **Desviaciones**:
 
 - **Cobertura E2E**: el Principio II pide cobertura end-to-end de recorridos críticos como expectativa por defecto. Se sustituye por (a) pruebas de integración que arrancan la app real en jsdom, (b) un test de recorrido completo en T070 y (c) el recorrido manual de `quickstart.md` (T066). No se adopta Playwright porque el stack es Vite + Vanilla JS sin backend ni CI y la matriz de navegadores se valida manualmente. La desviación queda registrada aquí y se revisa al cerrar cada iteración.

@@ -43,6 +43,8 @@ Constitución vigente: `.specify/memory/constitution.md` **v1.0.0**. Es de cumpl
 | Quality Standards | Pendiente | `npm test -- --run`, `npm run lint`, `npm run format:check` y `npm run build` en cada incremento; resultados reales, fecha, navegador y equipo en `README.md`. |
 | Development Workflow | Pasa el diseño | Ocho historias funcionales verificables por separado, con dependencias explícitas: US-25 a US-30 (P1) y US-31 a US-32 (P2), más US-33 como herramienta de demostración opcional. Cada incremento actualiza su documentación y evidencia. |
 
+**Cierre de implementación (2026-11-30)**: los estados «Pendiente» y «Parcial» de la tabla son los del momento de planificar. La implementación está cerrada y su evidencia automatizada se registra en `README.md`; solo quedan abiertas las validaciones manuales listadas en `tasks.md`.
+
 **Desviaciones**:
 
 - **Sin E2E automatizado ni matriz de navegadores en CI**: el stack no tiene backend ni CI y jsdom no evalúa media queries, contraste ni rendimiento real. Se sustituye por pruebas unitarias, integración de DOM, presupuesto de rendimiento en jsdom y el recorrido manual de `quickstart.md`, registrando navegador y equipo. Es la misma desviación ya aceptada en `001` y `002`.

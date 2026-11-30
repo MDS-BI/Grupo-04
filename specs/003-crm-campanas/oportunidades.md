@@ -1,6 +1,6 @@
 # Partidas y descuentos de oportunidad · Persona 2
 
-Prioridad P1 · Estado propuesto · US-19 y US-20. El ejecutivo trabaja en el formulario de Oportunidades existente. El folio, el cliente, la moneda CLP y las etapas siguen las reglas del CRM.
+Prioridad P1 · Estado implementado · US-19 y US-20. El ejecutivo trabaja en el formulario de Oportunidades existente. El folio, el cliente, la moneda CLP y las etapas siguen las reglas del CRM.
 
 ## US-19 · Preparar el monto de una oportunidad por partidas
 

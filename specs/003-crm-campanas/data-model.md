@@ -1,6 +1,6 @@
 # Modelo para implementar campañas y descuentos
 
-Estado propuesto. Este modelo extiende el [modelo vigente del CRM](../001-crm-module/data-model.md) y su [contrato de almacenamiento](../001-crm-module/contracts/entity-storage.md). Usar IDs estables. Un cambio de nombre, descripción o código visible no debe romper las relaciones.
+Estado implementado (esquema v5). Este modelo extiende el [modelo vigente del CRM](../001-crm-module/data-model.md) y su [contrato de almacenamiento](../001-crm-module/contracts/entity-storage.md). Usar IDs estables. Un cambio de nombre, descripción o código visible no debe romper las relaciones.
 
 | Registro | Identidad y campos esenciales | Reglas |
 |---|---|---|

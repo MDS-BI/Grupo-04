@@ -4,7 +4,7 @@
 
 **Creada**: 2026-11-29
 
-**Estado**: Borrador
+**Estado**: Implementado; verificación final pendiente (T056–T058)
 
 **Iteración**: sexta iteración de interfaz, sobre el CRM ya implementado (`001` a `004`)
 

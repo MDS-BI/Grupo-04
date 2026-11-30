@@ -54,6 +54,8 @@ Constitución vigente: `.specify/memory/constitution.md` **v1.0.0**.
 | Quality Standards | Pendiente | `npm run lint`, `npm run format:check`, `npm test -- --run` y `npm run build` en cada incremento; evidencia en `README.md`. |
 | Development Workflow | Pasa el diseño | Seis incrementos revisables alineados con T17–T28 y las doce comprobaciones de entrega de [tasks.md](tasks.md). |
 
+**Cierre de implementación (2026-11-30)**: los estados «Pendiente» y «Parcial» de la tabla son los del momento de planificar. La implementación está cerrada y su evidencia automatizada se registra en `README.md`; solo quedan abiertas las validaciones manuales listadas en `tasks.md`.
+
 **Desviaciones**:
 
 - **Concurrencia entre pestañas**: jsdom no implementa Web Locks. La ruta de bloqueo se prueba con un adaptador inyectable y pruebas deterministas de revisión; la carrera real de dos pestañas se valida manualmente en [quickstart.md](quickstart.md) §5. No se incorpora Playwright por la restricción de stack registrada en `001`, `002` y `005`.

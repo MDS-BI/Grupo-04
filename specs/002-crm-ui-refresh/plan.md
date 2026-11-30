@@ -73,6 +73,8 @@ Constitución vigente: `.specify/memory/constitution.md` **v1.0.0**. Es de cumpl
 | Quality Standards | Pendiente | `npm run lint`, `npm run format:check`, `npm test -- --run` y `npm run build` en cada incremento; evidencia real en `README.md`. |
 | Development Workflow | Pasa el diseño | Cuatro historias entregables por separado (US-UX-01 a US-UX-04), cada una con criterios y pruebas propias. |
 
+**Cierre de implementación (2026-11-30)**: los estados «Pendiente» y «Parcial» de la tabla son los del momento de planificar. La implementación está cerrada y su evidencia automatizada se registra en `README.md`; solo quedan abiertas las validaciones manuales listadas en `tasks.md`.
+
 **Desviaciones**:
 
 - **Validación visual sin E2E automatizado**: no se adopta Playwright ni pruebas de captura porque el stack no tiene backend ni CI y la matriz de navegadores se valida manualmente. Se sustituye por pruebas de contrato de DOM, integración en jsdom y el recorrido de `quickstart.md`. Misma desviación ya registrada en `001`.

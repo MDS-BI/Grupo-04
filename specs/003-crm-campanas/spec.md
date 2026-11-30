@@ -1,6 +1,6 @@
 # Campañas y condiciones comerciales del CRM
 
-Estado: especificada para implementar · Prioridad P1 · Base revisada: `c76aa68` · Perfiles: jefe comercial y ejecutivo.
+Estado: implementada · Prioridad P1 · Base revisada: `a0af175` · Perfiles: jefe comercial y ejecutivo.
 
 Una empresa que negocia equipos industriales necesita explicar al cliente qué promoción se aplicó y evitar ofrecer el mismo cupo en dos negociaciones. La extensión trabaja con clientes y oportunidades del CRM. El importe sigue siendo una estimación en CLP. La publicación externa, el cobro, los impuestos, el inventario, la autenticación y el canje entre dispositivos quedan fuera del alcance. Los tickets conservan su vínculo con el cliente.
 

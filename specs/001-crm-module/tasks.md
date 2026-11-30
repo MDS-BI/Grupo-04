@@ -351,7 +351,7 @@ Se incorporan las mejoras visuales preparadas tras el feedback «casi idéntico 
 
 # Ampliación: tareas de las historias sin tareas (US-08 a US-16)
 
-**Estado**: pendiente de implementación · **Creada**: 2026-11-28
+**Estado**: implementada · **Creada**: 2026-11-28
 **Fuente**: `spec.md` (US-08 a US-16), `data-model.md`, `contracts/entity-storage.md`, `quickstart.md`, `.specify/memory/constitution.md`
 
 **Reglas de la ampliación**:

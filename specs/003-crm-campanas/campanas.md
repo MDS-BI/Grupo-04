@@ -1,6 +1,6 @@
 # Campañas y obtención de beneficios · Persona 1
 
-Prioridad P1 · Estado propuesto · US-17 y US-18. El jefe comercial configura las condiciones. El ejecutivo obtiene beneficios para un cliente. Ambos son perfiles de uso de la demo local.
+Prioridad P1 · Estado implementado · US-17 y US-18. El jefe comercial configura las condiciones. El ejecutivo obtiene beneficios para un cliente. Ambos son perfiles de uso de la demo local.
 
 ## US-17 · Configurar y consultar una campaña
 
