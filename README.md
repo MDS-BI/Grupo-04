@@ -2,11 +2,11 @@
 
 Módulo CRM construido sobre el template ERP base (Vite + Vanilla JS). Permite registrar clientes y prospectos, vincular oportunidades comerciales, buscar y consultar fichas, seguir el ciclo de vida de las oportunidades, registrar tickets de soporte y consultar un panel con seis indicadores descriptivos.
 
-> **Estado**: MVP P1, segunda iteración P2 (tickets y panel), iteración 3 (rediseño de interfaz) y la ampliación de post-venta de la iteración 4 están implementados y verificados con pruebas automatizadas (Vitest + jsdom). La validación manual en navegadores reales sigue declarada como pendiente para T051.
+> **Estado vigente**: CRM local con esquema comercial `v5`, clientes, contactos, oportunidades con partidas/descuentos CLP, campañas/beneficios, tickets de post-venta independientes y selector de tema claro/oscuro. Las pruebas automatizadas cubren los flujos funcionales; las validaciones manuales de navegador indicadas en las tareas siguen pendientes.
 >
-> **Iteración 4 — ticket de post-venta completo (esquema v4)**: especificada en `specs/004-ticket-postventa/`. Agrega bandeja global `#/tickets`, folio `TKT-AAAA-####`, asunto, solicitante, canal, técnico, equipo, garantía, vínculo de origen, SLA por prioridad, historial append-only, cierre terminal, CSAT, seis indicadores de soporte y migración explícita v3 → v4 con respaldo `erp_base_module:crmBackup:v3`. Mantiene clientes, oportunidades, contactos, actividades, búsqueda y papelera. **Estado**: implementado; la validación manual del recorrido y de las 20 mediciones en navegador queda pendiente y registrada como desviación.
+> **Iteración 4 — ticket de post-venta completo**: especificada en `specs/004-ticket-postventa/`. Agrega bandeja global `#/tickets`, folio `TKT-AAAA-####`, asunto, solicitante, canal, técnico, equipo, garantía, vínculo opcional de origen, SLA por prioridad, historial append-only, cierre terminal, CSAT, seis indicadores de soporte y su migración histórica v3 → v4 con respaldo `erp_base_module:crmBackup:v3`. Los tickets son registros propios, no partidas ni oportunidades; cada uno pertenece a un cliente y puede no tener oportunidad de origen. La versión comercial vigente es `v5`.
 >
-> **Iteración 3 — rediseño de interfaz**: especificada en `specs/002-crm-ui-refresh/` (navegación, drawers, tablas densas, filtros, panel accionable, identidad neutra y alcance responsive). Parte de la integración visual del equipo (`5aa9799`) y la formaliza: conserva el embudo comercial como tablero accionable, añade una banda compacta de distribución por etapa alimentada por el mismo cálculo, aplica una escala tipográfica cerrada y cubre el estado vacío con icono, atendiendo el hallazgo del Avance 03. El sistema visual se completa con base neutra, escala de espacio de 8 px, superficies jerarquizadas, componentes unificados, movimiento con `prefers-reduced-motion` y navegación desplegable bajo 900 px con tabla como tarjetas bajo 640 px. El tema oscuro se entregó como capa opcional solo por tokens con `prefers-color-scheme`. No modifica entidades, reglas ni persistencia. **Estado de la iteración**: fases 1–11 implementadas a nivel de código y pruebas automatizadas; la validación manual en navegadores reales de T051 queda pendiente y declarada.
+> **Iteración 3 — rediseño de interfaz**: especificada en `specs/002-crm-ui-refresh/` (navegación, drawers, tablas densas, filtros, panel accionable, identidad neutra y alcance responsive). Conserva el embudo como tablero accionable, añade distribución por etapa, escala tipográfica cerrada, estado vacío informativo y navegación responsive. El tema elegido por el usuario se especifica en la iteración 5 (`specs/005-crm-ui-polish/`): `crm:theme`, valores `dark`/`light` y modo oscuro predeterminado; no depende de `prefers-color-scheme` ni cambia el esquema comercial. Las validaciones manuales de navegador indicadas en las tareas siguen pendientes.
 
 ## Integrantes
 
@@ -27,7 +27,7 @@ La empresa vende equipos industriales a otras empresas de la Región del Biobío
 
 - **P1**: clientes, oportunidades, búsqueda, ciclo de vida, terminología y persistencia.
 - **P2**: tickets de soporte y panel con indicadores.
-- **Iteración 4 (post-venta, esquema v4)**: bandeja global, folio y asunto, solicitante/canal/responsable, ciclo de vida y cierre, SLA, historial, satisfacción e indicadores de soporte; migración explícita v3 → v4.
+- **Iteración 4 (post-venta)**: bandeja global, folio y asunto, solicitante/canal/responsable, ciclo de vida y cierre, SLA, historial, satisfacción e indicadores; la migración v3 → v4 es el historial de esa ampliación. En el modelo vigente los tickets continúan como colección independiente de oportunidades, con vínculo de origen opcional.
 - **Fuera del MVP original**: correo real, campañas, facturación, cotizaciones con partidas, predicción y sincronización multiusuario.
 - **Iteración 6 (campañas y condiciones comerciales, esquema v5)**: [campañas y condiciones comerciales (US-17 a US-22)](specs/003-crm-campanas/spec.md), implementada. Incluye catálogo de campañas y beneficios, obtención por código o dinámica, partidas de oportunidad, descuentos de partida y generales, reserva/consumo de cupos y conciliación del `totalAmount` entre ficha, listado, tablero y panel.
 
@@ -140,12 +140,7 @@ Catálogos: tipo de cliente (Prospecto, Activo, Inactivo), responsables (Ejecuti
 
 ## Persistencia
 
-- `erp_base_module:entities`: clientes.
-- `erp_base_module:documents`: oportunidades.
-- `erp_base_module:tickets`: tickets de soporte en forma v4 (folio, asunto, solicitante, canal, técnico, equipo, garantía, SLA, historial y CSAT).
-- `erp_base_module:crmContacts`: contactos.
-- `erp_base_module:crmActivities`: actividades.
-- `erp_base_module:crmTrash`: papelera de clientes.
+- `tickets` dentro de `crmSnapshot:v5`: colección independiente de tickets (folio, asunto, solicitante, canal, técnico, equipo, garantía, SLA, historial y CSAT); `erp_base_module:tickets` es su clave de compatibilidad v4.
 - `erp_base_module:crmRecovery`: versión recuperable de la última escritura.
 - `erp_base_module:crmSnapshot:v5`: instantánea autoritativa del esquema comercial v5. Contiene las seis colecciones de v4 más `campaigns`, `benefits`, `participations`, `usages`, `lines` y `discounts`, con `schemaVersion`, `revision`, `committedAt` y `lastOperations`.
 - `erp_base_module:schemaVersion`: versión de esquema; la vigente es **5**.
@@ -153,9 +148,11 @@ Catálogos: tipo de cliente (Prospecto, Activo, Inactivo), responsables (Ejecuti
 - `erp_base_module:crmBackup:v3`: respaldo previo a la migración v3 → v4 (metadato con la versión real de origen).
 - `crm:theme`: preferencia local de tema claro/oscuro; no forma parte del esquema de datos.
 
-Las claves de v4 se conservan y se leen mientras no exista una instantánea `v5` válida; la migración nunca las borra. La instantánea `v5` se escribe una sola vez por operación, con `revision` incremental y bloqueo entre pestañas (`erp_base_module:crm` como nombre de lock, no como clave de almacenamiento).
+Las claves separadas `erp_base_module:entities`, `erp_base_module:documents`, `erp_base_module:tickets`, `erp_base_module:crmContacts`, `erp_base_module:crmActivities` y `erp_base_module:crmTrash` son el formato v4 de compatibilidad; no son la fuente autoritativa cuando existe la instantánea v5.
 
-Los datos viven en el `localStorage` del navegador. Borrar el perfil del navegador elimina la persistencia. No hay respaldo central ni acceso simultáneo. El panel no guarda totales derivados: se recalculan en cada render a partir de clientes, oportunidades, actividades y tickets. Las escrituras se bloquean mientras haya una migración pendiente; los datos v3 se pueden leer para mostrar el aviso, pero no escribir hasta confirmar la migración.
+Las claves de v4 se conservan y se leen mientras no exista una instantánea `v5` válida; la migración nunca las borra. La instantánea `v5` se escribe una sola vez por operación, con `revision` incremental y bloqueo entre pestañas (`erp_base_module:crm` como nombre de lock, no como clave de almacenamiento). Oportunidades nuevas guardan partidas y descuentos con valores enteros CLP; `totalAmount` es el total canónico. Para beneficios, `disponible` es saldo calculado y los usos persistidos están `reservado`, `consumido` o `liberado`.
+
+Los datos viven en el `localStorage` del navegador. Borrar el perfil del navegador elimina la persistencia. No hay respaldo central ni sincronización multiusuario; los escritores entre pestañas se coordinan con Web Locks cuando está disponible. El panel no guarda totales derivados: se recalculan en cada render. En el piloto `src/main.js` activa `commercialMigration: 'auto'`: con datos v4 la migración respaldada a v5 se aplica al arrancar, y con almacenamiento limpio se crea la instantánea v5 vacía; ninguno de esos dos casos muestra un banner bloqueante. El banner de confirmación queda para el modo `prompt` o para informar/reintentar un fallo automático. La clave del tema es independiente y no participa de la migración.
 
 **Límites conocidos**: el folio admite hasta 9999 tickets por año y no recicla correlativos; no se promete concurrencia transaccional entre pestañas (una escritura obsoleta se rechaza pidiendo recarga); los tickets migrados pueden aparecer `Vencido` porque su `createdAt` es real; no hay pausas de SLA ni calendario laboral; no se envían correos ni notificaciones.
 
@@ -243,7 +240,7 @@ Recorrido: crear cliente → crear oportunidad → buscar → abrir ficha → av
 
 ### Evidencias de la feature 002 — fases 4–11 (2026-11-29)
 
-**Alcance entregado**: navegación con un único `aria-current`, drawers, tablas densas, filtros, panel con `formatClp()`, distribución y tablero alimentados por una sola llamada a `stageDistribution()`, grilla `.kpi-grid` (8 tarjetas principales y 6 de *Soporte*), *badges* de prioridad, sidebar con *Papelera* al pie, base neutra, escala de 8 px, jerarquía de superficies, botones unificados, movimiento con `prefers-reduced-motion`, estados de tabla, navegación desplegable bajo 900 px, tabla como tarjetas bajo 640 px y tema oscuro opcional por tokens. Sin dependencias nuevas, sin entidades ni campos nuevos y sin cambios de `schemaVersion`.
+**Alcance entregado**: navegación con un único `aria-current`, drawers, tablas densas, filtros, panel con `formatClp()`, distribución y tablero alimentados por una sola llamada a `stageDistribution()`, grilla `.kpi-grid` (8 tarjetas principales y 6 de *Soporte*), *badges* de prioridad, sidebar con *Papelera* al pie, base neutra, escala de 8 px, jerarquía de superficies, botones unificados, movimiento con `prefers-reduced-motion`, estados de tabla, navegación desplegable bajo 900 px y tabla como tarjetas bajo 640 px. El tema opcional de esta iteración fue sustituido por el selector explícito implementado en 005. Sin dependencias nuevas ni cambios de datos atribuibles a 002.
 
 | Historia | Estado real | Evidencia |
 |---|---|---|
@@ -295,9 +292,9 @@ No se adjuntan capturas de pantalla: el entorno de ejecución no permite un nave
 
 **Responsive (T070 / T071)**: a 900 px o menos el sidebar es un panel superpuesto (`[data-open="true"]`) con submenús “Listado / Nuevo” completos; a 639 px o menos cada `<tr>` se presenta como tarjeta con `td[data-label]` y `::before`, sin scroll horizontal forzado. `tests/integration/responsive-nav.test.js` y `tests/integration/table-sorting.test.js` verifican la estructura, `aria-expanded`, cierre con Esc, devolución de foco y etiquetas por celda en jsdom. **Las mediciones visuales a 1440/1024/768/390 px en navegador real siguen pendientes (T051).**
 
-**Tema oscuro (T072)**: entregado solo por tokens en `@media (prefers-color-scheme: dark)`, con `color-scheme: light dark` y sin claves nuevas de `localStorage`. Los pares oscuros de la tabla anterior cumplen AA.
+**Tema oscuro (T072, histórico de 002)**: esa entrega inicial por tokens y `prefers-color-scheme` fue sustituida por el selector de tema explícito de `specs/005-crm-ui-polish/`. El contrato vigente usa `[data-theme="dark"]`/`[data-theme="light"]`, guarda solo en `crm:theme` y arranca en oscuro.
 
-**T053 — paridad de `localStorage`**: `tests/integration/storage-parity.test.js` navega, ordena, filtra y vuelve al panel, y comprueba que las claves `erp_base_module:*`, sus valores y `schemaVersion: 4` no cambian.
+**T053 — paridad de `localStorage` (evidencia histórica de 002)**: `tests/integration/storage-parity.test.js` comprobó que navegar, ordenar, filtrar y consultar el panel no alteraba los datos comerciales de esa iteración (`schemaVersion: 4` entonces). El esquema vigente es `v5`; el tema, agregado después, escribe únicamente `crm:theme`.
 
 **T054 — auditorías**:
 - `font-size`: solo existen `var(--text-xs|sm|base|lg|xl)` y el `clamp()` del `h1` del panel.

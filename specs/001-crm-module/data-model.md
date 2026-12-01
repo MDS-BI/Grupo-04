@@ -1,12 +1,12 @@
 # Modelo de datos: módulo CRM
 
-**Fecha**: 2026-11-03 · **Actualizado**: 2026-11-28 · **Especificación**: [spec.md](spec.md) · **Plan**: [plan.md](plan.md)
+**Fecha**: 2026-11-03 · **Actualizado**: 2026-11-30 · **Especificación**: [spec.md](spec.md) · **Plan**: [plan.md](plan.md)
 
 ## Decisión de adaptación
 
 Se mantienen dos colecciones base: `Entity` representa **Cliente** y `Document` representa **Oportunidad**. Los nombres internos existentes permanecen estables. `ModuleConfig` es configuración estática; responsables, tipos, orígenes y prioridades son catálogos en esa configuración, sin una tercera tabla.
 
-Los contactos se modelan en una colección propia (`erp_base_module:crmContacts`) desde la iteración 4 de `spec.md` (US-12): un cliente puede tener varios contactos y como máximo uno marcado `isPrimary`. El campo `contactName` del cliente queda como dato heredado y se migra una sola vez al primer contacto. Las actividades (US-13) se guardan en `erp_base_module:crmActivities`, la papelera (US-16) en `erp_base_module:crmTrash` y el marcador de recuperación (US-08) en `erp_base_module:crmRecovery`. Los tickets de soporte son P2 y agregan una colección propia, `Ticket`, que referencia al cliente por `entity_id` y al producto por una clave externa; desde US-11 incluyen `equipmentReference`, `resolutionSummary`, `resolvedAt` y `legacyResolutionIncomplete`.
+Los contactos se modelan en una colección propia: un cliente puede tener varios contactos y como máximo uno marcado `isPrimary`. El campo `contactName` del cliente queda como dato heredado y se migra una sola vez al primer contacto. Las actividades y la papelera también son colecciones independientes del dominio. Los tickets de post-venta son registros propios, separados de oportunidades y partidas; cada ticket pertenece a un cliente mediante `entity_id` y su vínculo a una oportunidad de origen es opcional. En el esquema vigente estas colecciones forman parte de la instantánea CRM `v5`; las claves separadas corresponden al formato histórico v4.
 
 ## Entidad: Cliente (`Entity`)
 
@@ -211,63 +211,44 @@ Se permite guardar otros cambios conservando el estado actual. Se rechazan salto
 - Los códigos se comparan con `trim` y mayúsculas; conservar una representación normalizada para evitar duplicados.
 - El correo no es una clave única: dos clientes pueden compartir un contacto.
 
-## Persistencia, claves y esquema
+## Persistencia, claves y esquema vigente
 
-El template base documenta las claves `erp_base_module:entities` y `erp_base_module:documents`. Se conservan. Para tickets P2 se propone `erp_base_module:tickets` y para la versión de esquema `erp_base_module:schemaVersion`. La iteración 4 agrega `erp_base_module:crmContacts`, `erp_base_module:crmActivities`, `erp_base_module:crmTrash` y `erp_base_module:crmRecovery`, sin reemplazar las colecciones existentes.
+La fuente autoritativa actual es `erp_base_module:crmSnapshot:v5`, una instantánea con `schemaVersion: 5`, revisión y doce colecciones: `entities`, `documents`, `tickets`, `contacts`, `activities`, `trash`, `campaigns`, `benefits`, `participations`, `usages`, `lines` y `discounts`. Las claves de colección separadas (`entities`, `documents`, `tickets`, `crmContacts`, `crmActivities`, `crmTrash`) son el formato v4 conservado durante y después de la migración; la clave `erp_base_module:schemaVersion` también indica 5. El contrato completo está en [003-crm-campanas/contracts/storage-v5.md](../003-crm-campanas/contracts/storage-v5.md).
 
-`SCHEMA_VERSION = 2` cubre la instantánea de cinco colecciones (clientes, oportunidades, tickets, contactos y actividades) con papelera y recuperación; `SCHEMA_VERSION = 3` se aplica al incorporar los campos de resolución de tickets de US-11; `SCHEMA_VERSION = 4` amplía el ticket de post-venta (folio, asunto, solicitante, canal, técnico, equipo, garantía, vínculo de origen, SLA e historial) y agrega la clave de respaldo `erp_base_module:crmBackup:v3`. Toda migración es explícita, informada y conserva una versión recuperable.
+La evolución histórica es v2 → v3 → v4 → v5. La migración comercial v4 → v5 crea una partida histórica para oportunidades que aún no tengan partidas, preserva las colecciones de v4 y guarda `erp_base_module:crmBackup:v4`. El piloto arranca con `commercialMigration: 'auto'`: migra datos v4 con respaldo y crea una instantánea vacía v5 para un almacenamiento limpio, sin banner bloqueante. El modo `prompt` sigue disponible para despliegues que requieran confirmación.
 
-Forma JSON propuesta:
+Forma resumida de la instantánea vigente (se omiten campos de negocio para abreviar):
 
 ```json
 {
-  "schemaVersion": 2,
-  "entities": [
-    {
-      "id": "ent_001",
-      "entity_id": "cli_001",
-      "name": "Empresa Demo 1",
-      "code": "CLI-DEMO-003",
-      "category": "Prospecto",
-      "accountOwner": "Ejecutivo A",
-      "acquisitionSource": "Referido",
-      "contactName": "Contacto Demo 1",
-      "email": "contacto1@example.com",
-      "phone": "+56 9 0000 0000",
-      "targetDate": "2026-11-10",
-      "createdAt": "2026-11-03T12:00:00.000Z",
-      "updatedAt": "2026-11-03T12:00:00.000Z"
-    }
-  ],
-  "documents": [
-    {
-      "id": "doc_001",
-      "entity_id": "cli_001",
-      "series": "OPP",
-      "folio": 3001,
-      "opportunityTitle": "Adquisición de compresor industrial",
-      "startDate": "2026-11-02",
-      "endDate": "2026-11-30",
-      "totalAmount": 8500000,
-      "currency": "CLP",
-      "status": "Nueva",
-      "opportunityOwner": "Ejecutivo A",
-      "notes": "Pendiente precisar características técnicas.",
-      "createdAt": "2026-11-03T12:00:00.000Z",
-      "updatedAt": "2026-11-03T12:00:00.000Z"
-    }
-  ]
+  "schemaVersion": 5,
+  "revision": 0,
+  "committedAt": null,
+  "entities": [],
+  "documents": [],
+  "tickets": [],
+  "contacts": [],
+  "activities": [],
+  "trash": [],
+  "campaigns": [],
+  "benefits": [],
+  "participations": [],
+  "usages": [],
+  "lines": [],
+  "discounts": [],
+  "lastOperations": {}
 }
 ```
 
 Reglas de persistencia:
 
-- Una instantánea válida con `schemaVersion: 2` incluye las cinco colecciones base de la iteración 4 (`entities`, `documents`, `tickets`, `crmContacts`, `crmActivities`) y el marcador de papelera y recuperación. El ejemplo anterior omite contactos, actividades y papelera por brevedad.
+- El ticket es una colección propia y no depende de crear una oportunidad; `documentId` solo es un vínculo de origen opcional.
+- Una oportunidad comercial nueva tiene una o más partidas en CLP. `baseAmount` es la suma de cantidad × precio unitario; `totalAmount` es el total canónico después de descuentos.
+- `disponible` es un saldo derivado para beneficios, no un estado persistido de uso. Los usos persistidos tienen estado `reservado`, `consumido` o `liberado`; disponible se calcula descontando reservas y consumos del límite.
 - Validar una instantánea completa en memoria antes de escribir.
-- Guardar la eliminación en cascada como una sola escritura de un agregado; si la base usa claves separadas, esta es una extensión necesaria para evitar escrituras parciales.
-- Versionar el esquema explícitamente y no migrar datos en silencio.
+- Las operaciones se confirman atómicamente sobre la instantánea `v5`; la lectura de claves separadas se mantiene para compatibilidad con v4.
+- En el piloto la migración automática no muestra un banner bloqueante al iniciar con el almacenamiento limpio o con datos v4; errores de migración se informan.
 - Ante JSON corrupto o cuota agotada, conservar la información previa y mostrar un error.
-- Si otra pestaña cambia los datos, detectar con el evento `storage` y evitar guardar un formulario desactualizado hasta recargar.
 
 ## Fechas y errores
 

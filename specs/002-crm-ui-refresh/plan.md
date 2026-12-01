@@ -33,7 +33,7 @@ La especificación vigente (`spec.md`, actualizada el 2026-11-28) añade siete d
 | Lenguaje | JavaScript ES2022, HTML y CSS, según el template base |
 | Entorno | Vite; versiones exactas de `package.json` y lockfile |
 | Dependencias | Ninguna nueva de ejecución ni de desarrollo |
-| Persistencia | `localStorage`, mismas claves de `001` y `schemaVersion` sin cambios; no se persisten derivados |
+| Persistencia | `002` no modificó las claves ni persistió derivados; el esquema vigente evolucionó después a `v5` en `003`. El tema de `005` usa `crm:theme` fuera del esquema comercial |
 | Pruebas | Vitest + jsdom; unitarias por primitiva, integración por flujo y extensión de la prueba de rendimiento |
 | Plataforma | Navegadores modernos; escritorio ≥ 1024 px, tablet 640–1023 px, móvil < 640 px; Chrome y Firefox actuales |
 | Accesibilidad | WCAG 2.1 AA: foco visible, `aria-modal`, trampa de foco, `aria-sort`, `aria-pressed`, contraste 4.5:1 |
@@ -54,7 +54,7 @@ La especificación vigente (`spec.md`, actualizada el 2026-11-28) añade siete d
 | Espacio y superficies | Escala de 8 px (`--space-1…8`); página plana, sección con borde y sombra solo en lo elevado; una sola señal de elevación por bloque |
 | Componentes | Un vocabulario `.btn-*`, dos tamaños (32/40 px) y estados `hover`/`active`/`disabled`/`loading`/foco; se elimina `.primary` |
 | Movimiento | `--dur-fast` 120 ms y `--dur-base` 160 ms; `prefers-reduced-motion` anula transiciones |
-| Responsive | Bajo 900 px navegación desplegable con submenús completos; bajo 640 px tabla como tarjetas; tema oscuro opcional por tokens |
+| Responsive | Bajo 900 px navegación desplegable con submenús completos; bajo 640 px tabla como tarjetas. El tema actual se rige por el selector explícito de `005` |
 | Rendimiento | Presupuesto heredado de 500 ms; se extiende a ordenamiento y filtrado sobre 500/1000 registros |
 | Escala de aceptación | 500 clientes y 1000 oportunidades |
 | Restricción | Solo frontend; sin router, store, librería de componentes ni Playwright |
@@ -102,7 +102,7 @@ Constitución vigente: `.specify/memory/constitution.md` **v1.0.0**. Es de cumpl
 - Escala de espacio de 8 px y una sola señal de elevación por bloque; el indicador lateral de 3 px se reserva al estado activo de navegación.
 - Botones y campos con un único vocabulario, dos tamaños y estados completos; `prefers-reduced-motion` obligatorio.
 - Navegación desplegable bajo 900 px y tabla como tarjetas bajo 640 px, cerrando el hueco del rail de 60 px frente a `FR-UX-002`.
-- Tema oscuro opcional, solo por tokens y `prefers-color-scheme`, sin claves nuevas de `localStorage`.
+- Tema oscuro opcional según el plan original de `002`; supersedido por `005`, que usa paletas explícitas y `crm:theme` con oscuro por defecto.
 - Grilla de KPIs de máximo 4 columnas con celdas iguales; *Tickets por prioridad* en tres *badges*; montos CLP con `$` y separador de miles, y `Sin datos` atenuado.
 - Distribución por etapa con estado vacío informativo cuando no hay oportunidades abiertas; las filas con ceros solo se dibujan si existe al menos una oportunidad abierta.
 - Sidebar con un único `aria-current="page"`, grupos colapsados salvo el activo, submenús de 32 px y *Papelera* separada en el pie.
@@ -199,7 +199,7 @@ tests/
 8. **US-UX-04**: extraer `stageDistribution()` del tablero con prueba unitaria, estado vacío con icono, banda de indicadores compacta, banda de distribución, visibilidad del tablero según datos y migración de `dashboard.test.js`.
 9. **Identidad neutra**: paleta sin tinte verde, `--text-muted` corregido, detalles nativos, sidebar e indicadores; auditar que no queden hexadecimales fuera de `:root`.
 10. **Sistema**: escala de espacio, jerarquía de superficies, botones y campos unificados, movimiento y estados de tabla.
-11. **Responsive**: navegación desplegable bajo 900 px, tabla como tarjetas bajo 640 px y tema oscuro opcional por tokens.
+11. **Responsive**: navegación desplegable bajo 900 px y tabla como tarjetas bajo 640 px. El tema opcional original fue supersedido por el selector explícito de `005`.
 12. **UI Refresh 2026-11-28 (D1–D7)**: unificar el título de vista en el `<h1>` y dejar `#brand-name` como marca; reemplazar `.stat-grid` por `.kpi-grid` de máximo 4 columnas con celdas iguales; formatear montos CLP y atenuar `Sin datos`; convertir prioridades en tres *badges*; añadir el estado vacío informativo de `#stage-distribution`; fijar el activo único del sidebar, colapsar grupos inactivos y mover *Papelera* al pie; diferenciar las acciones rápidas con icono, estados y microcopy directo; exponer selección, hover y orden en la tabla. Se implementa antes de la verificación final y con la suite en verde.
 13. **Verificación**: regresión completa, accesibilidad, responsive manual, rendimiento y documentación.
 
@@ -216,7 +216,7 @@ tests/
 | Auditoría visual | Cero hexadecimales fuera de `:root`, cinco tamaños tipográficos, espaciados solo de la escala y ausencia de `.primary` (`SC-UX-007`, `SC-UX-009`) |
 | UI Refresh `D1`–`D7` | `.stat-card` sin franja ni sombra; `.kpi-grid` de 4 columnas con 8 tarjetas en 2×4 y 6 en 4+2; `formatClp` en KPIs, distribución y tablero; `.priority-badges` con tres etiquetas; `#stage-distribution` nunca vacía; un solo `aria-current`; filas de submenú de 32 px y *Papelera* al pie; `button.action-card` con microcopy directo; `tr[data-selected]` con indicador (`CA-UX-06-01…11`, `CA-UX-06-14`, `SC-UX-012…015`) |
 | Movimiento | Con `prefers-reduced-motion: reduce` no hay transición; con la preferencia por defecto, las transiciones duran 120–160 ms |
-| Tema oscuro | Si se entrega: responde a `prefers-color-scheme`, conserva AA y no agrega claves de `localStorage`; si no, se declara pendiente |
+| Tema | Contrato vigente en `005`: tema oscuro por defecto, selector claro/oscuro y preferencia en `crm:theme`; no lo decide `prefers-color-scheme` |
 | Rendimiento | 20 búsquedas y 20 ordenamientos con 500/1000 registros; al menos 19 de 20 bajo 500 ms; registrar equipo y navegador |
 | Datos | Comparar `localStorage` antes y después de navegar, ordenar, filtrar y consultar el panel: sin claves ni campos nuevos |
 | Documental | Coherencia entre `spec.md` de `002`, enmienda de `001`, `plan.md`, `research.md`, `data-model.md`, `contracts/ui-shell.md` y `quickstart.md` |
@@ -243,8 +243,8 @@ tests/
 - **Contraste medido sobre fondos tintados**: `#64748B` pasa sobre blanco pero falla sobre `#F2F4F8` y `#E6EDE9`. Se cambia a `#52606F` y se miden los cuatro pares reales; no se acepta una medición única sobre blanco (`NFR-UX-008`).
 - **Regresión por reescritura de tokens**: T060 reemplaza valores que las cuatro historias ya consumen. Se ejecuta después de ellas y con la suite completa en verde; cualquier prueba que dependa de un color concreto se revisa en la misma tarea.
 - **Dos vocabularios de botón**: retirar `.primary` puede dejar llamadas huérfanas en `index.html` o `src/`. T067 migra todas las apariciones y `npm run build` más la suite detectan cualquier referencia rota.
-- **Media queries no verificables en jsdom**: jsdom no evalúa `@media` ni `prefers-reduced-motion`. Las pruebas cubren estructura y atributos; la navegación a 768 px, la tabla a 390 px, el movimiento reducido y el tema oscuro se validan manualmente en `quickstart.md`.
-- **QA de tema oscuro**: si se entrega, duplica la superficie de contraste. T072 reutiliza los tokens y T064 mide los mismos cuatro pares en ambos esquemas; si no se alcanza AA, se retira la entrega y se declara pendiente en lugar de dejar un tema que incumple.
+- **Media queries no verificables en jsdom**: jsdom no evalúa `@media` ni `prefers-reduced-motion`. Las pruebas cubren estructura y atributos; la navegación a 768 px, la tabla a 390 px y el movimiento reducido se validan manualmente en esta guía. La verificación del selector actual de tema se encuentra en `specs/005-crm-ui-polish/quickstart.md`.
+- **QA de tema (contrato actual)**: la verificación de ambas paletas, selector y persistencia se amplió en `specs/005-crm-ui-polish/quickstart.md`; las notas de QA opcional de esta feature describen el plan original de `002`.
 - **Navegación móvil y foco**: un panel desplegable mal cerrado deja el foco atrapado o en el fondo. T070 exige Esc, clic fuera, devolución del foco y prueba de integración propia (`responsive-nav.test.js`).
 - **Distribución vacía vs. prueba heredada**: las pruebas de `stage-distribution` y `commercial-board` pueden esperar seis filas en cero con clientes y sin oportunidades. Se actualizan en la misma tarea que `FR-UX-024`, conservando el caso de filas con ceros cuando existe al menos una oportunidad abierta. No se acepta un caso sin cubrir.
 - **Activo único del sidebar**: `showModule()` y la restauración por hash deben limpiar `aria-current` y `.active` de todos los ítems antes de marcar uno. T062 y T070 comparten una única función de sincronización; dos rutas de marcado distintas reproducen el defecto `D5`.

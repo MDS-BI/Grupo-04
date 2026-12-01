@@ -213,15 +213,15 @@ El estado vacío usa una **composición de icono** (contenedor circular de 72 px
 - **Tabla con scroll horizontal también en móvil**: oculta columnas y la acción “Editar”.
 - **Ocultar columnas en móvil**: pierde información sin ofrecer sustituto.
 
-## Tema oscuro opcional
+## Tema oscuro opcional (decisión histórica de 002)
 
-**Decisión**: el tema oscuro es opcional. Si se entrega, se implementa solo con tokens dentro de `@media (prefers-color-scheme: dark)`, con `color-scheme: light dark`, sin claves nuevas de `localStorage` y conservando los contrastes de `NFR-UX-008`. Si no se entrega, se declara pendiente en `README.md`.
+**Decisión original**: el tema oscuro era opcional y respondía a `prefers-color-scheme` sin clave persistida. **Esta decisión fue supersedida por la feature 005**: el tema actual usa selector claro/oscuro, paletas `[data-theme]`, oscuro por defecto y persistencia independiente en `crm:theme`. No usar este apartado como contrato actual.
 
 **Justificación**: con la paleta ya neutralizada y los hexadecimales centralizados en `:root`, el tema oscuro es un bloque de tokens, no una reescritura. Hacerlo antes de la Fase 8 obligaría a mantener dos paletas teñidas. No se ofrece un conmutador manual porque exigiría persistir la preferencia y el requisito prohíbe claves nuevas.
 
 **Alternativas consideradas**:
 
-- **Conmutador manual con `localStorage`**: viola la restricción de no agregar claves.
+- **Conmutador manual con `localStorage`**: se descartó en el alcance original de 002; se incorporó posteriormente, de forma aislada y fuera del esquema comercial, en 005.
 - **Tema oscuro con reglas por selector**: duplica el mantenimiento y garantiza inconsistencias.
 - **Tema oscuro obligatorio en esta iteración**: amplía el alcance sin requisito del usuario.
 
@@ -337,7 +337,7 @@ El estado vacío usa una **composición de icono** (contenedor circular de 72 px
 
 ## Auditoría del sistema de diseño
 
-**Decisión**: las reglas `DS-UX-01…06` se verifican con búsquedas de texto y revisión visual: un solo vocabulario de clases, escala tipográfica cerrada, escala de espacio de 8 px, hexadecimales solo en `:root` (y en el bloque de tema oscuro), una sola señal de elevación por bloque y color que nunca es la única señal de estado.
+**Decisión**: las reglas `DS-UX-01…06` se verifican con búsquedas de texto y revisión visual: un solo vocabulario de clases, escala tipográfica cerrada, escala de espacio de 8 px, hexadecimales solo en bloques de tokens (`:root` y `[data-theme]`), una sola señal de elevación por bloque y color que nunca es la única señal de estado.
 
 **Justificación**: sin reglas auditables, el rediseño vuelve a acumular valores sueltos (`D7`). Convertir cada regla en una búsqueda de texto permite repetir la auditoría y demuestra el cumplimiento sin depender de una revisión subjetiva (`FR-UX-030`, `SC-UX-009`, `SC-UX-012…016`).
 

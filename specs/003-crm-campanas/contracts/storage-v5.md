@@ -51,8 +51,8 @@ readCommercialSnapshot(): { source: 'v5'|'v4'|'empty', snapshot, revision, schem
 | Situación | Comportamiento |
 |---|---|
 | Existe `crmSnapshot:v5` válida | Se usa; `source = 'v5'` |
-| No existe `v5` y hay claves `v4` | Se leen y validan las seis colecciones; `source = 'v4'`; la app ofrece migrar y bloquea escrituras comerciales |
-| No existe ninguna | `source = 'empty'`; se inicializa una instantánea vacía al primer guardado |
+| No existe `v5` y hay claves `v4` | Se leen y validan las seis colecciones; `source = 'v4'`. En el piloto la migración automática crea respaldo y v5 al arrancar, sin banner bloqueante. En modo `prompt`, la app ofrece migrar y bloquea escrituras comerciales hasta confirmación |
+| No existe ninguna | La lectura devuelve `source = 'empty'`. En el piloto, el arranque automático inicializa una instantánea v5 vacía sin banner; fuera de ese modo, se inicializa al guardar o migrar |
 | `v5` corrupta | Error `STORAGE_CORRUPT`; no se cae a `v4` automáticamente y no se modifica nada |
 | `schemaVersion > 5` | Error de incompatibilidad; no se modifica nada |
 
@@ -151,6 +151,7 @@ cancelMigrationV5(): { applied: false, keptVersion: 4 }
 - La transformación crea una partida histórica por oportunidad sin partidas (`Monto histórico de la oportunidad`, cantidad 1, precio = `totalAmount`, incluso 0) y no crea descuentos.
 - Repetir la migración no duplica la partida.
 - Cancelar deja `v4` intacto.
+- El piloto usa `commercialMigration: 'auto'` en `src/main.js`: tanto la migración desde v4 como la inicialización de almacenamiento vacío ocurren al arrancar sin el banner de confirmación. Si una escritura automática falla, se informa el error y se presenta la opción de reintento.
 
 `restoreMigrationBackup()` se conserva para el respaldo de tickets y se amplía para restaurar `v4` si el usuario lo solicita explícitamente.
 
@@ -195,6 +196,6 @@ Los errores se propagan como `Error` con `code` y `message`, o como objeto `{ ok
 ## 10. Compatibilidad con las claves `v4`
 
 - Las claves `v4` no se eliminan durante esta iteración.
-- Las pruebas existentes que siembran `v4` siguen funcionando: la app las lee cuando no hay `v5`.
-- Una operación comercial sobre datos `v4` exige migrar primero; no se escribe una instantánea `v5` parcial.
+- Las pruebas y perfiles que contienen `v4` siguen siendo legibles cuando aún no existe `v5`.
+- En el modo `prompt`, una operación comercial sobre datos `v4` exige migrar primero; en el piloto el arranque automático resuelve esa migración antes de habilitar el flujo comercial. No se escribe una instantánea `v5` parcial.
 - El rollback explícito restaura `v4` y deja `v5` como respaldo; se documenta en el README.

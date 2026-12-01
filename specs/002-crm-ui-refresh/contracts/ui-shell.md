@@ -11,7 +11,7 @@ Fijar los identificadores, atributos y comportamientos que la interfaz expone a 
 - Los ids listados aquí son contrato público de la feature; no se renombran sin migración de pruebas.
 - Todo control interactivo es alcanzable con teclado y tiene foco visible.
 - Todo texto ingresado se renderiza como texto; nunca como HTML.
-- Ningún elemento nuevo persiste datos ni modifica `localStorage`.
+- Los componentes visuales de 002 no persisten datos ni modifican `localStorage`; el selector agregado después en 005 persiste exclusivamente `crm:theme`.
 - Los textos visibles respetan la terminología CRM de `FR-030` de `001`.
 
 ## 1. Cabecera y navegación
@@ -190,7 +190,7 @@ renderDataTable({ caption, columns, rows, sortKey, sortDirection, onSort, emptyS
 | `--priority-medium` | `#B54708` | Etiqueta e indicador de prioridad Media; Baja usa `--text-muted` |
 | `--priority-soft` | `#FDF2E4` | Fondo tenue de los *badges* de prioridad; el texto `--text` mantiene AA |
 
-Reglas: ningún hexadecimal de color vive fuera de `:root` (o del bloque `@media (prefers-color-scheme: dark)` si se entrega tema oscuro); el verde no se usa como fondo de página ni de sección.
+Reglas: ningún hexadecimal de color vive fuera de los bloques de tokens (`:root` y `[data-theme]`); el verde no se usa como fondo de página ni de sección.
 
 ### 6.2 Espacio y superficies
 
@@ -229,7 +229,7 @@ Reglas: ningún hexadecimal de color vive fuera de `:root` (o del bloque `@media
 | Tokens | `--dur-fast: 120ms`, `--dur-base: 160ms`, `--ease-out` |
 | Alcance | Overlays, hover y foco; nada dura más de 160 ms ni rebota |
 | Movimiento reducido | `@media (prefers-reduced-motion: reduce)` anula transiciones y animaciones sin cambiar comportamiento ni foco |
-| Tema oscuro (opcional) | Solo tokens dentro de `@media (prefers-color-scheme: dark)`; mantiene los contrastes de §6.1 y no agrega claves de `localStorage` |
+| Tema (contrato vigente de 005) | Paletas explícitas `[data-theme="light"]` y `[data-theme="dark"]`; oscuro por defecto y preferencia en `crm:theme`. No depende de `prefers-color-scheme`; ver `specs/005-crm-ui-polish/contracts/ui-polish.md` |
 
 ## 7. Pruebas que dependen de este contrato
 
@@ -281,4 +281,4 @@ El inventario completo de ids y selectores que cada prueba consume, incluidos lo
 - Con `prefers-reduced-motion: reduce` no hay transición ni animación alguna.
 - Bajo 900 px `#nav-toggle` abre el sidebar con “Listado / Nuevo” completos, `aria-expanded`, cierre con Esc y foco devuelto; no existe rail de iconos sin etiquetas.
 - Bajo 640 px la tabla se presenta como tarjetas con etiqueta por celda y sin desplazamiento horizontal forzado.
-- Si se entrega tema oscuro, responde a `prefers-color-scheme`, conserva los contrastes de §6.1 y no agrega claves de `localStorage`.
+- El soporte de tema oscuro opcional descrito durante la fase original de `002` fue reemplazado por el selector claro/oscuro de `005`; el contrato vigente persiste la elección en `crm:theme` sin modificar el esquema comercial.

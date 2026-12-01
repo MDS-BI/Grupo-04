@@ -12,7 +12,9 @@ Una empresa que negocia equipos industriales necesita explicar al cliente qué p
 
 US-17 a US-22 amplían las historias del CRM. Las US-12 a US-16 conservan sus identificadores en la [especificación de dominio](../001-crm-module/spec.md). Se puede desarrollar esta extensión sobre el MVP existente aunque contactos múltiples, actividades y papelera sigan como borrador. El editor conserva la navegación y los formularios laterales de la [interfaz CRM](../002-crm-ui-refresh/spec.md).
 
-**Modo de despliegue.** La migración `v4 → v5` es configurable. `prompt` (por defecto) mantiene el aviso explícito de CA-19-04; `auto` (piloto, activado desde `src/main.js`) migra al arrancar con respaldo `crmBackup:v4` y solo muestra el aviso si falla. La transformación de `applyMigrationV5` no cambia entre modos.
+**Modo de despliegue vigente.** La migración `v4 → v5` es configurable. `src/main.js` activa `auto` para el piloto: migra datos v4 con respaldo `crmBackup:v4` y también inicializa v5 vacío al arrancar con almacenamiento limpio; ninguno de esos casos muestra un banner bloqueante. Si falla la escritura automática, se informa el error y se ofrece reintentar. `prompt` mantiene el flujo de confirmación de CA-19-04 para otros despliegues. La transformación de `applyMigrationV5` no cambia entre modos.
+
+**Saldo de beneficios.** `disponible` es una cantidad calculada, no un estado persistido de uso. Los estados de uso son `reservado`, `consumido` y `liberado`; el saldo disponible descuenta reservas y consumos conforme a los límites configurados.
 
 ## US-21 · Reservar y consumir el beneficio al gestionar la negociación
 

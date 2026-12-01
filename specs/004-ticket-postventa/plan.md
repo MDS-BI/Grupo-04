@@ -2,11 +2,13 @@
 
 **Feature**: `004-ticket-postventa` | **Rama de trabajo**: `main` (sin ramas secundarias, según la instrucción del curso) | **Fecha**: 2026-11-28 | **Especificación**: [spec.md](spec.md) | **Modelo**: [data-model.md](data-model.md) | **Investigación**: [research.md](research.md) | **Contratos**: [ticket-storage.md](contracts/ticket-storage.md), [ticket-ui.md](contracts/ticket-ui.md) | **Validación**: [quickstart.md](quickstart.md) | **Línea base**: [001-crm-module](../001-crm-module/spec.md), [002-crm-ui-refresh](../002-crm-ui-refresh/spec.md), [003-crm-campanas](../003-crm-campanas/spec.md)
 
+**Nota de vigencia**: esta feature introdujo el formato de ticket v4. El esquema actual es v5; la instantánea CRM incluye la colección independiente de tickets. La migración piloto v4 → v5 es automática y respaldada, sin banner bloqueante en almacenamiento limpio.
+
 ## Resumen
 
 El módulo CRM actual registra tickets dentro de la ficha del cliente, siempre en estado `En proceso`, sin folio, asunto, solicitante, canal, responsable, SLA ni historial. La resolución solo admite un resumen y el panel no distingue la operación de soporte. Esta iteración convierte el ticket en una unidad de trabajo completa y **aditiva**: no reemplaza clientes, oportunidades, contactos, actividades, búsqueda, papelera ni los indicadores vigentes.
 
-El enfoque técnico es el mismo que ya usa el proyecto, sin dependencias nuevas: reglas puras en `src/crm-rules.js`, indicadores puros en `src/crm-metrics.js`, persistencia atómica en `src/storage.js`, una vista `#/tickets` coordinada por `src/app.js`, y componentes de presentación que reutilizan el drawer, la tabla, los badges, los diálogos y el sistema visual existentes. La ampliación del esquema sube a `SCHEMA_VERSION = 4` con migración explícita, respaldo recuperable y sin inventar datos históricos.
+El enfoque técnico es el mismo que ya usa el proyecto, sin dependencias nuevas: reglas puras en `src/crm-rules.js`, indicadores puros en `src/crm-metrics.js`, persistencia atómica en `src/storage.js`, una vista `#/tickets` coordinada por `src/app.js`, y componentes de presentación que reutilizan el drawer, la tabla, los badges, los diálogos y el sistema visual existentes. La ampliación introdujo `SCHEMA_VERSION = 4` mediante una migración respaldada; el esquema vigente v5 y la migración comercial posterior se describen en `003-crm-campanas`.
 
 La entrega se ordena en ocho historias funcionales (US-25 a US-32): bandeja global, folio y asunto, solicitante/canal/responsable, ciclo de vida y cierre, SLA, historial, indicadores y satisfacción. La rebanada P1 deja el soporte operable; P2 completa la medición y la voz del cliente. Se agrega además **US-33**, una herramienta de demostración opcional que carga la muestra de control desde un acceso oculto con clave y no altera el arranque vacío.
 
@@ -17,7 +19,7 @@ La entrega se ordena en ocho historias funcionales (US-25 a US-32): bandeja glob
 | Lenguaje | JavaScript ES2022 con módulos ES; HTML5 y CSS. Sin TypeScript ni framework. |
 | Entorno | Vite 8 y Vitest 4 con jsdom 30, según `package.json` y el lockfile. |
 | Dependencias | Ninguna nueva de ejecución ni de desarrollo. |
-| Persistencia | `localStorage`, claves existentes (`entities`, `documents`, `tickets`, `crmContacts`, `crmActivities`, `crmTrash`, `crmRecovery`, `schemaVersion`) más `erp_base_module:crmBackup:v3`. `SCHEMA_VERSION` pasa de 3 a 4. |
+| Persistencia | En esta feature se ampliaron las colecciones históricas v4 y se creó el respaldo `erp_base_module:crmBackup:v3`; hoy son parte de `erp_base_module:crmSnapshot:v5`, con respaldo comercial `erp_base_module:crmBackup:v4`. |
 | Escritura | Instantánea completa y atómica: ticket, historial y versión se confirman juntos o no se confirman. El historial es un arreglo embebido, no una colección nueva. |
 | Pruebas | Vitest + jsdom: unitarias para reglas puras, integración para flujos de DOM y rendimiento para la bandeja. Sin Playwright ni E2E automatizado (misma desviación declarada en `001` y `002`); el recorrido manual queda en `quickstart.md`. |
 | Plataforma | Aplicación web estática de una sola página con rutas hash; Chrome y Firefox actuales en escritorio y móvil. |
@@ -57,7 +59,7 @@ Constitución vigente: `.specify/memory/constitution.md` **v1.0.0**. Es de cumpl
 
 `research.md` documenta cada decisión con su justificación y alternativas descartadas. Las que condicionan el plan:
 
-- Esquema v4 aditivo; las escrituras se bloquean mientras haya una migración pendiente y la lectura de datos v3 sigue disponible para mostrar el aviso.
+- **Alcance histórico de la feature**: esquema v4 aditivo; los datos v3 se leían para ofrecer migración explícita. El comportamiento actual del piloto v4 → v5 está descrito al inicio de este plan.
 - Folio determinista `TKT-AAAA-####`: máximo correlativo del año local de `createdAt` más uno; unicidad contra toda la colección; inmutable; límite 9999 por año.
 - Máquina de estados pura y compartida; `Cerrado` terminal; `Resuelto` solo avanza a `Cerrado`; la prioridad se congela desde `Resuelto`.
 - SLA derivado de `createdAt` y prioridad vigente, con `slaDueAt` materializado solo como dato informativo y recalculado en cada lectura; sin pausas ni calendario laboral.
@@ -176,7 +178,7 @@ tests/
 
 ## Riesgos y mitigaciones
 
-- **Migración silenciosa al primer guardado**: hoy `saveSnapshot` escribe siempre la versión vigente. Se separa la escritura de colecciones del marcador de versión, se bloquean las escrituras mientras haya migración pendiente y se escribe v4 solo después de verificar la transformación. Prueba de integración dedicada.
+- **Migración silenciosa al primer guardado (alternativa histórica)**: durante el diseño se descartó para v3 → v4, que requería confirmación. La migración comercial posterior v4 → v5 usa `auto` en el piloto, con respaldo y sin banner bloqueante en almacenamiento limpio; sus fallos se notifican.
 - **Datos v3 inválidos para reglas v4**: `validateIntegrity` exigiría folio, asunto e historial a tickets históricos. Se hace tolerante a la versión almacenada y se valida estrictamente después de migrar. Los tickets v3 se pueden leer para mostrar el aviso, pero no escribir.
 - **Folio duplicado o agotado**: se calcula contra toda la colección y se vuelve a leer antes de escribir. Al superar 9999 en un año se rechaza el alta con un mensaje claro; no se reciclan correlativos.
 - **Doble envío o dos pestañas**: se relee la instantánea antes de persistir y se verifica la unicidad; si la base cambió, se rechaza con un mensaje de recarga. No se promete concurrencia transaccional y se documenta la limitación.

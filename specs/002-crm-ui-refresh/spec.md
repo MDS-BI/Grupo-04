@@ -108,7 +108,7 @@ Los defectos siguientes son los que esta especificación debe resolver de forma 
 - **Q**: ¿Cómo se unifican botones y campos si hoy conviven `.primary` y `.btn-primary`? → **A**: Un solo vocabulario de clases (`.btn` + variantes), dos tamaños (32 y 40 px), cuatro variantes y estados `hover`, `active`, `disabled`, `loading` y foco visible.
 - **Q**: ¿Qué política de movimiento se adopta? → **A**: Transiciones de 120–160 ms con tokens, y cero animación cuando el sistema declara `prefers-reduced-motion: reduce`.
 - **Q**: ¿Qué ocurre con la navegación en tablet y móvil, donde el sidebar colapsa a un rail de 60 px que no puede mostrar “Listado / Nuevo”? → **A**: Bajo 900 px el sidebar deja de ser un rail de iconos y se abre como panel desplegable con los submenús completos, `aria-expanded`, cierre con Esc y foco devuelto al botón que lo abrió. Bajo 640 px la tabla se presenta como tarjetas por registro.
-- **Q**: ¿Se incluye tema oscuro? → **A**: Es opcional. Si se entrega, se implementa solo con tokens, sigue `prefers-color-scheme` y no agrega claves de `localStorage`; si no se entrega, se declara pendiente en `README.md`.
+- **Q (alcance histórico de 002)**: ¿Se incluye tema oscuro? → **A**: En esta iteración se planteó opcional y por tokens. El selector explícito implementado después, el default oscuro y la persistencia en `crm:theme` se especifican en `005-crm-ui-polish`; esa feature es el contrato vigente.
 
 #### Sesión 2026-11-28 — UI Refresh del Panel y navegación
 
@@ -141,7 +141,7 @@ Los defectos siguientes son los que esta especificación debe resolver de forma 
 - **Detalles nativos**: `accent-color`, `::selection`, `caret-color`, scrollbar fina y `:focus-visible`.
 - **Accesibilidad**: `aria-expanded`, `aria-sort`, `aria-pressed`, `aria-current="page"`, `role="dialog"`, contraste WCAG AA y navegación por teclado.
 - **Responsive**: cortes en `900 px` (navegación) y `640 px` (tabla y drawer).
-- **Tema oscuro opcional**: solo por sobrescritura de tokens con `@media (prefers-color-scheme: dark)` y sin claves nuevas de `localStorage`.
+- **Tema oscuro (alcance original de 002, supersedido)**: la implementación por `prefers-color-scheme` sin preferencia persistida fue reemplazada por `005-crm-ui-polish`, que define el selector claro/oscuro y la clave independiente `crm:theme`.
 - **Datos y pruebas**: fixtures y datos sintéticos existentes, Vitest + jsdom, `npm run lint`, `npm run format:check` y `npm run build`.
 - **Documentación**: registro transparente en `README.md` de lo generado con IA, lo revisado, lo medido y lo pendiente.
 
@@ -321,7 +321,7 @@ Como **cualquier integrante del equipo**, quiero **una interfaz consistente, leg
 - **Tablet y móvil**: a `768 px` la navegación es un panel desplegable con submenús completos; a `390 px` cada fila de tabla se convierte en tarjeta con etiqueta de columna. No queda ningún punto donde “Listado / Nuevo” sea inalcanzable.
 - **Preferencia de movimiento reducido**: con `prefers-reduced-motion: reduce`, los overlays y los hover aparecen sin transición; el comportamiento y el foco no cambian.
 - **Tema oscuro no entregado**: se declara pendiente en `README.md`; no se simula ni se documenta como cumplido.
-- **Tema oscuro entregado**: responde a `prefers-color-scheme` sin claves nuevas de `localStorage` y conserva el contraste de `CA-UX-05-02`.
+- **Tema de interfaz vigente**: el selector de `005-crm-ui-polish` permite elegir claro u oscuro, inicia en oscuro, persiste en `crm:theme` y aplica las paletas en toda la interfaz.
 - **Pantalla estrecha**: el drawer ocupa todo el viewport. Bajo `640 px` cada fila de tabla se presenta como tarjeta con etiquetas de columna y **sin desplazamiento horizontal forzado** (`CA-UX-05-08`, `FR-UX-018`); entre `640 px` y `900 px` la tabla puede desplazarse horizontalmente dentro de `.table-wrap` sin romper el layout.
 - **Sidebar con la vista activa en un grupo**: solo el subitem activo expone `aria-current="page"`; el grupo padre queda expandido pero sin estilo activo. Si la vista activa es Panel, no hay ningún subitem activo.
 - **KPI con valor ausente**: “Sin datos” se lee como estado, no como cifra; no se aplica `font-variant-numeric: tabular-nums` ni peso de número.
@@ -341,7 +341,7 @@ Estas reglas son criterios de cumplimiento obligatorios y se verifican por búsq
 | **DS-UX-01** | **Un único vocabulario de clases.** No conviven `.primary` y `.btn-primary` para el mismo componente. Botones: `.btn` + `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-danger`. Campos: una sola familia de clases. | `grep` de `.primary` en `index.html` y `src/`; revisión de `styles.css`. | `FR-UX-016` |
 | **DS-UX-02** | **Escala tipográfica cerrada.** Solo `12 px`, `14 px`, `16 px`, `20 px` y `28 px`. Pesos `400`, `500` y `600`. Única excepción: `clamp()` del `h1` del Panel. | `grep` de `font-size` en `src/styles.css`; inspección de las cuatro vistas. | `FR-UX-012`, `NFR-UX-006` |
 | **DS-UX-03** | **Escala de espaciado cerrada (base 8 px).** Solo `4`, `8`, `12`, `16`, `24`, `32`, `48` y `64 px` para `padding`, `gap` y `margin`. | `grep` de `padding`, `gap`, `margin`; revisión de tokens `--space-*`. | `FR-UX-015` |
-| **DS-UX-04** | **Cero hexadecimales fuera de `:root`.** Todo color se consume con `var(--...)`. Los hexadecimales de tema viven en `:root` o en el bloque de tokens del tema oscuro. | `grep` de `#[0-9a-fA-F]{3,8}` en `src/styles.css`, excluyendo `:root` y el bloque `@media (prefers-color-scheme: dark)`. | `FR-UX-014`, `FR-UX-030`, `NFR-UX-009` |
+| **DS-UX-04** | **Cero hexadecimales fuera de las declaraciones de tokens.** Todo color se consume con `var(--...)`. Las paletas actuales viven en `:root` y `[data-theme="light"]` / `[data-theme="dark"]`. | `grep` de `#[0-9a-fA-F]{3,8}` en `src/styles.css`, excluyendo bloques de tokens; las paletas y el selector se verifican en 005. | `FR-UX-014`, `FR-UX-030`, `NFR-UX-009` |
 | **DS-UX-05** | **Jerarquía de superficies limpia.** Prohibido combinar borde + sombra + radio + franja lateral en un mismo bloque. Tarjetas: fondo blanco + borde sutil + radio moderado; sombras solo en overlays y drawers. | Inspección de `.stat-card`, `.card`, `.action-card`, `.commercial-column`, `.drawer`, `.modal`; `grep` de `box-shadow` y `border-left`. | `FR-UX-015`, `FR-UX-021` |
 | **DS-UX-06** | **Uso del color.** Prohibido el verde como fondo de página o de sección de contenido. Ningún estado (prioridad, SLA, vencimiento) depende solo del color: siempre lleva etiqueta textual o icono y cumple AA. | Inspección de `body`, `.view`, `.card` y estados; medición de contraste; revisión de badges y filas. | `FR-UX-014`, `FR-UX-023`, `NFR-UX-008` |
 
@@ -395,11 +395,11 @@ Estas reglas son criterios de cumplimiento obligatorios y se verifican por búsq
 - **FR-UX-016**: El sistema DEBE ofrecer un único vocabulario de clases para botones y campos: `.btn` + `.btn-primary`, `.btn-secondary`, `.btn-ghost` y `.btn-danger`, con dos tamaños (32 y 40 px), cuatro variantes visuales y estados `hover`, `active`, `disabled`, `loading` y foco visible. NO DEBE mantener `.primary` como alias ni dos nombres para el mismo componente. *(T067; `CA-UX-05-05`, `CA-UX-06-12`)*
 - **FR-UX-017**: El sistema DEBE usar transiciones de 120–160 ms declaradas en tokens (`--dur-fast`, `--dur-base`, `--ease-out`) y NO DEBE animar cuando el sistema operativo declara `prefers-reduced-motion: reduce`. Las transiciones NO DEBEN provocar desplazamientos de layout ni bloquear la interacción. *(T068; `CA-UX-05-06`, `CA-UX-06-16`)*
 - **FR-UX-028**: El sistema DEBE aplicar detalles nativos consistentes: `accent-color` con el token de acento, `::selection` con acento tenue, `caret-color`, `color-scheme` coherente con el tema, scrollbar fina (`scrollbar-width: thin`, `scrollbar-color`) con degradación a los valores por defecto y `:focus-visible` en todos los controles interactivos. NO DEBE requerir JavaScript ni dependencias para estos detalles. *(T061; `CA-UX-06-12`)*
-- **FR-UX-030**: Todo color DEBE consumirse mediante custom properties; NO DEBE existir ningún hexadecimal fuera de `:root` ni del bloque de tokens del tema oscuro. Los tamaños tipográficos y los espaciados DEBEN pertenecer a las escalas cerradas de `DS-UX-02` y `DS-UX-03`. La auditoría DEBE poder repetirse con búsquedas de texto sobre `src/styles.css`. *(T060, T065, T067; `CA-UX-06-12`, `CA-UX-06-17`)*
+- **FR-UX-030**: Todo color DEBE consumirse mediante custom properties; los hexadecimales solo pueden aparecer en bloques de tokens (`:root` y paletas `[data-theme]`). Los tamaños tipográficos y los espaciados DEBEN pertenecer a las escalas cerradas de `DS-UX-02` y `DS-UX-03`. La auditoría DEBE poder repetirse con búsquedas de texto sobre `src/styles.css`. *(T060, T065, T067; `CA-UX-06-12`, `CA-UX-06-17`)*
 
 #### 4.2.8 Responsive y tema oscuro
 
-- **FR-UX-019**: El sistema PUEDE ofrecer tema oscuro. Si lo ofrece, DEBE implementarse solo con tokens, seguir `prefers-color-scheme`, mantener el contraste de `FR-UX-014` y NO DEBE agregar claves de `localStorage`. Si no cumple AA en toda la interfaz, DEBE retirarse por completo y declararse pendiente en `README.md`. *(T072; `CA-UX-05-09`, `CA-UX-06-18`)*
+- **FR-UX-019 (alcance histórico, supersedido por 005)**: La entrega de tema oscuro opcional de esta iteración se limitaba a tokens y `prefers-color-scheme`. El contrato actual es el selector de `005-crm-ui-polish`: paletas claras/oscuras explícitas, default oscuro y preferencia en `crm:theme`, independiente del esquema comercial.
 
 ### 4.3 Trazabilidad con las tareas `T048–T072`
 
@@ -429,7 +429,7 @@ Estas reglas son criterios de cumplimiento obligatorios y se verifican por búsq
 | `T069` | Estados de tabla: hover, selección desde la barra compacta, columna ordenada | `FR-UX-007`, `FR-UX-008`, `FR-UX-029` | `CA-UX-06-14` |
 | `T070` | Navegación desplegable bajo 900 px con `#nav-toggle`, `aria-expanded`, Esc y foco | `FR-UX-018`, `FR-UX-025`, `FR-UX-026` | `CA-UX-05-07`, `CA-UX-06-09`, `CA-UX-06-10` |
 | `T071` | Tabla como tarjetas bajo 640 px, con etiquetas y sin scroll horizontal forzado | `FR-UX-018` | `CA-UX-05-08`, `CA-UX-06-15` |
-| `T072` | Tema oscuro opcional por tokens, con AA o declarado pendiente | `FR-UX-019` | `CA-UX-05-09`, `CA-UX-06-18` |
+| `T072` | Entrega histórica opcional de tema por tokens; el selector actual está en `005` | `FR-UX-019` (histórico) | `CA-UX-05-09`, `CA-UX-06-18` (históricos) |
 
 > **Nota de ajuste**: `T056`, `T057` y `T058` fueron redactadas antes de `FR-UX-024` y describen filas en cero cuando el total es `0`. En la implementación deben cubrir además el estado vacío informativo cuando no hay oportunidades abiertas, sin eliminar el caso de filas con estados en cero cuando sí existe al menos una oportunidad abierta.
 
@@ -445,9 +445,9 @@ Se heredan `NFR-001` a `NFR-009` de `001`. Además:
 - **NFR-UX-004**: Todo gráfico o icono DEBE ser SVG en línea o CSS, sin archivos binarios, y los decorativos DEBEN ser `aria-hidden="true"` con alternativa textual cuando transmitan información.
 - **NFR-UX-005**: Todo control interactivo situado sobre la cabecera oscura —búsqueda global y acción principal— DEBE cumplir contraste de texto ≥ 4.5:1 y de indicador de foco ≥ 3:1, medidos sobre el color real de fondo de la cabecera.
 - **NFR-UX-006**: Ningún tamaño tipográfico del sistema DEBE quedar fuera de la escala declarada en `FR-UX-012`; la única excepción es el `clamp()` del `h1` del Panel.
-- **NFR-UX-007**: El sistema DEBE respetar `prefers-reduced-motion` y `prefers-color-scheme` sin JavaScript adicional y sin dependencias.
+- **NFR-UX-007**: El sistema DEBE respetar `prefers-reduced-motion` sin dependencias. El tema no lo decide `prefers-color-scheme`: el selector vigente está definido en `005-crm-ui-polish`.
 - **NFR-UX-008**: El contraste DEBE medirse sobre los fondos reales de uso (página, tarjeta, columna del tablero y chrome de cabecera/sidebar; la cabecera y el sidebar comparten `--chrome-bg`, por lo que son cuatro colores distintos), no solo sobre blanco, aplicando los umbrales de `FR-UX-014`. La medición se registra en `README.md` con el par, el valor y el fondo.
-- **NFR-UX-009**: `src/styles.css` NO DEBE contener colores hexadecimales fuera de `:root` ni, si se entrega, del bloque `@media (prefers-color-scheme: dark)`, ni tamaños o espaciados fuera de la escala; la auditoría debe poder repetirse con una búsqueda de texto.
+- **NFR-UX-009**: `src/styles.css` NO DEBE contener colores hexadecimales fuera de los bloques de tokens (`:root` y `[data-theme]`), ni tamaños o espaciados fuera de la escala; la auditoría debe poder repetirse con una búsqueda de texto.
 - **NFR-UX-010**: Las acciones de solo lectura y presentación —navegar, ordenar, filtrar, abrir y cerrar drawers sin guardar y consultar el Panel— NO DEBEN modificar `localStorage`. Las acciones de negocio existentes —crear, editar, borrar o cambiar de etapa— pueden modificar los registros afectados con las mismas claves `erp_base_module:*` y el mismo `schemaVersion`, sin totales nuevos y sin datos demo cargados automáticamente.
 - **NFR-UX-011**: Las transiciones DEBEN durar entre 120 y 160 ms, ejecutarse en propiedades que no disparen *layout* (color, `background-color`, `border-color`, `outline-color`, opacidad, `transform`) y no deben retrasar la interacción ni el foco. Con `prefers-reduced-motion: reduce`, la duración es `0`.
 - **NFR-UX-012**: La interfaz DEBE ser operable con teclado y comprensible con lector de pantalla: foco visible, orden lógico, nombres accesibles, `aria-expanded`, `aria-sort`, `aria-pressed`, `aria-current="page"`, `role="dialog"`, `aria-modal="true"`, trampa y retorno de foco.
@@ -535,7 +535,7 @@ Cada criterio termina con una etiqueta que indica cómo se valida:
 6. **CA-UX-05-06** — Dado que el sistema declara `prefers-reduced-motion: reduce`, cuando el ejecutivo navega, abre el drawer o hace hover, entonces no hay transiciones ni animaciones; sin esa preferencia, las transiciones duran entre 120 y 160 ms. **`[G]`** + **`[M]`**
 7. **CA-UX-05-07** — Dado un viewport de 768 px, cuando el ejecutivo abre la navegación, entonces aparece un panel desplegable con “Listado” y “Nuevo” completos, `aria-expanded` refleja el estado, Esc lo cierra y el foco vuelve al botón que lo abrió; no existe un rail de iconos sin etiquetas. **`[V]`** + **`[M]`**
 8. **CA-UX-05-08** — Dado un viewport de 390 px, cuando el ejecutivo consulta una tabla, entonces cada registro se presenta como tarjeta con sus etiquetas de columna y no hay desplazamiento horizontal forzado. **`[V]`** (estructura) + **`[M]`** (visual)
-9. **CA-UX-05-09** — Dado que se entrega tema oscuro (`FR-UX-019`), cuando el ejecutivo cambia la preferencia del sistema, entonces la interfaz responde sin agregar claves de `localStorage`, sin alterar `schemaVersion` y manteniendo el contraste de `CA-UX-05-02`. **`[V]`** + **`[M]`**
+9. **CA-UX-05-09 (histórico de 002)** — El criterio original verificaba el tema opcional por preferencia del sistema. El comportamiento actual se verifica en `005-crm-ui-polish`: selector claro/oscuro, default oscuro, persistencia independiente en `crm:theme` y contraste de ambas paletas. **`[V]`** + **`[M]`**
 
 ### 6.7 CA-UX-06 — Defectos del UI Refresh
 
@@ -556,7 +556,7 @@ Cada criterio termina con una etiqueta que indica cómo se valida:
 15. **CA-UX-06-15** — Dado un viewport de 390 px, cuando se consulta una tabla, entonces cada fila se presenta como tarjeta con etiqueta de columna, conserva `<caption>`, `aria-sort` y la acción “Editar”, y no hay desplazamiento horizontal forzado. **`[V]`** + **`[M]`**
 16. **CA-UX-06-16** — Dado un drawer o modal, cuando el ejecutivo lo abre, recorre con Tab, lo cierra con Esc y vuelve al control de origen, entonces el foco entra, cicla y retorna; no se usa `window.confirm()`, `<dialog>` nativo ni Popover API. **`[V]`** + **`[G]`**
 17. **CA-UX-06-17** — Dados los pares de texto y fondo reales (página, tarjeta, tablero, cabecera, sidebar), cuando se mide el contraste, entonces el texto normal cumple ≥ 4.5:1 y los controles/foco ≥ 3:1, con los valores registrados en `README.md`. **`[M]`**
-18. **CA-UX-06-18** — Dado el tema oscuro, cuando se entrega, entonces responde a `prefers-color-scheme` solo con tokens, no agrega claves de `localStorage` y cumple AA; cuando no se entrega, entonces `README.md` lo declara pendiente y no se reporta como cumplido. **`[V]`** + **`[M]`**
+18. **CA-UX-06-18 (histórico de 002)** — El requisito original opcional de `prefers-color-scheme` fue supersedido por el selector claro/oscuro de `005`; las pruebas vigentes cubren `crm:theme`, el default oscuro y las paletas completas. **`[V]`** + **`[M]`**
 19. **CA-UX-06-19** — Dado el estado inicial de `localStorage`, cuando el ejecutivo navega, ordena, filtra, abre y cierra drawers sin guardar y consulta el Panel, entonces las claves `erp_base_module:*`, el `schemaVersion` y los datos no cambian. Cuando realiza una acción de negocio existente (crear, editar, borrar o cambiar de etapa), entonces solo cambian los registros afectados, con las mismas claves y `schemaVersion`, sin totales nuevos y sin datos demo automáticos. **`[D]`**
 
 ### 6.8 Matriz de métodos de verificación

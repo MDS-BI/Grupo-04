@@ -1,10 +1,10 @@
 # Modelo de datos: rediseño de interfaz del CRM
 
-**Feature**: `002-crm-ui-refresh` · **Fecha**: 2026-11-16 · **Revisión**: 2026-11-28 · **Modelo de dominio**: [`../001-crm-module/data-model.md`](../001-crm-module/data-model.md) · **Contrato de almacenamiento**: [`../001-crm-module/contracts/entity-storage.md`](../001-crm-module/contracts/entity-storage.md)
+**Feature**: `002-crm-ui-refresh` · **Fecha**: 2026-11-16 · **Revisión**: 2026-11-30 · **Modelo de dominio**: [`../001-crm-module/data-model.md`](../001-crm-module/data-model.md) · **Contrato de almacenamiento**: [`../001-crm-module/contracts/entity-storage.md`](../001-crm-module/contracts/entity-storage.md)
 
 ## Decisión central
 
-Esta iteración **no modifica el modelo de datos**. No agrega entidades, campos, catálogos, estados, claves de `localStorage` ni versiones de esquema, y no requiere migración. Todo lo nuevo son **vistas derivadas** que se calculan en el render y se descartan al recargar.
+La feature `002` **no modificó el modelo comercial**: sus entregables son vistas derivadas que se calculan en el render. El esquema común del CRM evolucionó después a `v5` en `003`; por tanto, ese es el esquema vigente, no una versión introducida por el rediseño. El selector de tema se agregó en `005` como preferencia de presentación separada.
 
 | Elemento | Estado |
 |---|---|
@@ -12,9 +12,10 @@ Esta iteración **no modifica el modelo de datos**. No agrega entidades, campos,
 | Oportunidad (`Document`) | Sin cambios, según `001` |
 | Ticket | Sin cambios, según `001` |
 | `ModuleConfig` (etiquetas, catálogos, ciclo de vida) | Sin cambios; ahora alimenta también los submenús |
-| Claves `erp_base_module:*` | Sin cambios |
-| `schemaVersion` | Sin cambios; no hay migración |
-| Operaciones de `storage.js` | Sin cambios |
+| Instantánea CRM `erp_base_module:crmSnapshot:v5` | Esquema vigente heredado de `003`; no fue creado por `002` |
+| `schemaVersion` | Vigente `5`; `002` no lo modificó |
+| `crm:theme` | Preferencia independiente agregada en `005`; no pertenece al modelo comercial |
+| Operaciones de `storage.js` | `002` no las cambió; las operaciones actuales se describen en `003` |
 
 ## Entidades heredadas
 
@@ -331,13 +332,14 @@ Sin cambios respecto de `001`:
 
 ## Persistencia y compatibilidad
 
-- Claves sin cambios: `erp_base_module:entities`, `erp_base_module:documents`, `erp_base_module:tickets`, `erp_base_module:schemaVersion`.
-- No hay migración ni reinterpretación de datos.
+- El tema activo se resuelve por `data-theme`; la preferencia válida se guarda en `localStorage['crm:theme']` con `dark` o `light`, según `005-crm-ui-polish`.
+- `crm:theme` no forma parte de `erp_base_module:crmSnapshot:v5`, no cambia `schemaVersion` y no participa de migraciones.
+- Las claves históricas v4 y la compatibilidad con ellas se definen en `001` y `003`; el esquema comercial vigente es v5.
 - Los datos guardados con la interfaz anterior deben seguir siendo legibles y editables con el drawer.
 - El orden de tabla y los filtros no se persisten; una recarga vuelve al orden por defecto y a la barra de filtros sin chips activos.
 - El criterio de `#global-search-input` y los filtros activos viven en memoria de la sesión de página; al vaciar el criterio se conservan los filtros y la vista de búsqueda permanece.
 - Las acciones por fila y los estados vacíos son vistas de render: no se escriben en `localStorage`.
-- El tema oscuro y el movimiento reducido **no son datos**: se resuelven con `prefers-color-scheme` y `prefers-reduced-motion` en CSS, no agregan claves ni se guardan, y no afectan `schemaVersion`.
+- El movimiento reducido sigue respondiendo a `prefers-reduced-motion`; el tema ya no depende de `prefers-color-scheme` y se conserva en `crm:theme`, sin afectar `schemaVersion`.
 - El panel de navegación móvil vive en memoria (`NavPanelState`) y no se persiste.
 
 ## Modelo entidad-relación

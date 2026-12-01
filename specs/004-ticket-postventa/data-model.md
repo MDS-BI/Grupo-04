@@ -1,12 +1,14 @@
 # Modelo de datos: ticket de post-venta completo
 
-**Feature**: `004-ticket-postventa` | **Fecha**: 2026-11-28 | **Plan**: [plan.md](plan.md) | **Especificación**: [spec.md](spec.md) | **Modelo base**: [001-crm-module/data-model.md](../001-crm-module/data-model.md) | **Contrato**: [entity-storage.md](../001-crm-module/contracts/entity-storage.md)
+**Feature**: `004-ticket-postventa` | **Fecha**: 2026-11-30 | **Plan**: [plan.md](plan.md) | **Especificación**: [spec.md](spec.md) | **Modelo base**: [001-crm-module/data-model.md](../001-crm-module/data-model.md) | **Contrato**: [entity-storage.md](../001-crm-module/contracts/entity-storage.md)
 
 ## Alcance del modelo
 
-Este documento describe la **ampliación aditiva** del ticket. No reemplaza el modelo de `001`: conserva `Entity` (cliente), `Document` (oportunidad), `Contact`, `Activity`, `TrashEntry` y sus relaciones. El ticket sigue siendo la única entidad persistida que se amplía; el historial es un valor embebido y no se crea una colección nueva. El esquema pasa de `SCHEMA_VERSION = 3` a `4`.
+Este documento conserva el contrato de la ampliación de post-venta que introdujo el ticket v4. El historial es un valor embebido dentro de cada ticket y no una colección aparte. En el modelo vigente, los tickets siguen siendo una colección de dominio independiente de oportunidades y partidas, pero se guardan junto con las otras colecciones en la instantánea comercial `crmSnapshot:v5`.
 
-La fuente de verdad de los campos base sigue siendo `specs/001-crm-module/data-model.md`; durante la implementación se actualiza con esta ampliación. Los catálogos son configuración estática de demostración, no entidades transaccionales.
+La migración v3 → v4 y su respaldo `crmBackup:v3` describen la historia de esta feature, no la versión comercial actual. La migración vigente v4 → v5, su respaldo y el arranque automático del piloto están definidos en [003-crm-campanas/data-model.md](../003-crm-campanas/data-model.md) y [contracts/storage-v5.md](../003-crm-campanas/contracts/storage-v5.md). Un ticket pertenece a un cliente y su vínculo `documentId` con una oportunidad de origen es opcional; crear o resolver un ticket no requiere oportunidad ni consume beneficios.
+
+La fuente de verdad de los campos base sigue siendo `specs/001-crm-module/data-model.md`. Los catálogos son configuración estática de demostración, no entidades transaccionales.
 
 ## Diagrama de relaciones
 
@@ -257,22 +259,20 @@ Reglas:
 
 | Clave | Contenido | Versión |
 |---|---|---|
-| `erp_base_module:entities` | Clientes | Existente |
-| `erp_base_module:documents` | Oportunidades | Existente |
-| `erp_base_module:tickets` | Tickets ampliados | Existente, forma v4 |
-| `erp_base_module:crmContacts` | Contactos | Existente |
-| `erp_base_module:crmActivities` | Actividades | Existente |
-| `erp_base_module:crmTrash` | Papelera | Existente |
+| `erp_base_module:crmSnapshot:v5` | Instantánea CRM que contiene clientes, oportunidades, tickets, contactos, actividades, papelera y datos comerciales | Autoritativa, esquema vigente |
+| `erp_base_module:entities`, `erp_base_module:documents`, `erp_base_module:tickets` | Colecciones del formato anterior | v4; se conservan para compatibilidad/migración |
+| `erp_base_module:crmContacts`, `erp_base_module:crmActivities`, `erp_base_module:crmTrash` | Colecciones del formato anterior | v4; se conservan para compatibilidad/migración |
 | `erp_base_module:crmRecovery` | Marcador de recuperación | Existente |
-| `erp_base_module:schemaVersion` | Versión del esquema | Existente; pasa a 4 |
-| `erp_base_module:crmBackup:v3` | Respaldo de la instantánea previa a migrar; el metadato `schemaVersion` registra la versión real de origen | **Nueva** |
+| `erp_base_module:schemaVersion` | Versión del esquema | Vigente: 5 |
+| `erp_base_module:crmBackup:v3` | Respaldo de la migración histórica v3 → v4 | Histórico |
+| `erp_base_module:crmBackup:v4` | Respaldo de la migración vigente v4 → v5 | Se crea al migrar datos v4 |
 
 ### Invariantes
 
-- La instantánea completa (seis colecciones) se valida antes de escribir.
+- La instantánea completa v5 se valida antes de escribir; la mutación de un ticket y su historial se confirman juntos.
 - Un cambio de ticket, su historial y su versión se confirman juntos o no se confirman.
-- `saveSnapshot` conserva una versión recuperable previa y restaura los valores anteriores si la escritura falla.
-- Las escrituras se bloquean mientras la versión almacenada sea menor que 4.
+- La migración histórica v3 → v4 conservaba una versión recuperable previa. La escritura vigente usa el commit atómico descrito en `003-crm-campanas/contracts/storage-v5.md`.
+- En el piloto la migración v4 → v5 es automática y no muestra un banner bloqueante al iniciar con almacenamiento limpio o con datos v4; los fallos se informan y permiten reintentar.
 - El respaldo de migración no se borra automáticamente; `restoreMigrationBackup()` es explícito y validado.
 - Eliminar un ticket no elimina al cliente, sus oportunidades, contactos ni actividades.
 - La papelera de clientes no se amplía: la eliminación de un ticket es definitiva y no usa la papelera.
@@ -280,7 +280,7 @@ Reglas:
 
 ### Datos de demostración
 
-- **No crean entidades, claves ni esquema nuevo**: el conjunto sintético usa las mismas colecciones y `SCHEMA_VERSION = 4`.
+- **No crean entidades ni claves nuevas**: el conjunto sintético usa las colecciones del CRM y el esquema comercial vigente `v5`.
 - Se siembra con la API pública de `storage.js` (`addEntity`, `addContact`, `addDocument`, `addTicket`, `changeTicketStatus`, `resolveTicket`, `closeTicket`, `addActivity`, `completeActivityById`, `clearAll`) para pasar las mismas validaciones que la interfaz.
 - Conjunto: 3 clientes (`CLI-DEMO-001` a `CLI-DEMO-003`), 4 contactos, 3 oportunidades (folios 3001–3003), 4 actividades y 6 tickets A–F de la muestra de control.
 - `seedDemo({ reset: true })` borra y vuelve a sembrar; es determinista y no duplica registros ni folios.

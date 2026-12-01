@@ -7,6 +7,8 @@
 **Especificaciones relacionadas**: [Módulo CRM](../001-crm-module/spec.md), [Rediseño de interfaz](../002-crm-ui-refresh/spec.md), [Campañas y partidas](../003-crm-campanas/spec.md)
 **Contrato vigente**: [entity-storage](../001-crm-module/contracts/entity-storage.md)
 
+**Estado vigente del almacenamiento**: esta especificación describe la ampliación histórica del ticket a la forma v4. Los tickets siguen siendo una colección de dominio independiente con `documentId` opcional y ahora se almacenan dentro de la instantánea CRM `v5`, junto a clientes, contactos, oportunidades y partidas. La migración comercial v4 → v5 del piloto arranca automáticamente, con respaldo y sin banner bloqueante en almacenamiento limpio; los detalles están en `003-crm-campanas`.
+
 **Entrada**: Descripción del usuario: “Ampliar el módulo de tickets existente para que un ticket de post-venta pueda gestionarse de punta a punta: identificarse, asignarse, priorizarse, seguirse, resolverse, cerrarse y medirse.”
 
 ## Propósito
@@ -343,7 +345,7 @@ Cualquier otra combinación se rechaza, incluidos los saltos `Nuevo → Resuelto
 2. **CA-33-02** — Dado que el usuario está en cualquier vista, cuando pulsa `Alt+Shift+D` o el texto `v0.1.0` del pie de la barra lateral, entonces se abre un diálogo modal titulado “Cargar datos de demostración”; no existe una entrada “Demo” en la navegación principal.
 3. **CA-33-03** — Dado el diálogo abierto, cuando se muestra, entonces explica que la carga reemplaza los datos actuales, pide una clave en un campo de tipo contraseña con etiqueta asociada, atrapa el foco, se cierra con `Escape` o “Cancelar” y devuelve el foco al control de origen; cancelar no modifica el almacenamiento.
 4. **CA-33-04** — Dado el diálogo abierto, cuando se envía una clave distinta de la configurada o vacía, entonces se muestra “Clave incorrecta” o “Ingresa la clave de demostración”, se anuncia el error, el diálogo permanece abierto y no se escribe ninguna clave del CRM.
-5. **CA-33-05** — Dado el diálogo abierto con la clave correcta, cuando se confirma, entonces se reemplaza el contenido del CRM por el conjunto sintético: 3 clientes, 4 contactos, 3 oportunidades (folios 3001–3003; etapas Negociación, Ganada y Perdida), 4 actividades y 6 tickets A–F; todos pasan las validaciones v4 de folio, historial, catálogos y referencias.
+5. **CA-33-05** — Dado el diálogo abierto con la clave correcta, cuando se confirma, entonces se reemplaza el contenido del CRM por el conjunto sintético: 3 clientes, 4 contactos, 3 oportunidades (folios 3001–3003; etapas Negociación, Ganada y Perdida), 4 actividades y 6 tickets A–F; todos pasan las validaciones vigentes de folio, historial, catálogos y referencias dentro de la instantánea v5.
 6. **CA-33-06** — Dado el conjunto cargado, cuando se abre el panel, entonces muestra 3 tickets abiertos, 1 vencido, prioridades Alta 2 / Media 1 / Baja 0, tiempo medio 80.0 h, cumplimiento 66.7 % y CSAT 4.0, y la bandeja lista los seis folios con sus estados.
 7. **CA-33-07** — Dado el conjunto cargado, cuando se repite la carga con la misma clave, entonces el resultado es determinista: no se duplican registros ni folios y el panel conserva los mismos valores.
 8. **CA-33-08** — Dado un almacenamiento con esquema v3 pendiente, escrituras bloqueadas o un error de validación, cuando se intenta cargar, entonces no se escribe parcialmente, se informa el motivo y los datos existentes permanecen intactos.
@@ -565,9 +567,9 @@ La migración es **explícita, aditiva y reversible mediante respaldo**. No se e
 - **FR-078**: El sistema NO DEBE cargar datos de demostración automáticamente al iniciar; un almacenamiento vacío debe permanecer vacío hasta una acción explícita.
 - **FR-079**: El sistema DEBE ofrecer un acceso discreto a la carga de demostración mediante `Alt+Shift+D` y el texto de versión del pie de la barra lateral, sin entrada en la navegación principal.
 - **FR-080**: El sistema DEBE pedir una clave en un diálogo modal accesible; una clave incorrecta o vacía no debe escribir ni borrar datos y debe anunciar el error.
-- **FR-081**: Con la clave correcta, el sistema DEBE reemplazar los datos del CRM por el conjunto sintético de la muestra de control (3 clientes, 4 contactos, 3 oportunidades, 4 actividades y 6 tickets) usando la API pública de almacenamiento y el esquema v4.
+- **FR-081**: Con la clave correcta, el sistema DEBE reemplazar los datos del CRM por el conjunto sintético de la muestra de control (3 clientes, 4 contactos, 3 oportunidades, 4 actividades y 6 tickets) usando la API pública de almacenamiento y el esquema comercial vigente v5.
 - **FR-082**: El sistema DEBE refrescar el panel y la vista activa tras la carga y mostrar una confirmación; la carga repetida debe ser determinista y no duplicar registros ni folios.
-- **FR-083**: El sistema DEBE abortar la carga sin cambios parciales si el esquema no es v4, las escrituras están bloqueadas o falla una validación, informando el motivo.
+- **FR-083**: El sistema DEBE abortar la carga sin cambios parciales si no puede operar sobre la instantánea comercial v5, las escrituras están bloqueadas o falla una validación, informando el motivo.
 - **FR-084**: El sistema NO DEBE persistir la clave ni incluirla en la URL, y DEBE documentar que no es autenticación real.
 
 ## Requisitos no funcionales adicionales
@@ -575,7 +577,7 @@ La migración es **explícita, aditiva y reversible mediante respaldo**. No se e
 - **NFR-010 Accesibilidad**: la bandeja, el formulario, el detalle y los diálogos deben operarse con teclado, con foco visible, etiquetas asociadas, errores anunciados y contraste WCAG 2.1 AA. El semáforo debe incluir texto e icono.
 - **NFR-011 Rendimiento**: con 1000 tickets, abrir la bandeja, filtrar, ordenar y recalcular los indicadores debe completarse sin bloquear la interfaz; la meta verificable es la de FR-075.
 - **NFR-012 Integridad**: las transiciones, la resolución, el cierre, la reasignación, la satisfacción y el historial deben escribirse en una sola instantánea. Un fallo no debe dejar el ticket a medio actualizar.
-- **NFR-013 Migración y recuperación**: la migración a v4 debe ser visible, confirmada y respaldada; un fallo o cancelación debe conservar la versión anterior íntegra.
+- **NFR-013 Migración y recuperación (histórica)**: la migración de tickets v3 → v4 se diseñó como visible, confirmada y respaldada. La migración comercial posterior v4 → v5 tiene respaldo obligatorio y, en el piloto, es automática; no muestra banner bloqueante en arranque limpio.
 - **NFR-014 Privacidad y minimización**: solo se guardan los datos de contacto necesarios para atender el ticket; no se agregan datos bancarios, credenciales ni adjuntos. El comentario de satisfacción se muestra como texto seguro y no se exporta.
 - **NFR-015 Compatibilidad**: navegadores modernos de escritorio y móvil, como mínimo Chrome y Firefox actuales. Registrar los navegadores realmente probados.
 - **NFR-016 Seguridad de demostración**: la clave del acceso a la demo vive en el cliente, no otorga permisos, no se persiste y no protege datos reales; se documenta como barrera de conveniencia, no como autenticación.
@@ -689,7 +691,7 @@ Esta sección satisface la exigencia del curso de incluir la parte técnica sin 
 | `src/module-config.js` | Catálogos `channel`, `assignee` y `team`; constantes exportadas y etiquetas si corresponde. Mantener `priority` y `reason`. |
 | `src/crm-rules.js` | `TICKET_STATUSES` ampliado, `TICKET_TRANSITIONS`, `canTransitionTicket`, `nextTicketStatuses`, `validateTicket` ampliado, `validateTicketStatusChange`, `computeSlaDueAt`, `getSlaStatus`, `formatTicketFolio`, `nextTicketFolio`, `appendTicketHistory`, `resolveTicketRecord`, `closeTicketRecord`, `validateSatisfaction`, `validateWarrantyDate`. |
 | `src/crm-metrics.js` | `countOpenTickets`, `countOverdueTickets`, `ticketPriorityDistribution`, `averageResolutionHours`, `slaCompliance`, `averageSatisfaction`. |
-| `src/storage.js` | `SCHEMA_VERSION = 4`; `buildTicket` ampliado; `addTicket` genera folio y estado `Nuevo`; `updateTicket` valida transiciones e historial; `assignTicket`, `changeTicketStatus`, `resolveTicket`, `closeTicket`, `deleteTicket`; migración v3 → v4 con respaldo. |
+| `src/storage.js` | La ampliación de ticket introdujo la forma v4; el esquema vigente es v5. `buildTicket`, `addTicket`, `updateTicket`, `assignTicket`, `changeTicketStatus`, `resolveTicket`, `closeTicket` y `deleteTicket` conservan folio, transiciones e historial; v5 agrega los tickets a la instantánea comercial. |
 | `src/storage-recovery.js` | Registrar el marcador de versión y la clave de respaldo de migración dentro del mecanismo de recuperación existente, sin alterar su contrato. |
 | `src/crm-timeline.js` | Mostrar folio y asunto del ticket y aceptar los nuevos estados; conservar el comportamiento del timeline sin agregar eventos de sistema. |
 | `src/components/ticket-form.js` | Campos nuevos, validación compartida, resolución y satisfacción en el drawer existente. |

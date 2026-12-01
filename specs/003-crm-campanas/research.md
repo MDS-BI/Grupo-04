@@ -30,7 +30,7 @@ Este documento resuelve las incógnitas del contexto técnico y fija las decisio
 
 - La escritura de una operación es **un solo `localStorage.setItem`** sobre esa clave. `revision` se incrementa en cada confirmación.
 - Las claves `v4` (`entities`, `documents`, `tickets`, `crmContacts`, `crmActivities`, `crmTrash`) se conservan **sin borrar** y se leen solo cuando no existe una instantánea `v5` válida.
-- La app lee preferentemente `v5`. Si detecta `v4`, muestra el aviso de migración; no escribe hasta que el usuario confirme.
+- La app lee preferentemente `v5`. El piloto fuerza `commercialMigration: 'auto'` desde `src/main.js`: migra v4 con respaldo e inicializa v5 vacío al arrancar, sin banner bloqueante. El modo `prompt` mantiene confirmación para otros despliegues.
 - El respaldo de la migración es `erp_base_module:crmBackup:v4`.
 
 **Razón**: CA-21-01 exige que oportunidad, partidas, condiciones y reservas se confirmen **juntas**. Con seis u once claves sucesivas, una interrupción deja un estado parcial aunque exista el marcador de recuperación. Una clave única reduce el punto de confirmación a una operación del navegador y hace que el estado sea completo antes o después, nunca intermedio.
@@ -74,7 +74,7 @@ navigator.locks.request('erp_base_module:crm', async () => {
 
 ## 3. Migración `v4 → v5`
 
-**Decisión**: migración explícita, informada, idempotente y reversible:
+**Decisión**: migración versionada, respaldada, idempotente y reversible. El modo de ejecución es configurable:
 
 1. Detectar si existe una instantánea `v5` válida. Si existe, no transformar.
 2. Leer las seis colecciones `v4` y validarlas con `validateIntegrity`.
@@ -88,13 +88,15 @@ navigator.locks.request('erp_base_module:crm', async () => {
 6. Escribir `crmSnapshot:v5` y `schemaVersion = 5` en una sola operación lógica.
 7. Conservar las claves `v4` y el respaldo para rollback.
 
-**Razón**: NFR-008 exige versión explícita y migración visible. CA-19-04 exige una partida histórica sin inventar producto ni descuentos. La idempotencia evita duplicar la partida si el usuario repite la migración.
+**Razón**: la versión y el origen migrado quedan identificables, se conserva respaldo recuperable y CA-19-04 exige una partida histórica sin inventar producto ni descuentos. La idempotencia evita duplicarla si se repite la migración; el modo `auto` se limita al piloto y sigue mostrando errores de escritura.
+
+**Despliegue vigente**: el piloto arranca en modo automático. Un almacenamiento limpio se inicializa en v5 y no muestra el banner de confirmación; un origen v4 se transforma y respalda automáticamente. El error sí se presenta y ofrece reintento si falla la escritura. `prompt` conserva el comportamiento de confirmación para otras configuraciones.
 
 **Alternativas descartadas**:
 
 | Alternativa | Por qué se descarta |
 |---|---|
-| Migrar en silencio al leer | Viola NFR-008 y no permite cancelar |
+| Migrar en silencio al leer | Se descartó para el flujo `prompt`; el piloto posterior usa `auto` de forma explícita desde su configuración de arranque |
 | Crear una partida por cada campo base (`quantity`, `subtotal`) | Inventa datos y rompe el importe histórico |
 | Borrar las claves `v4` al confirmar | Elimina el rollback y complica la recuperación |
 | Repartir el total entre partidas ficticias | Distorsiona la explicación comercial y el desglose |

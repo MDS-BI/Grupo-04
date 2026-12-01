@@ -1,4 +1,4 @@
-# Contrato de almacenamiento: tickets de post-venta (esquema v4)
+# Contrato de almacenamiento: tickets de post-venta (forma introducida en v4)
 
 **Feature**: `004-ticket-postventa` | **Modelo**: [data-model.md](../data-model.md) | **Especificación**: [spec.md](../spec.md) | **Contrato base**: [001-crm-module/contracts/entity-storage.md](../../001-crm-module/contracts/entity-storage.md) | **Interfaz**: [ticket-ui.md](ticket-ui.md)
 
@@ -6,15 +6,16 @@
 
 Este contrato define las operaciones de dominio que la interfaz y las pruebas pueden usar para crear, consultar, actualizar, resolver, cerrar, asignar y eliminar tickets, además del protocolo de migración `v3 → v4`. No describe la implementación interna; describe el comportamiento observable, las validaciones, la atomicidad y los errores.
 
-El contrato base de `001` sigue vigente para clientes, oportunidades, contactos, actividades, papelera y recuperación. Las operaciones de ticket descritas aquí lo amplían y **no** reemplazan `loadTickets`, `addTicket`, `updateTicket`, `resolveTicket`, `deleteTicketsForEntity` ni la cascada de papelera.
+La forma de ticket descrita aquí sigue vigente, pero el esquema comercial actual es `v5`: tickets es una colección propia dentro de `erp_base_module:crmSnapshot:v5`, no una partida ni una oportunidad. Cada ticket requiere cliente y su `documentId` de origen es opcional. El contrato de almacenamiento v5 y la migración comercial se especifican en [003-crm-campanas/contracts/storage-v5.md](../../003-crm-campanas/contracts/storage-v5.md).
 
 ## Versión y claves
 
-- `SCHEMA_VERSION = 4`.
-- Se conservan las claves: `erp_base_module:entities`, `erp_base_module:documents`, `erp_base_module:tickets`, `erp_base_module:crmContacts`, `erp_base_module:crmActivities`, `erp_base_module:crmTrash`, `erp_base_module:crmRecovery` y `erp_base_module:schemaVersion`.
-- Se agrega `erp_base_module:crmBackup:v3` para el respaldo previo a la migración.
+- La feature introdujo `SCHEMA_VERSION = 4`; la versión comercial vigente es `5`.
+- La clave autoritativa actual es `erp_base_module:crmSnapshot:v5`; las claves de colección separadas corresponden a v4 y se conservan para migración/compatibilidad.
+- `erp_base_module:crmBackup:v3` es el respaldo de la migración histórica de tickets v3 → v4.
+- `erp_base_module:crmBackup:v4` es el respaldo de la migración comercial v4 → v5.
 - La clave de respaldo se registra en `storage-recovery.js` para que el mecanismo existente no la trate como ajena.
-- La versión 4 se escribe solo después de verificar una instantánea completa. Las escrituras se bloquean mientras la versión almacenada sea menor que 4.
+- Para esta feature histórica, la versión 4 se escribía tras verificar la instantánea completa. En el piloto actual, v4 → v5 se migra automáticamente con respaldo y sin banner bloqueante al iniciar; los fallos se notifican.
 
 ## Forma del ticket
 

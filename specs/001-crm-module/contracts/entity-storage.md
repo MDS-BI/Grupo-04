@@ -10,16 +10,16 @@ La aplicación almacena los registros de entidad, documento y ticket localmente 
 
 | Clave | Contenido | Estado |
 |---|---|---|
-| `erp_base_module:entities` | Lista de clientes (`Entity`) | Base, documentada en el README |
-| `erp_base_module:documents` | Lista de oportunidades (`Document`) | Base, documentada en el README |
-| `erp_base_module:tickets` | Lista de tickets | Propuesta, P2 |
-| `erp_base_module:crmContacts` | Lista de contactos por cliente | Propuesta, iteración 4 |
-| `erp_base_module:crmActivities` | Lista de actividades y tareas | Propuesta, iteración 4 |
-| `erp_base_module:crmTrash` | Elementos de papelera (máximo 50, FIFO) | Propuesta, iteración 4 |
-| `erp_base_module:crmRecovery` | Marcador y versión recuperable previa a escrituras | Propuesta, iteración 4 |
-| `erp_base_module:schemaVersion` | Versión del esquema | Propuesta |
+| `erp_base_module:crmSnapshot:v5` | Instantánea autoritativa de doce colecciones del CRM | Vigente; escritura comercial atómica |
+| `erp_base_module:schemaVersion` | Marcador `{ "schemaVersion": 5 }` | Vigente |
+| `erp_base_module:entities`, `erp_base_module:documents`, `erp_base_module:tickets` | Colecciones v4 de clientes, oportunidades y tickets | Históricas; se conservan para compatibilidad |
+| `erp_base_module:crmContacts`, `erp_base_module:crmActivities`, `erp_base_module:crmTrash` | Colecciones v4 de contactos, actividades y papelera | Históricas; se conservan para compatibilidad |
+| `erp_base_module:crmRecovery` | Marcador y versión recuperable previa a escrituras | Vigente |
+| `erp_base_module:crmBackup:v3` | Respaldo de la migración histórica v3 → v4 | Puede conservarse |
+| `erp_base_module:crmBackup:v4` | Respaldo de la migración comercial v4 → v5 | Se crea al migrar datos v4 |
+| `crm:theme` | Preferencia local `dark`/`light` | Vigente, independiente del esquema comercial |
 
-`SCHEMA_VERSION = 2` cubre la instantánea de cinco colecciones (clientes, oportunidades, tickets, contactos y actividades) con papelera y recuperación; `SCHEMA_VERSION = 3` se aplica al incorporar los campos de resolución de tickets de US-11. Ninguna migración puede ejecutarse sin explicación, confirmación del usuario y versión recuperable.
+La versión comercial vigente es `SCHEMA_VERSION = 5`. La evolución anterior v2 → v3 → v4 es histórica; la ampliación de post-venta definió los campos de ticket v4 y la feature 003 agregó las colecciones comerciales de v5. El piloto activa la migración v4 → v5 automáticamente al arrancar: con almacenamiento limpio inicializa v5 vacío y con datos v4 los transforma con respaldo, sin banner bloqueante. El modo `prompt` sigue disponible para despliegues que exijan confirmación; si falla la migración automática, se informa el error y se ofrece reintentar. Ver [storage-v5.md](../../003-crm-campanas/contracts/storage-v5.md).
 
 ## Forma de los datos base
 
@@ -100,7 +100,7 @@ El almacenamiento genérico acepta los campos como opcionales para no romper el 
 
 ### Ticket (P2, ampliado en el esquema v4)
 
-> La ampliación vigente se documenta en [004-ticket-postventa/contracts/ticket-storage.md](../../004-ticket-postventa/contracts/ticket-storage.md). Un ticket v4 incluye además folio, asunto, solicitante, canal, técnico, equipo, garantía, vínculo de origen, SLA derivado e historial embebido, y comienza en `Nuevo`.
+> La ampliación del ticket se implementó en v4 y se conserva en la colección independiente `tickets` de la instantánea vigente v5. Un ticket tiene un cliente obligatorio y un vínculo de origen `documentId` opcional: no requiere una oportunidad. Ver [004-ticket-postventa/contracts/ticket-storage.md](../../004-ticket-postventa/contracts/ticket-storage.md).
 
 | Campo | Obligatorio | Regla |
 |---|---|---|
@@ -155,7 +155,7 @@ El almacenamiento genérico acepta los campos como opcionales para no romper el 
 
 ## Operaciones
 
-- `saveSnapshot(snapshot)`: helper interno que valida y persiste entidades, documentos, tickets, contactos, actividades y papelera como una sola instantánea; no forma parte de la API pública.
+- `commitOperation(mutator, options)`: confirma una operación sobre la instantánea v5, valida integridad y serializa escritores dentro del bloqueo comercial. La lista completa de colecciones y contratos está en `003-crm-campanas/contracts/storage-v5.md`.
 
 ### Entidades
 
@@ -187,7 +187,8 @@ El almacenamiento genérico acepta los campos como opcionales para no romper el 
 - `closeTicket(id, options?)`: cierra un ticket `Resuelto` y escribe `closedAt`; `Cerrado` es terminal.
 - `registerSatisfaction(id, score, comment, options?)`: registra la satisfacción una sola vez mientras el ticket está `Resuelto`.
 - `deleteTicket(id)`: elimina solo el ticket y su historial embebido; no toca al cliente ni usa la papelera.
-- `requestMigration`, `applyMigration`, `cancelMigration`, `loadMigrationBackup` y `restoreMigrationBackup`: protocolo explícito `v3 → v4` con respaldo `erp_base_module:crmBackup:v3` y restauración verificada.
+- `requestMigration`, `applyMigration`, `cancelMigration`, `loadMigrationBackup` y `restoreMigrationBackup`: protocolo histórico `v3 → v4` con respaldo `erp_base_module:crmBackup:v3`.
+- `requestMigrationV5`, `applyMigrationV5` y `cancelMigrationV5`: migración comercial `v4 → v5` con respaldo `erp_base_module:crmBackup:v4`; el piloto usa aplicación automática y no presenta el banner de confirmación al arrancar.
 
 ### Contactos
 
@@ -228,7 +229,7 @@ El almacenamiento genérico acepta los campos como opcionales para no romper el 
 - Restaurar devuelve el agregado completo o, si hay conflicto de identificadores, se detiene e informa sin escribir.
 - Purgar es definitivo y exige confirmación; la papelera conserva como máximo 50 elementos y descarta el más antiguo por `deletedAt`.
 - La papelera no sustituye un respaldo externo: borrar el almacenamiento del navegador elimina también su contenido.
-- Ninguna migración puede ejecutarse sin explicación, confirmación del usuario y versión recuperable.
+- La migración `v4 → v5` del piloto se respalda y aplica automáticamente; los errores no se silencian. El modo de confirmación `prompt` permanece disponible.
 
 ## Expectativas de validación
 
@@ -274,3 +275,5 @@ La iteración `003-crm-campanas` amplía el almacenamiento sin retirar las clave
 - **Compatibilidad**: `Document.totalAmount` sigue siendo el importe canónico; `baseAmount` es derivado y de solo lectura en el perfil CRM. El formulario genérico (perfil no CRM) conserva el comportamiento anterior.
 
 Contrato completo: [../../003-crm-campanas/contracts/storage-v5.md](../../003-crm-campanas/contracts/storage-v5.md).
+
+En beneficios, `disponible` es un saldo calculado, no un estado de `Usage`; los estados persistidos de uso son `reservado`, `consumido` y `liberado`. Las oportunidades nuevas guardan partidas y descuentos con importes enteros CLP; `totalAmount` es el total canónico.

@@ -161,7 +161,7 @@ Registrar en el `README` que los datos son sintéticos.
 | Movimiento | Alternar `prefers-reduced-motion` y medir duración | Sin transición al reducir; 120–160 ms por defecto |
 | Navegación móvil | A 768 px abrir/cerrar con teclado y clic fuera | Submenús completos, `aria-expanded`, Esc y foco devuelto |
 | Tabla en móvil | A 390 px revisar una tabla | Tarjetas con etiqueta por celda, sin scroll horizontal forzado |
-| Tema oscuro | Alternar `prefers-color-scheme` (si se entregó) | AA en los cuatro pares y ninguna clave nueva en `localStorage`; si no, declarado pendiente |
+| Tema | Validar con el selector explícito de `specs/005-crm-ui-polish/quickstart.md` | `crm:theme` guarda `dark`/`light`, default oscuro; no altera el esquema comercial |
 | Tipografía | Recorrer las cuatro vistas y buscar `font-size` en `styles.css` | Solo los cinco pasos de la escala; ninguna medida suelta |
 | Densidad de tabla | 50 filas y un valor de texto largo | Encabezado visible al hacer scroll, montos alineados a la derecha y truncado sin desbordamiento |
 | Sin cambios de datos | Comparar `localStorage` antes/después de navegar, ordenar, filtrar y consultar | Mismas claves y campos; `schemaVersion` intacto |
@@ -184,7 +184,7 @@ Registrar en el `README` que los datos son sintéticos.
 - Contraste de `--text-muted` medido sobre los cuatro fondos reales y registrado (`SC-UX-010`).
 - Navegación a 768 px y tabla como tarjetas a 390 px verificadas con capturas (`SC-UX-011`).
 - Movimiento reducido comprobado; tema oscuro entregado con AA o declarado pendiente.
-- Comparación de `localStorage` documentada, incluida la ausencia de claves nuevas del tema.
+- Comparación de almacenamiento documentada: la interfaz de 002 no escribe datos de presentación; la preferencia del selector agregado en 005 solo escribe `crm:theme`.
 - Cualquier criterio no verificado se declara pendiente; no se reporta como cumplido.
 
 ## Referencias
